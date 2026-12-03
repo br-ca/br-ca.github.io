@@ -1,0 +1,47 @@
+// Configuração dos Simulados ANPEC. Este arquivo é público (vai para o GitHub Pages junto com o site):
+// coloque aqui apenas dados que podem ser vistos por qualquer pessoa.
+window.SIMULADOS_CONFIG = {
+  siteUrl: 'https://brunocastroal.github.io/',
+  // endereço exibido no PDF e na imagem para o Instagram
+  appUrl: 'https://brunocastroal.github.io/simulados/',
+
+  // Supabase (opcional): login por e-mail, sincronização do histórico e médias da comunidade.
+  // Em Project Settings → API copie a "Project URL" e a chave pública (anon / publishable).
+  // Nunca use a chave service_role aqui. Vazio = tudo funciona só no navegador.
+  supabase: {
+    url: '',
+    anonKey: '',
+  },
+
+  // Pix para contribuições voluntárias. Com a chave vazia, a faixa de apoio some das páginas e a página
+  // "Apoiar" avisa que o Pix não foi configurado.
+  // nome: até 25 caracteres; cidade: até 15 (sem acentos, como no cadastro da chave). Os dois são opcionais:
+  // o app do banco mostra ao pagador o nome cadastrado na chave antes de confirmar.
+  pix: {
+    chave: 'ebdadc77-80bb-42c3-9bca-b6912e2e5e8b',
+    nome: '',
+    cidade: '',
+    descricao: 'Simulados ANPEC',
+  },
+
+  // Tempo oficial: 1h20 de prova + 10 min para o cartão de respostas = 90 min por prova de 10 questões.
+  minutosPorQuestao: 9,
+  questoesPadrao: 10,
+
+  // Edição de referência para a posição estimada: EP = (RP − média) / desvio-padrão de cada prova.
+  // Escala de 10 pontos por prova (desde 2024), a mesma do resultado do simulado.
+  referencia: {
+    edicao: 2027,
+    candidatos: null, // nº de candidatos nas provas objetivas; com um número aqui, aparece a posição (ex.: ~350ª de 2.900)
+    provisorio: false, // true = parâmetros de outra edição usados no lugar dos da edição de referência
+    // texto exibido junto da estimativa; troque ao atualizar os parâmetros
+    fonte: 'Exame ANPEC 2027, médias e desvios-padrão divulgados pelo @anpecsimples (não oficiais).',
+    provas: {
+      MICRO: { media: 1.35, dp: 1.39 },
+      MACRO: { media: 1.6, dp: 1.94 },
+      MAT: { media: 0.47, dp: 1.33 },
+      EST: { media: 0.41, dp: 1.36 },
+      EB: { media: 1.34, dp: 1.51 },
+    },
+  },
+};

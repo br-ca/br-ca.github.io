@@ -1,0 +1,832 @@
+{
+ "gerado_em": "2026-12-03T12:26:40",
+ "versao": "48a4e41b53",
+ "materias": [
+  {
+   "id": "MICRO",
+   "nome": "Microeconomia",
+   "arquivo": "questoes_MICRO.json?v=5053f7e809",
+   "total": 502,
+   "tipoA": 422,
+   "tipoB": 80,
+   "anos": {
+    "1993": 15,
+    "1994": 14,
+    "1995": 15,
+    "1996": 15,
+    "1997": 15,
+    "1998": 15,
+    "1999": 15,
+    "2000": 15,
+    "2001": 15,
+    "2002": 15,
+    "2003": 15,
+    "2004": 15,
+    "2005": 15,
+    "2006": 15,
+    "2007": 15,
+    "2008": 15,
+    "2009": 15,
+    "2010": 14,
+    "2011": 15,
+    "2012": 14,
+    "2013": 15,
+    "2014": 15,
+    "2015": 15,
+    "2016": 15,
+    "2017": 15,
+    "2018": 15,
+    "2019": 15,
+    "2020": 15,
+    "2021": 15,
+    "2022": 15,
+    "2023": 15,
+    "2024": 10,
+    "2025": 10,
+    "2026": 10,
+    "2027": 10
+   },
+   "temas": [
+    {
+     "c": "1",
+     "nome": "Demanda do Consumidor",
+     "n": 123,
+     "subs": [
+      {
+       "c": "1.1",
+       "nome": "Teoria do Consumidor",
+       "n": 99
+      },
+      {
+       "c": "1.2",
+       "nome": "Curva de Demanda",
+       "n": 24
+      }
+     ]
+    },
+    {
+     "c": "2",
+     "nome": "Oferta do Produtor",
+     "n": 81,
+     "subs": [
+      {
+       "c": "2.1",
+       "nome": "Teoria da produção",
+       "n": 34
+      },
+      {
+       "c": "2.2",
+       "nome": "Custo",
+       "n": 37
+      },
+      {
+       "c": "2.3",
+       "nome": "Curva de Oferta da Firma e da Indústria",
+       "n": 10
+      }
+     ]
+    },
+    {
+     "c": "3",
+     "nome": "Mercados",
+     "n": 134,
+     "subs": [
+      {
+       "c": "3.1",
+       "nome": "Concorrência Perfeita",
+       "n": 30
+      },
+      {
+       "c": "3.2",
+       "nome": "Monopólio",
+       "n": 37
+      },
+      {
+       "c": "3.3",
+       "nome": "Concorrência Monopolística",
+       "n": 5
+      },
+      {
+       "c": "3.4.1",
+       "nome": "Modelos Clássicos",
+       "n": 43
+      },
+      {
+       "c": "3.4.2",
+       "nome": "Modelos de mark-up",
+       "n": 2
+      },
+      {
+       "c": "3.5",
+       "nome": "Formação de Preços e Fatores de Produção",
+       "n": 17
+      }
+     ]
+    },
+    {
+     "c": "4",
+     "nome": "Equilíbrio Geral e Teoria do Bem-estar",
+     "n": 91,
+     "subs": [
+      {
+       "c": "4",
+       "nome": "Equilíbrio Geral e Teoria do Bem-estar",
+       "n": 91
+      }
+     ]
+    },
+    {
+     "c": "5",
+     "nome": "Economia da Informação e Desenho de Mecanismos",
+     "n": 23,
+     "subs": [
+      {
+       "c": "5",
+       "nome": "Economia da Informação e Desenho de Mecanismos",
+       "n": 23
+      }
+     ]
+    },
+    {
+     "c": "6",
+     "nome": "Teoria dos Jogos",
+     "n": 45,
+     "subs": [
+      {
+       "c": "6",
+       "nome": "Teoria dos Jogos",
+       "n": 45
+      }
+     ]
+    },
+    {
+     "c": "7",
+     "nome": "Escolha intertemporal e mercado de ativos",
+     "n": 5,
+     "subs": [
+      {
+       "c": "7",
+       "nome": "Escolha intertemporal e mercado de ativos",
+       "n": 5
+      }
+     ]
+    }
+   ],
+   "fora": {
+    "discursivas": [],
+    "semGabarito": [
+     1990,
+     1991,
+     1992
+    ]
+   }
+  },
+  {
+   "id": "MACRO",
+   "nome": "Macroeconomia",
+   "arquivo": "questoes_MACRO.json?v=2cc310d823",
+   "total": 497,
+   "tipoA": 419,
+   "tipoB": 78,
+   "anos": {
+    "1993": 15,
+    "1994": 15,
+    "1995": 15,
+    "1996": 14,
+    "1997": 15,
+    "1998": 15,
+    "1999": 15,
+    "2000": 15,
+    "2001": 14,
+    "2002": 15,
+    "2003": 14,
+    "2004": 15,
+    "2005": 15,
+    "2006": 15,
+    "2007": 15,
+    "2008": 15,
+    "2009": 14,
+    "2010": 15,
+    "2011": 15,
+    "2012": 15,
+    "2013": 15,
+    "2014": 15,
+    "2015": 15,
+    "2016": 15,
+    "2017": 15,
+    "2018": 14,
+    "2019": 15,
+    "2020": 15,
+    "2021": 14,
+    "2022": 15,
+    "2023": 15,
+    "2024": 9,
+    "2025": 10,
+    "2026": 10,
+    "2027": 9
+   },
+   "temas": [
+    {
+     "c": "1",
+     "nome": "Contabilidade Nacional",
+     "n": 62,
+     "subs": [
+      {
+       "c": "1",
+       "nome": "Contabilidade Nacional",
+       "n": 62
+      }
+     ]
+    },
+    {
+     "c": "2",
+     "nome": "Economia Monetária",
+     "n": 61,
+     "subs": [
+      {
+       "c": "2",
+       "nome": "Economia Monetária",
+       "n": 61
+      }
+     ]
+    },
+    {
+     "c": "3",
+     "nome": "Mercado de Bens e Mercado Financeiro",
+     "n": 56,
+     "subs": [
+      {
+       "c": "3",
+       "nome": "Mercado de Bens e Mercado Financeiro (Modelo IS-LM)",
+       "n": 56
+      }
+     ]
+    },
+    {
+     "c": "4",
+     "nome": "Mercado de trabalho e Oferta e Demanda agregadas",
+     "n": 74,
+     "subs": [
+      {
+       "c": "4",
+       "nome": "Mercado de trabalho e Oferta e Demanda agregadas (OA-DA e Curva de Phillips)",
+       "n": 74
+      }
+     ]
+    },
+    {
+     "c": "5",
+     "nome": "Crescimento",
+     "n": 57,
+     "subs": [
+      {
+       "c": "5",
+       "nome": "Modelos de Crescimento Econômico",
+       "n": 57
+      }
+     ]
+    },
+    {
+     "c": "6",
+     "nome": "Expectativas, Consumo, Investimento e Desenvolvimentos da Teoria Macroeconômica",
+     "n": 70,
+     "subs": [
+      {
+       "c": "6",
+       "nome": "Expectativas, Consumo, Investimento e Teorias Macroeconômicas",
+       "n": 70
+      }
+     ]
+    },
+    {
+     "c": "7",
+     "nome": "Economia Aberta",
+     "n": 89,
+     "subs": [
+      {
+       "c": "7",
+       "nome": "Macroeconomia Aberta e Modelo IS-LM-BP",
+       "n": 89
+      }
+     ]
+    },
+    {
+     "c": "8",
+     "nome": "Política Fiscal",
+     "n": 28,
+     "subs": [
+      {
+       "c": "8",
+       "nome": "Política Fiscal, Restrição Orçamentária e Dívida Pública",
+       "n": 28
+      }
+     ]
+    }
+   ],
+   "fora": {
+    "discursivas": [],
+    "semGabarito": [
+     1990,
+     1991,
+     1992
+    ]
+   }
+  },
+  {
+   "id": "MAT",
+   "nome": "Matemática",
+   "arquivo": "questoes_MAT.json?v=267998c398",
+   "total": 494,
+   "tipoA": 393,
+   "tipoB": 101,
+   "anos": {
+    "1993": 15,
+    "1994": 14,
+    "1995": 14,
+    "1996": 13,
+    "1997": 15,
+    "1998": 15,
+    "1999": 15,
+    "2000": 15,
+    "2001": 15,
+    "2002": 15,
+    "2003": 15,
+    "2004": 15,
+    "2005": 15,
+    "2006": 15,
+    "2007": 15,
+    "2008": 14,
+    "2009": 15,
+    "2010": 15,
+    "2011": 15,
+    "2012": 15,
+    "2013": 15,
+    "2014": 15,
+    "2015": 15,
+    "2016": 15,
+    "2017": 13,
+    "2018": 14,
+    "2019": 15,
+    "2020": 15,
+    "2021": 15,
+    "2022": 15,
+    "2023": 13,
+    "2024": 10,
+    "2025": 9,
+    "2026": 10,
+    "2027": 10
+   },
+   "temas": [
+    {
+     "c": "1",
+     "nome": "Noção de Conjunto",
+     "n": 25,
+     "subs": [
+      {
+       "c": "1",
+       "nome": "Noção de Conjunto",
+       "n": 25
+      }
+     ]
+    },
+    {
+     "c": "2",
+     "nome": "Noções de Geometria Analítica",
+     "n": 21,
+     "subs": [
+      {
+       "c": "2",
+       "nome": "Noções de Geometria Analítica",
+       "n": 21
+      }
+     ]
+    },
+    {
+     "c": "3",
+     "nome": "Funções",
+     "n": 21,
+     "subs": [
+      {
+       "c": "3",
+       "nome": "Funções",
+       "n": 21
+      }
+     ]
+    },
+    {
+     "c": "4",
+     "nome": "Álgebra Linear",
+     "n": 87,
+     "subs": [
+      {
+       "c": "4",
+       "nome": "Álgebra Linear",
+       "n": 87
+      }
+     ]
+    },
+    {
+     "c": "5",
+     "nome": "Funções de uma variável real",
+     "n": 86,
+     "subs": [
+      {
+       "c": "5",
+       "nome": "Funções de uma variável real (Cálculo a uma Variável)",
+       "n": 86
+      }
+     ]
+    },
+    {
+     "c": "6",
+     "nome": "Integrais",
+     "n": 38,
+     "subs": [
+      {
+       "c": "6",
+       "nome": "Cálculo Integral",
+       "n": 38
+      }
+     ]
+    },
+    {
+     "c": "7",
+     "nome": "Sequências e séries",
+     "n": 38,
+     "subs": [
+      {
+       "c": "7",
+       "nome": "Sequências e séries",
+       "n": 38
+      }
+     ]
+    },
+    {
+     "c": "8",
+     "nome": "Matemática financeira",
+     "n": 12,
+     "subs": [
+      {
+       "c": "8",
+       "nome": "Matemática financeira",
+       "n": 12
+      }
+     ]
+    },
+    {
+     "c": "9",
+     "nome": "Funções de várias variáveis reais",
+     "n": 114,
+     "subs": [
+      {
+       "c": "9",
+       "nome": "Cálculo de Várias Variáveis e Otimização",
+       "n": 114
+      }
+     ]
+    },
+    {
+     "c": "10",
+     "nome": "Equações diferenciais e em diferenças",
+     "n": 52,
+     "subs": [
+      {
+       "c": "10",
+       "nome": "Equações diferenciais e em diferenças",
+       "n": 52
+      }
+     ]
+    }
+   ],
+   "fora": {
+    "discursivas": [],
+    "semGabarito": [
+     1990,
+     1991,
+     1992
+    ]
+   }
+  },
+  {
+   "id": "EST",
+   "nome": "Estatística",
+   "arquivo": "questoes_EST.json?v=71c4867ba4",
+   "total": 494,
+   "tipoA": 389,
+   "tipoB": 105,
+   "anos": {
+    "1993": 15,
+    "1994": 13,
+    "1995": 15,
+    "1996": 15,
+    "1997": 15,
+    "1998": 14,
+    "1999": 14,
+    "2000": 15,
+    "2001": 15,
+    "2002": 15,
+    "2003": 15,
+    "2004": 15,
+    "2005": 15,
+    "2006": 14,
+    "2007": 15,
+    "2008": 15,
+    "2009": 14,
+    "2010": 14,
+    "2011": 15,
+    "2012": 15,
+    "2013": 14,
+    "2014": 15,
+    "2015": 15,
+    "2016": 14,
+    "2017": 15,
+    "2018": 14,
+    "2019": 15,
+    "2020": 15,
+    "2021": 15,
+    "2022": 15,
+    "2023": 15,
+    "2024": 10,
+    "2025": 10,
+    "2026": 9,
+    "2027": 10
+   },
+   "temas": [
+    {
+     "c": "1",
+     "nome": "Números-índices",
+     "n": 29,
+     "subs": [
+      {
+       "c": "1",
+       "nome": "Números-índices",
+       "n": 29
+      }
+     ]
+    },
+    {
+     "c": "2",
+     "nome": "Probabilidade",
+     "n": 135,
+     "subs": [
+      {
+       "c": "2",
+       "nome": "Teoria da Probabilidade e Variáveis Aleatórias",
+       "n": 135
+      }
+     ]
+    },
+    {
+     "c": "3",
+     "nome": "Principais distribuições",
+     "n": 54,
+     "subs": [
+      {
+       "c": "3",
+       "nome": "Principais Distribuições Teóricas de Probabilidade",
+       "n": 54
+      }
+     ]
+    },
+    {
+     "c": "4",
+     "nome": "Principais teoremas de probabilidade",
+     "n": 29,
+     "subs": [
+      {
+       "c": "4",
+       "nome": "Leis Limites e Teoremas Assintóticos",
+       "n": 29
+      }
+     ]
+    },
+    {
+     "c": "5",
+     "nome": "Inferência estatística",
+     "n": 74,
+     "subs": [
+      {
+       "c": "5",
+       "nome": "Inferência Estatística, Estimação e Testes de Hipóteses",
+       "n": 74
+      }
+     ]
+    },
+    {
+     "c": "6",
+     "nome": "Análise de Regressão",
+     "n": 122,
+     "subs": [
+      {
+       "c": "6",
+       "nome": "Modelo de Regressão Linear e Econometria Básica",
+       "n": 122
+      }
+     ]
+    },
+    {
+     "c": "7",
+     "nome": "Introdução a séries de tempo",
+     "n": 51,
+     "subs": [
+      {
+       "c": "7",
+       "nome": "Econometria de Séries Temporais",
+       "n": 51
+      }
+     ]
+    }
+   ],
+   "fora": {
+    "discursivas": [],
+    "semGabarito": [
+     1991,
+     1992
+    ]
+   }
+  },
+  {
+   "id": "EB",
+   "nome": "Economia Brasileira",
+   "arquivo": "questoes_EB.json?v=b136881993",
+   "total": 440,
+   "tipoA": 440,
+   "tipoB": 0,
+   "anos": {
+    "1997": 15,
+    "1998": 15,
+    "1999": 15,
+    "2000": 15,
+    "2001": 10,
+    "2002": 15,
+    "2003": 15,
+    "2004": 15,
+    "2005": 15,
+    "2006": 15,
+    "2007": 15,
+    "2008": 15,
+    "2009": 15,
+    "2010": 15,
+    "2011": 15,
+    "2012": 15,
+    "2013": 15,
+    "2014": 15,
+    "2015": 15,
+    "2016": 15,
+    "2017": 15,
+    "2018": 15,
+    "2019": 15,
+    "2020": 15,
+    "2021": 15,
+    "2022": 15,
+    "2023": 15,
+    "2024": 10,
+    "2025": 10,
+    "2026": 10,
+    "2027": 10
+   },
+   "temas": [
+    {
+     "c": "1",
+     "nome": "A economia brasileira do final do Império ao fim da I República (1930)",
+     "n": 46,
+     "subs": [
+      {
+       "c": "1",
+       "nome": "Final do Império e Primeira República (até 1930)",
+       "n": 46
+      }
+     ]
+    },
+    {
+     "c": "2",
+     "nome": "A economia brasileira, industrialização e a política econômica no período de 1930 a 1945",
+     "n": 32,
+     "subs": [
+      {
+       "c": "2",
+       "nome": "Era Vargas e Segunda Guerra Mundial (1930-1945)",
+       "n": 32
+      }
+     ]
+    },
+    {
+     "c": "3",
+     "nome": "Mudanças estruturais e política econômica entre 1946 e 1960. O Plano de Metas",
+     "n": 59,
+     "subs": [
+      {
+       "c": "3",
+       "nome": "Pós-Guerra, Governo Dutra, Segundo Governo Vargas e Plano de Metas (1946-1960)",
+       "n": 59
+      }
+     ]
+    },
+    {
+     "c": "4",
+     "nome": "O período 1961-1967. A desaceleração do crescimento econômico. Reformas no sistema fiscal e financeiro. Políticas anti-inflacionárias. Política salarial. O Plano Trienal e o PAEG",
+     "n": 47,
+     "subs": [
+      {
+       "c": "4",
+       "nome": "Crise do Início dos Anos 60, Reformas Institucionais e PAEG (1961-1967)",
+       "n": 47
+      }
+     ]
+    },
+    {
+     "c": "5",
+     "nome": "Crescimento e política econômica no período 1968-1973. A economia brasileira na década de 1970. Mudanças estruturais e o II PND",
+     "n": 49,
+     "subs": [
+      {
+       "c": "5",
+       "nome": "Milagre Econômico, Choques do Petróleo e II PND (1968-1979)",
+       "n": 49
+      }
+     ]
+    },
+    {
+     "c": "6",
+     "nome": "A crise econômica da década de 1980. A interrupção do financiamento externo e a política econômica",
+     "n": 33,
+     "subs": [
+      {
+       "c": "6",
+       "nome": "Crise da Dívida Externa e Recessão dos Anos 80 (1980-1985)",
+       "n": 33
+      }
+     ]
+    },
+    {
+     "c": "7",
+     "nome": "A inflação brasileira e o debate sobre suas causas. Os planos de estabilização monetária nas décadas de 1980 e 1990. O Plano Real",
+     "n": 45,
+     "subs": [
+      {
+       "c": "7",
+       "nome": "Inflação Inercial, Planos de Estabilização e Plano Real",
+       "n": 45
+      }
+     ]
+    },
+    {
+     "c": "8",
+     "nome": "Abertura comercial e financeira. Impactos sobre a economia brasileira. O debate sobre a desindustrialização/reprimarização da economia brasileira",
+     "n": 29,
+     "subs": [
+      {
+       "c": "8",
+       "nome": "Abertura Econômica, Reestruturação Produtiva e Desindustrialização",
+       "n": 29
+      }
+     ]
+    },
+    {
+     "c": "9",
+     "nome": "A economia brasileira no século XXI. Estado, políticas públicas, crescimento econômico e distribuição de renda",
+     "n": 9,
+     "subs": [
+      {
+       "c": "9",
+       "nome": "Economia Brasileira no Século XXI: Governos Lula, Dilma, Temer e Bolsonaro",
+       "n": 9
+      }
+     ]
+    },
+    {
+     "c": "10",
+     "nome": "Tópicos adicionais",
+     "n": 91,
+     "subs": [
+      {
+       "c": "10",
+       "nome": "Tópicos Estruturais e Pensamento Econômico Brasileiro",
+       "n": 91
+      }
+     ]
+    }
+   ],
+   "fora": {
+    "discursivas": [
+     1990,
+     1991,
+     1992,
+     1993,
+     1994,
+     1995,
+     1996
+    ],
+    "semGabarito": []
+   }
+  }
+ ],
+ "semGabarito": {
+  "anos": [
+   1990,
+   1991,
+   1992
+  ],
+  "questoes": 165
+ }
+}
