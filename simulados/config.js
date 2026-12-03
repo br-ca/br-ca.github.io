@@ -5,12 +5,15 @@ window.SIMULADOS_CONFIG = {
   // endereço exibido no PDF e na imagem para o Instagram
   appUrl: 'https://brunocastroal.github.io/simulados/',
 
-  // Supabase (opcional): login por e-mail, sincronização do histórico e médias da comunidade.
-  // Em Project Settings → API copie a "Project URL" e a chave pública (anon / publishable).
+  // Supabase (opcional): médias da comunidade e, com login: true, login por e-mail e sincronização do
+  // histórico. Em Project Settings → API copie a "Project URL" e a chave pública (anon / publishable).
   // Nunca use a chave service_role aqui. Vazio = tudo funciona só no navegador.
   supabase: {
     url: 'https://nmokmbcxkoaunpbksrzf.supabase.co',
     anonKey: 'sb_publishable_opx2_VWFqq6NNLdQ6BCFKA_FOq361ws',
+    // login por e-mail: só ligue depois de configurar um SMTP próprio no Supabase (veja o README);
+    // com o e-mail embutido, o limite é de poucos envios por hora e o código não vem no e-mail
+    login: false,
   },
 
   // "Reportar erro": envia para um Google Form (as respostas caem numa planilha sua). Com o formulário

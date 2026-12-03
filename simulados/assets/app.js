@@ -57,12 +57,19 @@ async function iniciar() {
 
   E.nuvem = await Nuvem.criar(CFG.supabase);
   if (E.nuvem.ativa) {
-    document.getElementById('btn-conta').hidden = false;
-    E.nuvem.aoMudarSessao((u) => aoMudarUsuario(u));
-    aoMudarUsuario(await E.nuvem.usuario());
-    limparCodigoDaUrl();
+    if (loginAtivo()) {
+      document.getElementById('btn-conta').hidden = false;
+      E.nuvem.aoMudarSessao((u) => aoMudarUsuario(u));
+      aoMudarUsuario(await E.nuvem.usuario());
+      limparCodigoDaUrl();
+    }
     reenviarPendentes();
   }
+}
+
+/** Login por e-mail ligado? Precisa do Supabase e de supabase.login = true em config.js. */
+function loginAtivo() {
+  return !!(E.nuvem && E.nuvem.ativa && CFG.supabase && CFG.supabase.login === true);
 }
 
 async function buscarJSON(url, revalidar = false) {
@@ -307,7 +314,7 @@ function viewInicio() {
       <div class="section-header-row"><h2 class="section-title">Seu progresso</h2>
         <a class="section-more-link" href="#/historico">Histórico completo →</a></div>
       ${htmlProgresso(hist)}
-      ${E.nuvem.ativa && !E.usuario ? '<p class="nota">Quer continuar em outro aparelho? <button type="button" class="link-btn" data-entrar>Entre com seu e-mail</button> para sincronizar o histórico.</p>' : ''}
+      ${loginAtivo() && !E.usuario ? '<p class="nota">Quer continuar em outro aparelho? <button type="button" class="link-btn" data-entrar>Entre com seu e-mail</button> para sincronizar o histórico.</p>' : ''}
     </section>
   `;
 
@@ -1643,7 +1650,7 @@ function viewHistorico() {
     .join('');
   const logado = E.usuario
     ? `<p class="nota">Conectado como <strong>${N.esc(E.usuario.email || '')}</strong> — o histórico é sincronizado entre seus aparelhos.</p>`
-    : E.nuvem.ativa
+    : loginAtivo()
       ? `<p class="nota">O histórico fica neste navegador. <button type="button" class="link-btn" data-entrar>Entre com seu e-mail</button> para sincronizar entre aparelhos.</p>`
       : '<p class="nota">O histórico fica salvo apenas neste navegador. Exporte de vez em quando para guardar uma cópia.</p>';
 
@@ -2160,7 +2167,7 @@ function passosTutorial() {
       texto: `<p>Em <strong>Histórico</strong> você vê quantas questões já fez, as horas dedicadas por mês e a evolução dos
         acertos e das notas, com filtro por prova.</p>
         <p>Os gráficos usam os simulados salvos neste navegador${
-          E.nuvem.ativa ? ' (ou na sua conta, com o login opcional por e-mail)' : ''
+          loginAtivo() ? ' (ou na sua conta, com o login opcional por e-mail)' : ''
         }.</p>`,
     },
     {
