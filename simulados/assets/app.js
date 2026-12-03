@@ -1324,10 +1324,10 @@ async function enviarReporteForm(f, dados) {
   N.gravarJSON(CHAVE_REPORTES, [...recentes, agora]);
 }
 
-/** Janela para avisar de um erro numa questão (Supabase, Google Form ou, sem nenhum dos dois, cópia do texto). */
+/** Janela para avisar de um erro numa questão (Google Form, senão Supabase; sem nenhum dos dois, cópia do texto). */
 function abrirReporte(q, botao) {
   if (!q) return;
-  const form = E.nuvem.ativa ? null : formReporte();
+  const form = formReporte();
   const online = E.nuvem.ativa || !!form;
   const corpo = `
     <p class="mudo">${N.esc(N.MATERIAS[q.m])} · ANPEC ${q.a} · questão ${q.n} <code>${q.id}</code></p>

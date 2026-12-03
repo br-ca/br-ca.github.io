@@ -9,11 +9,12 @@ window.SIMULADOS_CONFIG = {
   // Em Project Settings → API copie a "Project URL" e a chave pública (anon / publishable).
   // Nunca use a chave service_role aqui. Vazio = tudo funciona só no navegador.
   supabase: {
-    url: '',
-    anonKey: '',
+    url: 'https://nmokmbcxkoaunpbksrzf.supabase.co',
+    anonKey: 'sb_publishable_opx2_VWFqq6NNLdQ6BCFKA_FOq361ws',
   },
 
-  // "Reportar erro" sem Supabase: envia para um Google Form (as respostas caem numa planilha sua).
+  // "Reportar erro": envia para um Google Form (as respostas caem numa planilha sua). Com o formulário
+  // configurado ele tem prioridade; vazio, o reporte vai para a tabela reportes do Supabase.
   // url: link do formulário (o "viewform" serve); campos: o número "entry.NNN" de cada pergunta
   // (veja o README). Vazio = o reporte é copiado para a pessoa colar numa mensagem.
   reportes: {
