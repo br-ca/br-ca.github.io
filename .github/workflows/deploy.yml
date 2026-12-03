@@ -17,10 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -41,6 +38,18 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
+
+  # job separado, como no modelo oficial do GitHub: rodando logo após o upload no mesmo job, o
+  # deploy às vezes não encontra o artefato ("No artifacts named github-pages were found")
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for the artifact to be listed
+        run: sleep 15
 
       - name: Deploy to GitHub Pages
         id: deployment
