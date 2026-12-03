@@ -13,6 +13,14 @@ window.SIMULADOS_CONFIG = {
     anonKey: '',
   },
 
+  // "Reportar erro" sem Supabase: envia para um Google Form (as respostas caem numa planilha sua).
+  // url: link do formulário (o "viewform" serve); campos: o número "entry.NNN" de cada pergunta
+  // (veja o README). Vazio = o reporte é copiado para a pessoa colar numa mensagem.
+  reportes: {
+    googleForm: 'https://docs.google.com/forms/d/e/1FAIpQLSeo2tBpzxBN56yHMPSK-Aruqf0qCl6R4TjeJQuhGNKPD3yk6A/viewform',
+    campos: { questao: '199491194', tipo: '176574159', item: '1729805564', mensagem: '375711826', versao: '206768865' },
+  },
+
   // Pix para contribuições voluntárias. Com a chave vazia, a faixa de apoio some das páginas e a página
   // "Apoiar" avisa que o Pix não foi configurado.
   // nome: até 25 caracteres; cidade: até 15 (sem acentos, como no cadastro da chave). Os dois são opcionais:

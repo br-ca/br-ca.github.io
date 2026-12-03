@@ -1299,10 +1299,36 @@ const TIPOS_REPORTE = [
   ['outro', 'Outro'],
 ];
 
-/** Janela para avisar de um erro numa questão (vai para a tabela "reportes" do Supabase). */
+// Google Form configurado em config.js (reportes.googleForm + o entry de cada campo)?
+function formReporte() {
+  const r = CFG.reportes || {};
+  const c = r.campos || {};
+  const url = String(r.googleForm || '').trim();
+  if (!/^https:\/\/docs\.google\.com\/forms\/.+/.test(url) || !c.questao || !c.mensagem) return null;
+  return { url: url.replace(/\/(viewform|edit)(\?.*)?$/, '/formResponse'), campos: c };
+}
+
+const CHAVE_REPORTES = 'anpec_sim_v1_reportes';
+
+// Envia ao Google Form. A resposta do Google não é legível de outro site (no-cors): só falha de rede vira erro.
+async function enviarReporteForm(f, dados) {
+  const agora = Date.now();
+  const recentes = (N.lerJSON(CHAVE_REPORTES, []) || []).filter((t) => agora - t < 3600e3);
+  if (recentes.length >= 10) throw new Error('muitos reportes na última hora; tente mais tarde.');
+  const corpo = new URLSearchParams();
+  for (const [campo, valor] of Object.entries(dados)) {
+    const entry = String(f.campos[campo] || '').trim();
+    if (entry && valor !== null && valor !== '') corpo.append(entry.startsWith('entry.') ? entry : `entry.${entry}`, String(valor));
+  }
+  await fetch(f.url, { method: 'POST', mode: 'no-cors', body: corpo });
+  N.gravarJSON(CHAVE_REPORTES, [...recentes, agora]);
+}
+
+/** Janela para avisar de um erro numa questão (Supabase, Google Form ou, sem nenhum dos dois, cópia do texto). */
 function abrirReporte(q, botao) {
   if (!q) return;
-  const online = E.nuvem.ativa;
+  const form = E.nuvem.ativa ? null : formReporte();
+  const online = E.nuvem.ativa || !!form;
   const corpo = `
     <p class="mudo">${N.esc(N.MATERIAS[q.m])} · ANPEC ${q.a} · questão ${q.n} <code>${q.id}</code></p>
     <fieldset class="campo"><legend class="rotulo">O que está errado?</legend>
@@ -1360,7 +1386,18 @@ function abrirReporte(q, botao) {
           const btn = el.querySelector('.modal-acoes .btn[data-i="1"]');
           btn.disabled = true;
           try {
-            await E.nuvem.reportarErro({ cliente: E.prefs.cliente, questao: q.id, item, tipo, mensagem: msg, versao: E.manifest.versao });
+            if (form) {
+              const rotTipo = TIPOS_REPORTE.find((x) => x[0] === tipo)[1];
+              await enviarReporteForm(form, {
+                questao: `${q.id} (${N.MATERIAS[q.m]}, ANPEC ${q.a}, questão ${q.n})`,
+                tipo: rotTipo,
+                item: item !== null ? `Item ${item}` : 'Questão toda',
+                mensagem: msg,
+                versao: E.manifest.versao,
+              });
+            } else {
+              await E.nuvem.reportarErro({ cliente: E.prefs.cliente, questao: q.id, item, tipo, mensagem: msg, versao: E.manifest.versao });
+            }
             m.fechar();
             toast('Obrigado! O erro foi registrado e será conferido.');
             if (botao) {
