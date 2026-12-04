@@ -185,7 +185,7 @@ export function recorrigirTentativa(t, porId) {
     if (!q) return d;
     const r = corrigirQuestao(q, t.respostas[d.id]);
     if (r.marcas !== d.marcas || Math.abs(r.rq - d.rq) > 1e-9) mudou = true;
-    return { id: d.id, t: q.t, rq: r.rq, marcas: r.marcas };
+    return { id: d.id, t: q.t, rq: r.rq, marcas: r.marcas, tc: q.tc };
   });
   if (!mudou) return null;
   // totais a partir das marcas (C/E/B/A), que existem também para as questões fora do banco
