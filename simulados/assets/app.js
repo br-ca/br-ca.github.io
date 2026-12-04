@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
 import * as N from './nucleo.js';
 import { Nuvem } from './nuvem.js';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261204d';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261205b';
 import { brCode, qrSvg } from './pix.js';
-import * as C from './caderno.js?v=20261204d';
+import * as C from './caderno.js?v=20261205b';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -298,9 +298,12 @@ function viewInicio() {
   const cfg = configInicial();
   let passo = 0;
 
+  // com um simulado em andamento, continuar é o caminho principal; montar outro fica logo abaixo
+  // (no celular, recolhido atrás de um botão, para a primeira tela não ficar cheia)
   app.innerHTML = `
-    <section class="inicio-topo">
-      ${htmlTopo('Novo simulado', 'inicio')}
+    <section class="inicio-topo${atual ? ' com-andamento' : ''}">
+      <h1 class="page-title">${atual ? 'Simulados' : 'Novo simulado'}</h1>
+      ${atual ? htmlEmAndamento(atual) : ''}
       <ul class="atrativos">
         ${[
           `${N.fmtInt(b.total)} questões reais da ANPEC, ${b.anoMin}–${b.anoMax}`,
@@ -313,10 +316,12 @@ function viewInicio() {
       </ul>
     </section>
     ${htmlDica('inicio')}
-    ${atual ? htmlEmAndamento(atual) : ''}
-    <section class="assistente" id="config" aria-label="Montar o simulado">
+    ${atual ? `<div class="novo-cab"><h2 class="novo-tit">Novo simulado</h2>
+      <button type="button" class="btn btn-sec btn-montar" id="btn-montar" aria-expanded="false" aria-controls="config">Montar novo simulado</button></div>` : ''}
+    <section class="assistente${atual ? ' recolhivel' : ''}" id="config" aria-label="Montar o simulado">
       <ol class="seg passos" id="passos">
-        ${PASSOS.map((p, k) => `<li><button type="button" class="passo-btn" data-ir="${k}"><span class="sr-only">Passo ${k + 1}: </span>${p.rotulo}</button></li>`).join('')}
+        ${PASSOS.map((p, k) => `<li><button type="button" class="passo-btn" data-ir="${k}"><span class="passo-n" aria-hidden="true">${k + 1}</span><span
+          class="sr-only">Passo ${k + 1} de ${PASSOS.length}: </span><span class="passo-rot">${p.rotulo}</span></button></li>`).join('')}
       </ol>
 
       <div class="passo" data-passo="0">
@@ -374,6 +379,7 @@ function viewInicio() {
           <span class="resumo-pool" id="cfg-resumo" aria-live="polite">Carregando questões…</span>
         </div>
         <div class="assist-acoes">
+          <button type="button" class="btn btn-ter btn-guia" data-guia="inicio">${ICO_AJUDA}<span class="btn-guia-rot">Como funciona</span></button>
           <button type="button" class="btn btn-sec" id="btn-voltar">Voltar</button>
           <button type="button" class="btn" id="btn-comecar" disabled>Começar simulado</button>
           <button type="button" class="btn" id="btn-proximo">Próximo</button>
@@ -578,6 +584,15 @@ function viewInicio() {
     })
   );
   btn.addEventListener('click', () => comecarSimulado(cfg, pool));
+  const bMontar = document.getElementById('btn-montar');
+  if (bMontar) {
+    bMontar.addEventListener('click', () => {
+      document.getElementById('config').classList.add('aberto');
+      bMontar.setAttribute('aria-expanded', 'true');
+      bMontar.hidden = true;
+      irPara(0);
+    });
+  }
   ligarEmAndamento();
   ligarBotoesEntrar();
   ligarGuias();
@@ -596,12 +611,24 @@ function htmlEmAndamento(atual) {
   let quando = resta === null ? 'sem limite de tempo' : esgotado ? 'tempo esgotado' : `restam ${N.fmtDuracao(resta)}`;
   if (atual.pausadoEm) quando = 'pausado, ' + quando;
   if (esgotado && atual.impresso) quando += ': falta passar as respostas do papel';
+  const n = atual.questoes.length;
   const feitas = atual.questoes.filter((id) => String(atual.respostas[id] || '').replace(/-/g, '')).length;
-  return `<div class="andamento">
-    <div class="andamento-txt"><span class="andamento-tit">Simulado em andamento: ${N.esc(N.MATERIAS[atual.materia])}</span>
-      <span class="andamento-det">${feitas} de ${atual.questoes.length} ${atual.questoes.length === 1 ? 'questão respondida' : 'questões respondidas'} · ${quando}</span></div>
-    <div class="aviso-acoes"><a class="btn" href="#/prova">${esgotado && !atual.impresso ? 'Ver correção' : 'Continuar'}</a>
-    <button type="button" class="btn btn-sec" id="btn-descartar">Descartar</button></div></div>`;
+  // o anel do relógio da prova, parado no tempo que resta
+  const total = atual.prazo ? Math.max(1, (atual.prazo - atual.inicio - (atual.pausaTotal || 0)) / 1000) : 0;
+  const anel = atual.prazo && !esgotado ? svgAnel(resta / total) : '';
+  return `<section class="andamento" aria-labelledby="andamento-tit">
+    <div class="andamento-txt">
+      <span class="andamento-rot">Em andamento</span>
+      <h2 class="andamento-tit" id="andamento-tit">${N.esc(N.MATERIAS[atual.materia])}</h2>
+      <span class="andamento-det"><span>${feitas} de ${n} ${n === 1 ? 'respondida' : 'respondidas'}</span><span
+        class="andamento-tempo">${anel}${quando}</span></span>
+      <span class="andamento-barra" aria-hidden="true"><i style="width: ${Math.round((feitas / Math.max(1, n)) * 100)}%"></i></span>
+    </div>
+    <div class="andamento-acoes">
+      <a class="btn" href="#/prova">${esgotado && !atual.impresso ? 'Ver correção' : 'Continuar'}</a>
+      <button type="button" class="btn btn-sec" id="btn-descartar">Descartar</button>
+    </div>
+  </section>`;
 }
 
 function ligarEmAndamento() {
@@ -2487,6 +2514,28 @@ function textoBackup() {
   return `Último backup: ${d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`}`;
 }
 
+/** Desempenho antes do primeiro simulado: uma prévia discreta do que a página vai mostrar. */
+function htmlDesempenhoVazio() {
+  const previas = [
+    ['Evolução', 'Sua nota a cada simulado, prova por prova.',
+      `<svg class="previa-graf" viewBox="0 0 120 44" preserveAspectRatio="none"><path class="previa-area" d="M4 38 L24 33 L44 35 L64 24 L84 26 L104 13 L116 10 L116 44 L4 44 Z"/>
+        <polyline class="previa-linha" points="4,38 24,33 44,35 64,24 84,26 104,13 116,10"/></svg>`],
+    ['Pontos fracos', 'Os temas em que você mais erra, para treinar primeiro.',
+      `<span class="previa-temas">${[0.82, 0.58, 0.36].map((v) => `<span><i></i><i style="--v: ${v}"></i></span>`).join('')}</span>`],
+    ['Plano de revisão', 'As questões que você errou voltam no dia certo.',
+      `<span class="previa-rev">${['hoje', 'amanhã', 'em 3 dias'].map((d) => `<span><i></i><b>${d}</b></span>`).join('')}</span>`],
+  ];
+  return `<section class="card vazio-des">
+    <h2 class="card-title">Nenhum simulado ainda</h2>
+    <p class="mudo">Depois do primeiro simulado entregue, esta página passa a mostrar:</p>
+    <ul class="previas">${previas
+      .map(([t, d, fig]) => `<li class="previa"><span class="previa-fig" aria-hidden="true">${fig}</span><strong>${t}</strong><span>${d}</span></li>`)
+      .join('')}</ul>
+    <div class="vazio-acoes"><a class="btn" href="#/">Começar um simulado</a>
+      <span class="mudo">Tem um backup? <button type="button" class="link-btn" data-ir-dados>Importe em Seus dados</button></span></div>
+  </section>`;
+}
+
 function htmlSeusDados(hist, temCaderno) {
   const tem = hist.tentativas.length || temCaderno;
   const logado = E.usuario
@@ -2498,9 +2547,16 @@ function htmlSeusDados(hist, temCaderno) {
     <div class="section-header-row"><h2 class="section-title">Seus dados</h2></div>
     <div class="card dados">
       <p class="dados-backup"><strong>${textoBackup()}</strong>
-        <span class="mudo">O histórico e o caderno ficam só neste navegador, que pode apagá-los (limpeza de dados, aba anônima,
-        outro aparelho). Exporte de vez em quando: um arquivo leva tudo. Para recuperar, importe; dá para escolher vários
-        arquivos de uma vez e os simulados repetidos são ignorados.</span></p>
+        <span class="mudo">Seus dados ficam só neste navegador. Exporte um backup de vez em quando.</span></p>
+      <details class="dados-mais">
+        <summary>Entenda como proteger seus dados</summary>
+        <ul>
+          <li><strong>Por que exportar:</strong> o histórico e o caderno ficam só neste navegador, que pode apagá-los
+            (limpeza de dados, aba anônima) e não os leva para outro aparelho.</li>
+          <li><strong>Exportar tudo</strong> gera um arquivo .json com os simulados e o caderno. Guarde-o no seu Drive ou no e-mail.</li>
+          <li><strong>Para recuperar</strong>, use Importar arquivos: dá para escolher vários de uma vez, e os simulados repetidos são ignorados.</li>
+        </ul>
+      </details>
       <div class="acoes-linha">
         <button type="button" class="btn btn-peq" id="btn-exportar" ${tem ? '' : 'disabled'}>Exportar tudo (.json)</button>
         <label class="btn btn-sec btn-peq" for="inp-importar" tabindex="0">Importar arquivos</label>
@@ -2536,9 +2592,7 @@ async function viewDesempenho() {
         <p class="lead-sm">${hist.tentativas.length} simulado${hist.tentativas.length === 1 ? '' : 's'} entregue${hist.tentativas.length === 1 ? '' : 's'} · último em ${N.fmtData(ultimo, false)}</p>${filtro}</div>` : '')}
     </section>
     ${htmlDica('desempenho')}
-    ${hist.tentativas.length ? '' : `<section class="card cad-vazio-card"><h2 class="card-title">Nenhum simulado ainda</h2>
-      <p class="mudo">Quando você entregar um simulado, sua evolução aparece aqui. Tem um arquivo de backup? Importe em
-        <strong>Seus dados</strong>, logo abaixo.</p><a class="btn" href="#/">Começar um simulado</a></section>`}
+    ${hist.tentativas.length ? '' : htmlDesempenhoVazio()}
     ${ts.length ? `${htmlKpis(ts)}
       ${htmlPrioridade(cad, mat)}
       <div class="des-grade">
@@ -2591,6 +2645,10 @@ async function viewDesempenho() {
     } else if (b.dataset.refazerErros) {
       const t = N.lerHistorico().tentativas.find((x) => x.id === b.dataset.refazerErros);
       if (t) comecarDoCaderno(t.materia, t.resultado.det.filter((d) => String(d.marcas).includes('E')).map((d) => d.id), false);
+    } else if (b.hasAttribute('data-ir-dados')) {
+      const sec = document.getElementById('seus-dados');
+      const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (sec) sec.scrollIntoView({ block: 'start', behavior: reduzir ? 'auto' : 'smooth' });
     } else if (b.hasAttribute('data-todos')) {
       estadoDesemp.todos = true;
       viewDesempenho();
@@ -2759,7 +2817,19 @@ function montarFaixaApoio() {
           <code>${N.esc(CFG.pix.chave)}</code>. Você escolhe o valor.</span>
       </div>
       <a class="faixa-link nao-imprimir" href="#/apoiar">Apoiar com Pix</a>
+      <button type="button" class="faixa-recolher nao-imprimir" aria-controls="faixa-qr"><svg viewBox="0 0 16 16"
+        aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button>
     </div>`;
+  const lembrada = lerChave(localStorage) === 'recolhida' || lerChave(sessionStorage) === 'recolhida';
+  recolherFaixa(lembrada);
+  faixa.querySelector('.faixa-recolher').addEventListener('click', () => {
+    const recolher = !faixa.classList.contains('recolhida');
+    recolherFaixa(recolher);
+    faixaFixa = !recolher; // aberta à mão: não se recolhe sozinha nesta visita
+    gravarChave(localStorage, recolher ? 'recolhida' : null); // recolhida à mão: continua assim nas próximas visitas
+    gravarChave(sessionStorage, null);
+    if (!recolher) qrApoioPronto();
+  });
   // o QR Code da faixa aparece no computador (gerado depois que a página carrega, sem atrasar nada) e no PDF
   qrApoio = () => {
     const box = document.getElementById('faixa-qr');
@@ -2768,14 +2838,41 @@ function montarFaixaApoio() {
       .catch(() => box.closest('.faixa-inner').classList.add('sem-qr'));
   };
   window.addEventListener('beforeprint', () => qrApoioPronto());
-  const qrNaTela = () => {
-    if (!TELA_COM_QR.matches) return;
-    if ('requestIdleCallback' in window) requestIdleCallback(() => qrApoioPronto(), { timeout: 2500 });
-    else setTimeout(() => qrApoioPronto(), 1200);
-  };
-  if (document.readyState === 'complete') qrNaTela();
-  else window.addEventListener('load', qrNaTela, { once: true });
-  TELA_COM_QR.addEventListener('change', qrNaTela);
+  if (document.readyState === 'complete') qrFaixaNaTela();
+  else window.addEventListener('load', qrFaixaNaTela, { once: true });
+  TELA_COM_QR.addEventListener('change', qrFaixaNaTela);
+}
+
+// A faixa com o QR Code aparece inteira na primeira página da visita e se recolhe (fica só a frase) ao trocar
+// de página: a mudança vem junto com o conteúdo novo, sem empurrar o que se está lendo. O botão recolhe de vez.
+const FAIXA_CHAVE = 'anpec_sim_v1_faixa';
+let faixaPaginas = 0;
+let faixaUltima = null;
+let faixaFixa = false;
+function lerChave(armazem) {
+  try { return armazem.getItem(FAIXA_CHAVE); } catch { return null; }
+}
+function gravarChave(armazem, valor) {
+  try {
+    if (valor) armazem.setItem(FAIXA_CHAVE, valor);
+    else armazem.removeItem(FAIXA_CHAVE);
+  } catch { /* armazenamento indisponível: vale só nesta página */ }
+}
+function recolherFaixa(sim) {
+  const faixa = document.getElementById('faixa-apoio');
+  const botao = faixa && faixa.querySelector('.faixa-recolher');
+  if (!botao) return;
+  faixa.classList.toggle('recolhida', sim);
+  botao.setAttribute('aria-expanded', String(!sim));
+  botao.setAttribute('aria-label', sim ? 'Mostrar o QR Code Pix' : 'Recolher o QR Code Pix');
+  botao.title = sim ? 'Mostrar o QR Code' : 'Recolher';
+}
+// o QR Code só é gerado (e a biblioteca só é baixada) com a faixa aberta numa tela de computador
+function qrFaixaNaTela() {
+  const faixa = document.getElementById('faixa-apoio');
+  if (!TELA_COM_QR.matches || !faixa || faixa.classList.contains('recolhida')) return;
+  if ('requestIdleCallback' in window) requestIdleCallback(() => qrApoioPronto(), { timeout: 2500 });
+  else setTimeout(() => qrApoioPronto(), 1200);
 }
 
 /** Cartão de apoio com o QR Code Pix (no computador) e o botão de copiar o código. */
@@ -2817,7 +2914,16 @@ function qrApoioPronto() {
 
 function mostrarFaixaApoio(visivel) {
   const faixa = document.getElementById('faixa-apoio');
-  if (faixa) faixa.hidden = !visivel || !pixConfigurado();
+  if (!faixa) return;
+  faixa.hidden = !visivel || !pixConfigurado();
+  const pagina = location.hash.replace(/^#\/?/, '');
+  if (faixa.hidden || pagina === faixaUltima) return; // a mesma página redesenhada não conta
+  faixaUltima = pagina;
+  faixaPaginas += 1;
+  if (faixaPaginas > 1 && !faixaFixa && !faixa.classList.contains('recolhida')) {
+    recolherFaixa(true);
+    gravarChave(sessionStorage, 'recolhida');
+  }
 }
 
 async function viewApoiar() {
@@ -3027,10 +3133,13 @@ function marcarGuiaVisto(pagina) {
   N.gravarPrefs(p);
 }
 
+const ICO_AJUDA = `<svg class="ico-ajuda" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6"/><path
+  d="M7.9 7.9a2.15 2.15 0 1 1 3 1.97c-.55.25-.9.75-.9 1.35v.35"/><circle class="ico-ponto" cx="10" cy="13.9" r=".55"/></svg>`;
+
 /** Título da página com o "Como funciona" à direita. */
 function htmlTopo(titulo, pagina, sub = '') {
   return `<div class="pag-topo"><h1 class="page-title">${titulo}</h1>
-    <button type="button" class="link-btn pag-guia" data-guia="${pagina}">Como funciona</button></div>${sub}`;
+    <button type="button" class="btn btn-ter btn-peq pag-guia" data-guia="${pagina}">${ICO_AJUDA}Como funciona</button></div>${sub}`;
 }
 
 /** Dica de uma linha na primeira visita (some ao fechar ou ao abrir o guia). */
@@ -3267,6 +3376,8 @@ function abrirTutorial(pagina = 'inicio') {
     }
     const config = document.getElementById('config');
     if (!config) return;
+    const montar = document.getElementById('btn-montar');
+    if (montar && !montar.hidden && getComputedStyle(montar).display !== 'none') montar.click();
     const passo1 = config.querySelector('.passo-btn[data-ir="0"]');
     if (passo1) passo1.click(); // volta ao primeiro passo (escolha da prova)
     config.scrollIntoView({ behavior: 'smooth', block: 'start' });
