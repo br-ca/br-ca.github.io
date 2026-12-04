@@ -54,7 +54,8 @@ export function lerPrefs() {
     p.cliente = uuid();
     gravarJSON(CHAVES.prefs, p);
   }
-  if (p.contribuir === undefined) p.contribuir = true;
+  // enviar os resultados (anônimos) para a comparação só com o aceite da pessoa
+  if (p.contribuir === undefined) p.contribuir = false;
   return p;
 }
 

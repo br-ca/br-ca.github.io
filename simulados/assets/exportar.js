@@ -10,24 +10,24 @@ const TOPO_SEGURO = 240;
 const BASE_SEGURA = H - 200;
 const COR = {
   fundo: '#ffffff',
-  fundoCab: '#f1f6fd',
-  tinta: '#1e293b',
-  tinta2: '#475569',
-  mudo: '#64748b',
-  linha: '#e2e8f0',
-  destaque: '#0969da',
-  destaqueSuave: 'rgba(9, 105, 218, 0.16)',
+  fundoCab: '#eef2fc',
+  tinta: '#172033',
+  tinta2: '#3d4a60',
+  mudo: '#5d697e',
+  linha: '#dbe1ea',
+  destaque: '#2448c8',
+  destaqueSuave: 'rgba(36, 72, 200, 0.16)',
   branco: '#ffffff',
 };
-const SERIF = 'Merriweather, Georgia, serif';
-const SANS = 'Inter, "Segoe UI", Roboto, sans-serif';
+// a mesma fonte do site; títulos e a nota no peso mais forte
+const SANS = '"IBM Plex Sans", "Segoe UI", Roboto, Arial, sans-serif';
+const SERIF = SANS;
 
 async function carregarFontes() {
   if (!document.fonts || !document.fonts.load) return;
   try {
     await Promise.all([
-      document.fonts.load(`900 200px ${SERIF}`),
-      document.fonts.load(`700 80px ${SERIF}`),
+      document.fonts.load(`700 200px ${SANS}`),
       document.fonts.load(`700 30px ${SANS}`),
       document.fonts.load(`600 30px ${SANS}`),
       document.fonts.load(`500 30px ${SANS}`),
@@ -192,11 +192,11 @@ export async function gerarImagemStories(d) {
   const fDe = `600 70px ${SANS}`;
   const de = medir(ctx, '/ 10', fDe);
   let tam = 210;
-  let fNum = `900 ${tam}px ${SERIF}`;
+  let fNum = `700 ${tam}px ${SERIF}`;
   let num = medir(ctx, d.rpTexto, fNum);
   while (tam > 110 && num.esq + num.dir + 26 + de.largura > util) {
     tam -= 6;
-    fNum = `900 ${tam}px ${SERIF}`;
+    fNum = `700 ${tam}px ${SERIF}`;
     num = medir(ctx, d.rpTexto, fNum);
   }
   const yNum = yCab + 44 + num.sobe;
