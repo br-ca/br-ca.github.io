@@ -5,7 +5,7 @@
 //   v=1 & m=MICRO & i=<id> & q=201003VF-FV.201007.201012 42 ... & t=<s restantes> & e=<s de prova> & d=<nºs em dúvida>
 //   Cada questão: ano e número (MICRO_2010_Q03 -> 201003) seguidos da resposta (V/F/- ou os dois dígitos).
 
-import { MATERIAS, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261207c';
+import { MATERIAS, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261207d';
 
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const ORIGENS = ['caderno', 'tema', 'oficial'];

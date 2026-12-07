@@ -4,14 +4,14 @@
 // ctx (vem do app): { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar }
 //   testar(materia): começa o simulado de 5 questões (devolve false se não começou)
 
-const VERSAO = '20261207c';
+const VERSAO = '20261207d';
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOLGA = 6; // espaço entre o destaque e a borda do que ele destaca
 const RESPIRO = 28; // no computador: 12 px entre o balão e o alvo, 16 px até a borda da tela
 
 let estado = null; // tour aberto: { ctx, passos, i, el..., rota, ... }
 
-/** Começa o tour. parte: 'site' (página inicial, caderno, desempenho) ou 'prova' (a prova aberta). */
+/** Começa o tour. parte: 'site' (página inicial, revisão, desempenho) ou 'prova' (a prova aberta). */
 export async function iniciar(ctx, parte = 'site') {
   encerrar();
   await carregarCss();
@@ -82,8 +82,8 @@ function passosSite(ctx) {
     {
       rota: '#/caderno',
       alvo: ['.cad-vazio-card .previas', '.cad-hoje', '.page-title'],
-      titulo: 'Caderno de erros',
-      texto: `Toda questão que você erra entra aqui e volta para revisão ${iv.slice(0, -1).join(', ')} e ${iv[iv.length - 1]} dias depois. Dá para anotar por que errou e refazer só essas.`,
+      titulo: 'Revisão',
+      texto: `Toda questão que você erra entra aqui e volta ${iv.slice(0, -1).join(', ')} e ${iv[iv.length - 1]} dias depois. Dá para anotar por que errou e refazer só essas.`,
     },
     {
       rota: '#/desempenho',
@@ -95,7 +95,7 @@ function passosSite(ctx) {
       rota: '#/desempenho',
       alvo: '.card.dados',
       titulo: 'Seus dados',
-      texto: 'Sem login, o histórico e o caderno ficam só neste navegador. Use Exportar tudo de vez em quando para guardar uma cópia.',
+      texto: 'Sem login, o histórico e a Revisão ficam só neste navegador. Use Exportar tudo de vez em quando para guardar uma cópia.',
     },
     {
       alvo: '#btn-ajuda',
@@ -156,7 +156,7 @@ function passosProva(ctx, doTour) {
       rota: '#/prova',
       alvo: '#btn-entregar',
       titulo: 'Entregar',
-      texto: 'A nota sai pelas regras da ANPEC, com a correção item a item. O que você errar vai para o Caderno.',
+      texto: 'A nota sai pelas regras da ANPEC, com a correção item a item. O que você errar vai para a Revisão.',
     },
   ];
 }

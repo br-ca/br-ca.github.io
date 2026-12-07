@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207c';
-import { Nuvem } from './nuvem.js?v=20261207c';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207c';
-import { brCode, qrSvg } from './pix.js?v=20261207c';
-import * as C from './caderno.js?v=20261207c';
+import * as N from './nucleo.js?v=20261207d';
+import { Nuvem } from './nuvem.js?v=20261207d';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207d';
+import { brCode, qrSvg } from './pix.js?v=20261207d';
+import * as C from './caderno.js?v=20261207d';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -880,7 +880,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207c').catch((e) => {
+      modTour = import('./tour.js?v=20261207d').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1663,7 +1663,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207c').catch((e) => {
+    modLevar = import('./levar.js?v=20261207d').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -1716,7 +1716,7 @@ async function viewResultado(id) {
   const nomeMat = N.MATERIAS[t.materia];
   const c = t.config || {};
   const filtros = doCaderno(t)
-    ? 'questões do seu caderno'
+    ? 'questões da sua Revisão'
     : c.origem === 'oficial'
       ? `prova completa de ${c.anoIni}`
       : [
@@ -1758,7 +1758,7 @@ async function viewResultado(id) {
     </section>
     <div class="acoes-res nao-imprimir">
       ${erradas.length && !doCaderno(t) ? `<button type="button" class="btn" id="btn-erros">Refazer os erros (${erradas.length})</button>` : ''}
-      <button type="button" class="btn${erradas.length && !doCaderno(t) ? ' btn-sec' : ''}" id="btn-novo">${doCaderno(t) ? 'Voltar ao caderno' : 'Novo simulado'}</button>
+      <button type="button" class="btn${erradas.length && !doCaderno(t) ? ' btn-sec' : ''}" id="btn-novo">${doCaderno(t) ? 'Voltar à Revisão' : 'Novo simulado'}</button>
       <button type="button" class="btn btn-sec" id="btn-pdf">Baixar PDF da correção</button>
       <button type="button" class="btn btn-sec" id="btn-insta">Imagem para os Stories</button>
       <button type="button" class="btn btn-sec" id="btn-salvar-sim">Salvar este simulado (.json)</button>
@@ -1895,12 +1895,12 @@ function relacaoMedia(est, rp10) {
 function htmlRevisaoCaderno(t) {
   const det = t.resultado.det.filter((d) => /[CEB]/.test(d.marcas));
   const certas = det.filter((d) => /^[CA]+$/.test(d.marcas)).length;
-  return `<h3 class="card-sub">Revisão do caderno</h3>
+  return `<h3 class="card-sub">Como foi a revisão</h3>
     <p>Você acertou <strong>${certas} de ${det.length}</strong> ${det.length === 1 ? 'questão' : 'questões'} por inteiro.</p>
     <p class="mudo">As que acertou voltam para revisão em intervalos maiores (${C.INTERVALOS.join(', ')} dias); as que
       errou ou acertou em parte voltam amanhã. Não há posição estimada aqui: as questões foram escolhidas entre as
       que você errou, não sorteadas como numa prova.</p>
-    <a class="btn btn-sec btn-peq" href="#/caderno">Ver o caderno</a>`;
+    <a class="btn btn-sec btn-peq" href="#/caderno">Abrir a Revisão</a>`;
 }
 
 function htmlEstimativa(est, rp10) {
@@ -2125,7 +2125,7 @@ const FILTROS_CORRECAO = [
   ['todas', 'Todas', () => true],
   ['erro', 'Com erro', (m) => m.includes('E')],
   ['branco', 'Em branco', (m) => m.includes('B')],
-  ['caderno', 'No caderno', (m, id, t, cad) => cad.has(id)],
+  ['caderno', 'Na revisão', (m, id, t, cad) => cad.has(id)],
   ['duvida', 'Em dúvida', (m, id, t) => (t.duvidas || []).includes(id)],
 ];
 
@@ -2407,8 +2407,8 @@ function estaNoCaderno(id) {
 
 function rotuloBotaoCaderno(id) {
   const a = C.lerCaderno().itens[id];
-  if (a && !a.arquivada) return { txt: 'No caderno ✓', no: true };
-  return { txt: estaNoCaderno(id) ? 'Anotar no caderno' : 'Guardar no caderno', no: false };
+  if (a && !a.arquivada) return { txt: 'Na revisão ✓', no: true };
+  return { txt: estaNoCaderno(id) ? 'Anotar o motivo' : 'Guardar para revisão', no: false };
 }
 
 function htmlBotaoCaderno(id) {
@@ -2442,17 +2442,17 @@ function abrirAnotacao(id, aoMudar) {
   const explica = a && a.arquivada
     ? 'Esta questão está fora das revisões. Ao salvar, ela volta.'
     : a
-      ? 'Esta questão já está no seu caderno.'
+      ? 'Esta questão já está na Revisão.'
       : noCaderno
-        ? 'Como você errou, ela já entrou no caderno sozinha. Anote o motivo para lembrar depois.'
-        : 'Ela entra no caderno e volta para revisão amanhã.';
+        ? 'Como você errou, ela já entrou na Revisão sozinha. Anote o motivo para lembrar depois.'
+        : 'Ela entra na Revisão e volta amanhã.';
   const acoes = [{ rotulo: 'Cancelar' }];
   if (noCaderno) {
     acoes.push({
       rotulo: 'Tirar das revisões',
       fn: () => {
         C.anotar(id, { arquivada: Date.now() });
-        toast('Fora das revisões. Ela continua no caderno, no filtro "Fora das revisões".');
+        toast('Fora das revisões. Ela continua na lista da Revisão, no filtro "Fora das revisões".');
         if (aoMudar) aoMudar();
       },
     });
@@ -2469,12 +2469,12 @@ function abrirAnotacao(id, aoMudar) {
         fav: el.querySelector('#cad-fav').checked,
         arquivada: null,
       });
-      toast('Salvo no caderno.');
+      toast('Salvo na Revisão.');
       if (aoMudar) aoMudar();
     },
   });
   m = abrirModal({
-    titulo: q ? `Caderno · ANPEC ${q.a}, questão ${q.n}` : 'Caderno',
+    titulo: q ? `Revisão · ANPEC ${q.a}, questão ${q.n}` : 'Revisão',
     corpo: `<p class="mudo">${N.esc(N.MATERIAS[id.split('_')[0]] || '')}${tema ? ' · ' + N.esc(tema) : ''}</p>
       <p>${explica}</p>
       <div class="campo"><label class="rotulo" for="cad-motivo">Por que errou ou quer revisar? <span class="mudo">(opcional)</span></label>
@@ -2528,7 +2528,7 @@ const FILTROS_CADERNO = [
 ];
 
 async function viewCaderno() {
-  app.innerHTML = '<p class="carregando">Carregando o caderno…</p>';
+  app.innerHTML = '<p class="carregando">Carregando a revisão…</p>';
   const mats0 = [...new Set(C.montarCaderno(N.lerHistorico()).map((s) => s.materia))].filter((m) => N.MATERIAS[m]);
   try {
     await Promise.all(mats0.map(carregarBanco));
@@ -2540,26 +2540,26 @@ async function viewCaderno() {
   const lista = C.ordenar(C.montarCaderno(N.lerHistorico()));
   const dias = `${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias`;
   const topo = `<section class="inicio-topo">
-      ${htmlTopo('Caderno', `<p class="lead-sm cad-lead">Suas questões erradas, de volta no momento certo: ${dias} depois.</p>`)}
+      ${htmlTopo('Revisão', `<p class="lead-sm cad-lead">Suas questões erradas, de volta no momento certo: ${dias} depois.</p>`)}
     </section>`;
   if (!lista.length) {
     // vazio: explica como ele se enche sozinho
     const passos = [
       ['Entra sozinha', 'Errou uma questão num simulado? Ela vem para cá, sem você fazer nada.',
-        '<span class="gf-vf"><b class="erro">✗</b><em>errou → caderno</em></span>'],
+        '<span class="gf-vf"><b class="erro">✗</b><em>errou → revisão</em></span>'],
       ['Volta no dia certo', `Para revisão em ${dias}: acertou, o intervalo cresce; errou, recomeça.`, FIG_GUIA.caderno],
       ['Você anota o porquê', 'Teoria, conta, desatenção… Os motivos mais comuns aparecem em Desempenho.',
         '<span class="gf-motivos"><i>Errei a conta</i><i>Teoria</i></span>'],
     ];
     app.innerHTML = `${topo}
       <section class="card vazio-des cad-vazio-card">
-        <h2 class="card-title">Seu caderno ainda está vazio</h2>
-        <p class="mudo">Ele se preenche sozinho com os seus erros:</p>
+        <h2 class="card-title">Nada para revisar ainda</h2>
+        <p class="mudo">Esta página se preenche sozinha com os seus erros:</p>
         <ul class="previas">${passos
           .map(([t, d, fig]) => `<li class="previa"><span class="previa-fig" aria-hidden="true">${fig}</span><strong>${t}</strong><span>${d}</span></li>`)
           .join('')}</ul>
         <div class="vazio-acoes"><a class="btn" href="#/">Começar um simulado</a>
-          <span class="mudo">Na correção, <strong>Guardar no caderno</strong> guarda qualquer outra questão.</span></div>
+          <span class="mudo">Na correção, <strong>Guardar para revisão</strong> guarda qualquer outra questão.</span></div>
       </section>`;
     return;
   }
@@ -2583,13 +2583,13 @@ async function viewCaderno() {
             .join('')}</ul>`
         : `<h2 class="card-title">Tudo em dia</h2>
           <p class="mudo">Nenhuma revisão para hoje.${proxima ? ` A próxima: ${textoEstado(proxima).replace('Revisar ', '')}.` : ''}</p>`}
-      <p class="cad-resumo"><strong>${ativos}</strong> no caderno · <strong>${conta((s) => s.estado === 'revisar')}</strong> para revisar ·
+      <p class="cad-resumo"><strong>${ativos}</strong> ${ativos === 1 ? 'questão' : 'questões'} · <strong>${conta((s) => s.estado === 'revisar')}</strong> para revisar ·
         <strong>${conta((s) => s.erros >= 2 && s.estado !== 'arquivada')}</strong> erradas mais de uma vez ·
         <strong>${conta((s) => s.estado === 'dominada')}</strong> dominadas</p>
     </section>
 
     <section class="card">
-      <h2 class="card-title">Simulado com o caderno</h2>
+      <h2 class="card-title">Simulado de revisão</h2>
       <div class="cad-form">
         <div class="campo"><label class="rotulo" for="cad-sim-mat">Prova</label>
           <select id="cad-sim-mat">${mats.map((m) => `<option value="${m}" ${m === estadoCaderno.simMat ? 'selected' : ''}>${N.esc(N.MATERIAS[m])}</option>`).join('')}</select></div>
@@ -2609,7 +2609,7 @@ async function viewCaderno() {
       <div class="section-header-row"><h2 class="section-title">Questões</h2>
         <span class="mudo" id="cad-conta" aria-live="polite"></span></div>
       <div class="cad-filtros">
-        <label class="sr-only" for="cad-busca">Buscar no caderno</label>
+        <label class="sr-only" for="cad-busca">Buscar nas questões</label>
         <input type="search" id="cad-busca" class="cad-busca" placeholder="Buscar no enunciado ou nas anotações"
           autocomplete="off" spellcheck="false" value="${N.esc(estadoCaderno.busca)}">
         <label class="sr-only" for="cad-fil-mat">Prova</label>
@@ -2622,8 +2622,8 @@ async function viewCaderno() {
       </div>
       <ul class="cad-lista" id="cad-lista"></ul>
     </section>
-    <p class="nota">O caderno fica neste navegador, com o histórico. Para guardar uma cópia ou levar para outro aparelho, use
-      <a href="#/desempenho">Desempenho</a> → Exportar tudo: o arquivo leva o caderno junto.</p>`;
+    <p class="nota">A Revisão fica neste navegador, com o histórico. Para guardar uma cópia ou levar para outro aparelho, use
+      <a href="#/desempenho">Desempenho</a> → Exportar tudo: o arquivo leva a Revisão junto.</p>`;
 
   const elLista = document.getElementById('cad-lista');
   const elTema = document.getElementById('cad-fil-tema');
@@ -2919,7 +2919,7 @@ function htmlMotivos(materia) {
     cont[a.motivo] = (cont[a.motivo] || 0) + 1;
   }
   const lista = Object.entries(cont).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  if (!lista.length) return '<p class="nota">Anote no caderno o motivo de cada erro para ver aqui os mais comuns.</p>';
+  if (!lista.length) return '<p class="nota">Anote na Revisão o motivo de cada erro para ver aqui os mais comuns.</p>';
   return `<h3 class="card-sub des-sub">Motivos que você anotou</h3>
     <p class="motivos">${lista.map(([m, n]) => `<span>${N.esc(nomeMotivo(m))} <b>${n}</b></span>`).join('')}</p>`;
 }
@@ -2935,7 +2935,7 @@ function htmlPrioridade(lista, materia) {
   return `<section class="prioridade">
     <div class="prio-txt"><span class="prio-rot">Revisão de hoje</span>
       <strong>${n} ${n === 1 ? 'questão' : 'questões'} de ${N.esc(N.MATERIAS[mat])}</strong>
-      ${resto ? `<span class="mudo">e mais ${resto} de outras provas no <a href="#/caderno">caderno</a></span>` : ''}</div>
+      ${resto ? `<span class="mudo">e mais ${resto} de outras provas na <a href="#/caderno">Revisão</a></span>` : ''}</div>
     <button type="button" class="btn" data-revisar-mat="${N.esc(mat)}">Começar revisão</button></section>`;
 }
 
@@ -2952,7 +2952,7 @@ function htmlProximas(lista, materia) {
     x.por[s.materia] = (x.por[s.materia] || 0) + 1;
   }
   if (!dias.size) {
-    return `<p class="mudo">${lista.length ? 'Nenhuma revisão marcada para os próximos dias.' : 'As questões que você errar entram no caderno e aparecem aqui.'}</p>`;
+    return `<p class="mudo">${lista.length ? 'Nenhuma revisão marcada para os próximos dias.' : 'As questões que você errar entram na Revisão e aparecem aqui.'}</p>`;
   }
   return `<ul class="proximas">${[...dias]
     .map(([d, x]) => `<li><span class="px-quando">${d === 1 ? 'Amanhã' : `Em ${d} dias`}<small>${dataCurta(x.prox)}</small></span>
@@ -2971,7 +2971,7 @@ function htmlItemSimulado(t) {
   return `<details class="sim">
     <summary title="${N.fmtData(t.fim)}">
       <span class="sim-data">${dataSim(t.fim)}</span>
-      <span class="sim-mat"><strong>${N.esc(N.MATERIAS[t.materia] || t.materia)}</strong>${doCaderno(t) ? ' <span class="tag-caderno">caderno</span>' : ''}${
+      <span class="sim-mat"><strong>${N.esc(N.MATERIAS[t.materia] || t.materia)}</strong>${doCaderno(t) ? ' <span class="tag-caderno">revisão</span>' : ''}${
         t.config && t.config.origem === 'oficial' ? ` <span class="tag-caderno">prova de ${N.esc(String(t.config.anoIni))}</span>` : ''}
         <span class="sim-meta">${r.n} ${r.n === 1 ? 'questão' : 'questões'} · ${N.fmtDuracao(t.duracao_s)}</span></span>
       <span class="sim-nota">${N.fmtNum(r.rp10)}<small>/10</small></span>
@@ -3045,9 +3045,9 @@ function htmlSeusDados(hist, temCaderno) {
       <details class="dados-mais">
         <summary>Entenda como proteger seus dados</summary>
         <ul>
-          <li><strong>Por que exportar:</strong> o histórico e o caderno ficam só neste navegador, que pode apagá-los
+          <li><strong>Por que exportar:</strong> o histórico e a Revisão ficam só neste navegador, que pode apagá-los
             (limpeza de dados, aba anônima) e não os leva para outro aparelho.</li>
-          <li><strong>Exportar tudo</strong> gera um arquivo .json com os simulados e o caderno. Guarde-o no seu Drive ou no e-mail.</li>
+          <li><strong>Exportar tudo</strong> gera um arquivo .json com os simulados e a Revisão. Guarde-o no seu Drive ou no e-mail.</li>
           <li><strong>Para recuperar</strong>, use Importar arquivos: dá para escolher vários de uma vez, e os simulados repetidos são ignorados.</li>
         </ul>
       </details>
@@ -3094,7 +3094,7 @@ async function viewDesempenho() {
       </div>
       <div class="des-grade">
         <section class="card"><h2 class="card-title">Temas com mais erros</h2><div id="des-temas">${htmlTemasErros(ts)}</div>${htmlMotivos(mat)}</section>
-        <section class="card"><div class="card-cab"><h2 class="card-title">Próximas revisões</h2><a class="link-btn" href="#/caderno">Abrir o caderno</a></div>
+        <section class="card"><div class="card-cab"><h2 class="card-title">Próximas revisões</h2><a class="link-btn" href="#/caderno">Abrir a Revisão</a></div>
           ${htmlProximas(cad, mat)}</section>
       </div>` : htmlPrioridade(cad, mat)}
     ${htmlListaSimulados(hist, mat)}
@@ -3227,7 +3227,7 @@ function ligarSeusDados() {
       : `Nenhum simulado novo em ${arq}.`;
     const repetidas = new Set(lidas.map((t) => t.id)).size - novas.size;
     if (repetidas) msg += ` ${repetidas} já estava${repetidas === 1 ? '' : 'm'} no histórico.`;
-    if (cadNovas) msg += ` ${cadNovas} anotaç${cadNovas === 1 ? 'ão nova' : 'ões novas'} no caderno.`;
+    if (cadNovas) msg += ` ${cadNovas} anotaç${cadNovas === 1 ? 'ão nova' : 'ões novas'} na Revisão.`;
     if (ruins.length) msg += ` Não foi possível ler: ${ruins.join(', ')}.`;
     if (novas.size && arquivos.length > 1) msg += ' Exporte tudo para guardar em um único arquivo.';
     toast(msg, ruins.length && !lidas.length ? 'erro' : undefined);
@@ -3239,8 +3239,8 @@ function ligarSeusDados() {
     const ok = await confirmar({
       titulo: 'Apagar o histórico?',
       texto: E.usuario
-        ? 'Os simulados serão apagados deste navegador e da sua conta, e o caderno, deste navegador. Não é possível desfazer.'
-        : 'Os simulados e o caderno serão apagados deste navegador. Não é possível desfazer (exporte antes, se quiser guardar).',
+        ? 'Os simulados serão apagados deste navegador e da sua conta, e a Revisão, deste navegador. Não é possível desfazer.'
+        : 'Os simulados e a Revisão serão apagados deste navegador. Não é possível desfazer (exporte antes, se quiser guardar).',
       sim: 'Apagar',
       nao: 'Cancelar',
       perigo: true,
@@ -3619,7 +3619,7 @@ function marcarGuiaVisto(pagina) {
   N.gravarPrefs(p);
 }
 
-/** Título da página (Caderno, Desempenho) com o que vier embaixo dele. */
+/** Título da página (Revisão, Desempenho) com o que vier embaixo dele. */
 function htmlTopo(titulo, sub = '') {
   return `<div class="pag-topo"><h1 class="page-title">${titulo}</h1></div>${sub}`;
 }
@@ -3642,7 +3642,7 @@ function htmlGuiaInicio() {
   const blocos = [
     ['simule', 'Simule do seu jeito', 'Escolha a prova e comece. Temas, anos e tempo já vêm no padrão da ANPEC; mude só se quiser.'],
     ['regra', 'Regra da ANPEC', 'Marque V ou F em cada item; clique de novo para deixar em branco, que vale zero. Chutar tem custo.'],
-    ['caderno', 'Caderno automático', `O que você erra volta para revisão em ${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias.`],
+    ['caderno', 'Revisão automática', `Cada questão errada volta em ${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias.`],
   ];
   return `<section class="card guia-inicio" id="guia-inicio" aria-labelledby="guia-tit">
     <h2 class="card-title" id="guia-tit">Como funciona</h2>
@@ -3674,11 +3674,11 @@ function abrirAjuda() {
       <strong>Continuar em outro aparelho</strong>: um QR Code leva as respostas e o tempo que resta.</p>
       <p class="ajuda-teclas">No teclado: <kbd>V</kbd> e <kbd>F</kbd> marcam o item, <kbd>0</kbd> a <kbd>4</kbd> escolhem o item e
       <kbd>←</kbd> <kbd>→</kbd> trocam de questão.</p>`],
-    ['caderno', 'Caderno automático', `<p>Toda questão que você erra entra no <strong>Caderno</strong> e volta para revisão
+    ['caderno', 'Revisão automática', `<p>Toda questão que você erra entra na <strong>Revisão</strong> e volta
       ${C.INTERVALOS.slice(0, -1).join(', ')} e ${fim} dias depois: acertou, o intervalo cresce; errou, ela volta no dia seguinte.
-      Na correção, <strong>Guardar no caderno</strong> guarda qualquer outra, com o motivo e uma anotação.</p>`],
+      Na correção, <strong>Guardar para revisão</strong> guarda qualquer outra, com o motivo e uma anotação.</p>`],
     ['desempenho', 'Desempenho e backup', `<p>Sua nota a cada simulado, os temas com mais erros e uma posição estimada entre os
-      candidatos. Sem login, o histórico e o caderno ficam só neste navegador: use <strong>Exportar tudo</strong> de vez em
+      candidatos. Sem login, o histórico e a Revisão ficam só neste navegador: use <strong>Exportar tudo</strong> de vez em
       quando e <strong>Importar arquivos</strong> para recuperar.</p>`],
   ];
   const m = abrirModal({
