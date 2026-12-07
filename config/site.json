@@ -6,7 +6,7 @@
   "areas": "Macroeconomia • Consumo e Poupança • Economia Regional • Ciência de Dados",
   "location": "Ribeirão Preto - SP — Brasil",
   "email": "brunocastr0@usp.br",
-  "site_url": "https://brunocastroal.github.io",
+  "site_url": "https://bccalves.github.io",
   "baseurl": "",
   "avatar": "assets/images/avatar.jpeg",
   "cv_pdf": "assets/cv/curriculo.pdf",
@@ -18,7 +18,7 @@
     "lattes": "https://lattes.cnpq.br/4936269417036697",
     "google_scholar": "https://scholar.google.com.br/citations?user=G48yrGsAAAAJ&hl=pt-BR&oi=ao",
     "orcid": "https://orcid.org/0009-0009-0801-1218",
-    "github": "https://github.com/brunocastroal",
+    "github": "https://github.com/bccalves",
     "linkedin": "https://www.linkedin.com/in/brunocastroalves",
     "instagram": "https://www.instagram.com/brun0_castr0/",
     "email": "mailto:brunocastr0@usp.br"
@@ -46,7 +46,7 @@
   "comments": {
     "enabled": true,
     "provider": "giscus",
-    "repo": "brunocastroal/brunocastroal.github.io",
+    "repo": "bccalves/bccalves.github.io",
     "repo_id": "R_kgDOVBhLLg",
     "category": "Announcements",
     "category_id": "DIC_kwDOVBhLLs4DLYLH",

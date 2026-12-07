@@ -1,9 +1,9 @@
 // Configuração dos Simulados ANPEC. Este arquivo é público (vai para o GitHub Pages junto com o site):
 // coloque aqui apenas dados que podem ser vistos por qualquer pessoa.
 window.SIMULADOS_CONFIG = {
-  siteUrl: 'https://brunocastroal.github.io/',
+  siteUrl: 'https://bccalves.github.io/',
   // endereço exibido no PDF e na imagem para o Instagram
-  appUrl: 'https://brunocastroal.github.io/simulados/',
+  appUrl: 'https://bccalves.github.io/simulados/',
 
   // Supabase (opcional): médias da comunidade e, com login: true, login por e-mail e sincronização do
   // histórico. Em Project Settings → API copie a "Project URL" e a chave pública (anon / publishable).

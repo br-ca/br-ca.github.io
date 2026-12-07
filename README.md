@@ -9,7 +9,7 @@ Toda a manutenção de conteúdo é feita editando arquivos simples de texto em 
 ## 🗺️ Mapa do Site
 
 ```text
-📁 brunocastroal.github.io
+📁 bccalves.github.io
 │
 ├── 📁 CONTEÚDO QUE VOCÊ EDITA (Prioridade Máxima)
 │   ├── 📁 _posts/                  <-- ONDE VOCÊ CRIA SEUS POSTS DO BLOG (.md)
@@ -183,7 +183,7 @@ social:
   lattes: "https://lattes.cnpq.br/4936269417036697"
   google_scholar: "https://scholar.google.com.br/citations?user=G48yrGsAAAAJ&hl=pt-BR&oi=ao"
   orcid: "https://orcid.org/0009-0004-9469-8239"
-  github: "https://github.com/brunocastroal"
+  github: "https://github.com/bccalves"
   linkedin: "https://www.linkedin.com/in/brunocastroalves"
   instagram: "https://www.instagram.com/brun0_castr0/"
   email: "mailto:brunocastr0@usp.br"
@@ -275,7 +275,7 @@ O cabeçalho conta com o seletor **PT / EN** integrado diretamente ao **Google T
 ## 11. Como publicar as alterações no GitHub
 
 ### Opção A: Diretamente pelo site GitHub.com (Mais fácil!)
-1. Acesse o seu repositório no navegador: `https://github.com/brunocastroal/brunocastroal.github.io`.
+1. Acesse o seu repositório no navegador: `https://github.com/bccalves/bccalves.github.io`.
 2. Navegue até o arquivo que deseja alterar (ex: `data/profile.yml` ou `_posts/`).
 3. Clique no ícone de lápis ✏️ no canto superior direito para editar o arquivo.
 4. Faça a alteração no texto.

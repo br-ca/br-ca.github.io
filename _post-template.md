@@ -50,5 +50,5 @@ print(dados.describe())
 
 Apresente aqui o fechamento do seu texto, links para materiais complementares ou referências bibliográficas:
 
-- [Link para o repositório no GitHub](https://github.com/brunocastroal)
+- [Link para o repositório no GitHub](https://github.com/bccalves)
 - [Artigo relacionado no Google Scholar](https://scholar.google.com.br/citations?user=G48yrGsAAAAJ)
