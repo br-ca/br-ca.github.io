@@ -135,7 +135,7 @@ export function sanearTentativa(t) {
   if (Array.isArray(c.temas)) config.temas = c.temas.filter((x) => typeof x === 'string' && RE_COD.test(x)).slice(0, 80);
   if (typeof c.anoIni === 'number') config.anoIni = contagem(c.anoIni, 3000);
   if (typeof c.anoFim === 'number') config.anoFim = contagem(c.anoFim, 3000);
-  if (c.origem === 'caderno' || c.origem === 'tema') config.origem = c.origem;
+  if (c.origem === 'caderno' || c.origem === 'tema' || c.origem === 'oficial') config.origem = c.origem;
   const it = r.itens && typeof r.itens === 'object' ? r.itens : {};
   const nu = r.numericas && typeof r.numericas === 'object' ? r.numericas : {};
   const n = contagem(r.n, 100) || det.length;
@@ -167,6 +167,11 @@ export function sanearTentativa(t) {
     limpa.versaoBanco = t.versaoBanco;
   }
   if (typeof t.atualizada === 'number' && Number.isFinite(t.atualizada)) limpa.atualizada = t.atualizada;
+  // questões marcadas "em dúvida" durante a prova
+  if (Array.isArray(t.duvidas)) {
+    const dv = t.duvidas.filter((id) => typeof id === 'string' && questoes.includes(id));
+    if (dv.length) limpa.duvidas = [...new Set(dv)];
+  }
   const rc = t.recorrigida;
   if (rc && typeof rc === 'object') {
     limpa.recorrigida = {
@@ -268,6 +273,27 @@ export function continuar(atual, agora = Date.now()) {
   atual.pausaTotal = (atual.pausaTotal || 0) + pausa;
   if (atual.prazo) atual.prazo += pausa;
   atual.pausadoEm = null;
+}
+
+// Fora da prova (aba escondida, página fechada ou outra página do site): saídas curtas contam no
+// tempo, como na prova de verdade; a partir de LIMITE_FORA_MS, o tempo fora vira pausa.
+// Não vale para a prova impressa: aí a pessoa resolve no papel, longe da tela.
+//   atual.foraEm   instante em que a pessoa saiu da prova (ms) ou ausente
+export const LIMITE_FORA_MS = 2 * 60000;
+
+export function registrarSaida(atual, agora = Date.now()) {
+  if (!atual.pausadoEm && !atual.impresso && !atual.foraEm) atual.foraEm = agora;
+}
+
+/** Volta à prova. Se ficou fora tempo demais, pausa desde a saída; devolve quanto tempo ficou fora (ms) nesse caso, senão 0. */
+export function registrarVolta(atual, agora = Date.now()) {
+  const fora = atual.foraEm;
+  delete atual.foraEm;
+  if (!fora || atual.pausadoEm || atual.impresso || agora - fora < LIMITE_FORA_MS) return 0;
+  // o que já tinha acabado antes da saída não volta
+  if (atual.prazo && atual.prazo <= fora) return 0;
+  atual.pausadoEm = fora;
+  return agora - fora;
 }
 
 /**

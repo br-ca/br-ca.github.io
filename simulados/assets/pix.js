@@ -72,10 +72,10 @@ function carregarLib() {
   return libPromessa;
 }
 
-/** SVG do QR Code (módulos escuros na cor do texto). */
-export async function qrSvg(texto, tamanho = 220) {
+/** SVG do QR Code (módulos pretos sobre branco). nivel: correção de erros (L, M, Q, H). */
+export async function qrSvg(texto, tamanho = 220, { rotulo = 'QR Code Pix', nivel = 'M' } = {}) {
   const qrcode = await carregarLib();
-  const qr = qrcode(0, 'M');
+  const qr = qrcode(0, nivel);
   qr.addData(texto);
   qr.make();
   const n = qr.getModuleCount();
@@ -89,7 +89,7 @@ export async function qrSvg(texto, tamanho = 220) {
   }
   return (
     `<svg class="qr" viewBox="0 0 ${total} ${total}" width="${tamanho}" height="${tamanho}" ` +
-    `role="img" aria-label="QR Code Pix" shape-rendering="crispEdges">` +
+    `role="img" aria-label="${rotulo}" shape-rendering="crispEdges">` +
     `<rect width="${total}" height="${total}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`
   );
 }

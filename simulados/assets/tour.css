@@ -1,0 +1,61 @@
+/* Tour guiado (carregado só quando alguém pede o tour, junto com tour.js) */
+.tour { position: fixed; inset: 0; z-index: 900; pointer-events: none; animation: tour-entra 0.2s var(--saida) both; }
+.tour.saindo { opacity: 0; transition: opacity 0.18s ease-in; }
+@keyframes tour-entra { from { opacity: 0; } }
+
+/* blocos invisíveis em volta do destaque: seguram os cliques fora dele */
+.tour-bloco { position: fixed; pointer-events: auto; }
+.tour.carregando .tour-bloco:first-child { left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; }
+
+/* o destaque: um recorte claro no véu escuro, que desliza de um alvo para o outro */
+.tour-foco {
+  position: fixed; border-radius: 12px; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 200vmax rgba(10, 14, 24, 0.5);
+  transition: left 0.34s var(--saida), top 0.34s var(--saida), width 0.34s var(--saida), height 0.34s var(--saida);
+}
+.tour-foco.sem-alvo { left: 50%; top: 50%; width: 0; height: 0; box-shadow: 0 0 0 200vmax rgba(10, 14, 24, 0.5); }
+body.dark .tour-foco { box-shadow: 0 0 0 2px var(--accent), 0 0 0 200vmax rgba(0, 0, 0, 0.62); }
+body.dark .tour-foco.sem-alvo { box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.62); }
+
+.tour-balao {
+  position: fixed; z-index: 1; left: 50%; top: 50%; width: min(360px, calc(100vw - 32px)); padding: 18px 20px 16px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: 0 1px 2px rgba(10, 14, 24, 0.08), 0 22px 50px -12px rgba(10, 14, 24, 0.38); pointer-events: auto;
+  transition: left 0.34s var(--saida), top 0.34s var(--saida);
+}
+.tour-balao:focus { outline: none; }
+.tour-balao:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tour.carregando .tour-balao { opacity: 0.6; }
+.tour-sair {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 50%; font-size: 1.25rem; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer;
+}
+.tour-sair:hover { background: var(--panel-2); color: var(--ink); }
+.tour-passo { margin: 0; min-height: 1em; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.tour-tit { margin: 4px 28px 6px 0; font-size: 1.0625rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+.tour-txt { margin: 0; font-size: 0.9375rem; line-height: 1.55; color: var(--ink-2); }
+.tour-pe { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.tour-pontos { display: flex; gap: 5px; margin-right: auto; }
+.tour-pontos i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: background-color 0.2s, width 0.2s var(--saida); }
+.tour-pontos i.feito { background: var(--accent-line); }
+.tour-pontos i.on { width: 16px; border-radius: 3px; background: var(--accent); }
+.tour-botoes { display: flex; gap: 8px; margin-left: auto; }
+.tour-botoes .btn { padding-top: 8px; padding-bottom: 8px; }
+.tour-balao.final { width: min(400px, calc(100vw - 32px)); }
+.tour-balao.final .tour-tit { font-size: 1.25rem; }
+
+/* celular: o balão fica preso embaixo, como uma folha; o alvo aparece acima dele */
+@media (max-width: 600px) {
+  .tour-balao, .tour-balao.final {
+    left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 18px 18px 0 0; border-width: 1px 0 0;
+    padding: 18px 18px calc(14px + env(safe-area-inset-bottom)); transition: none;
+  }
+  .tour-pe { flex-wrap: wrap; }
+  .tour-botoes { flex: 1 1 100%; }
+  .tour-botoes .btn { flex: 1; }
+  .tour-pontos { margin: 0 auto; order: -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour, .tour-foco, .tour-balao, .tour-pontos i { animation: none; transition: none; }
+}

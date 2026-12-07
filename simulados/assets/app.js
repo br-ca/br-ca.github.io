@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261206a';
-import { Nuvem } from './nuvem.js?v=20261206a';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261206a';
-import { brCode, qrSvg } from './pix.js?v=20261206a';
-import * as C from './caderno.js?v=20261206a';
+import * as N from './nucleo.js?v=20261207b';
+import { Nuvem } from './nuvem.js?v=20261207b';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207b';
+import { brCode, qrSvg } from './pix.js?v=20261207b';
+import * as C from './caderno.js?v=20261207b';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -22,7 +22,9 @@ const E = {
   prefs: N.lerPrefs(),
   timer: null,
   vigia: null, // ouvinte de 'storage' da prova aberta
-  teclas: null, // setas ← → da prova (uma questão por vez)
+  teclas: null, // atalhos de teclado da prova
+  saida: null, // ouvinte da página fora de vista (pausa automática)
+  provaId: null, // simulado aberto na tela agora
 };
 
 const KATEX_MACROS = {
@@ -151,6 +153,7 @@ function ligarCabecalho() {
     localStorage.setItem('site_theme', escuro ? 'dark' : 'light');
   });
   document.getElementById('btn-conta').addEventListener('click', abrirConta);
+  document.getElementById('btn-ajuda').addEventListener('click', abrirAjuda);
   // o "pular para o conteúdo" não pode mudar o hash (as rotas usam #/...)
   const pular = document.querySelector('.skip-link');
   if (pular) {
@@ -189,6 +192,7 @@ function decodificar(s) {
 }
 
 function rotear() {
+  deixarProva();
   pararTimer();
   pararVigia();
   pararTeclas();
@@ -199,7 +203,7 @@ function rotear() {
     return rotear();
   }
   const [rota, arg] = h.split('/');
-  marcarNav(rota === 'prova' || rota === 'resultado' ? 'inicio' : rota === 'historico' ? 'desempenho' : rota || 'inicio');
+  marcarNav(['prova', 'resultado', 'levar'].includes(rota) ? 'inicio' : rota === 'historico' ? 'desempenho' : rota || 'inicio');
   app.dataset.rota = rota || 'inicio';
   document.body.dataset.rota = rota || 'inicio';
   mostrarFaixaApoio(rota !== 'apoiar');
@@ -212,6 +216,8 @@ function rotear() {
       return viewProva();
     case 'resultado':
       return viewResultado(decodificar(arg || ''));
+    case 'levar':
+      return viewLevar(decodificar(arg || ''));
     case 'caderno':
       return viewCaderno();
     case 'desempenho':
@@ -265,7 +271,10 @@ function configPadrao(mat = 'MICRO') {
 
 function configInicial() {
   const u = E.prefs.ultimaConfig;
-  if (u && E.manifest.materias.some((m) => m.id === u.materia)) return { ...configPadrao(u.materia), ...u };
+  if (u && E.manifest.materias.some((m) => m.id === u.materia)) {
+    const { origem, ...base } = u; // um simulado especial (caderno, tema, prova completa) não vira o padrão
+    return { ...configPadrao(u.materia), ...base };
+  }
   return configPadrao();
 }
 
@@ -324,7 +333,7 @@ function viewInicio() {
           .join('')}
       </ul>
     </section>
-    ${htmlDica('inicio')}
+    ${!atual && !hist.tentativas.length && !guiaVisto('inicio') ? htmlGuiaInicio() : ''}
     ${atual ? `<div class="novo-cab"><h2 class="novo-tit">Novo simulado</h2>
       <button type="button" class="btn btn-sec btn-montar" id="btn-montar" aria-expanded="false" aria-controls="config">Montar novo simulado</button></div>` : ''}
     <section class="assistente${atual ? ' recolhivel' : ''}" id="config" aria-label="Montar o simulado">
@@ -337,6 +346,12 @@ function viewInicio() {
         <h2 class="passo-tit" tabindex="-1">Qual prova?</h2>
         <div class="materias" role="radiogroup" aria-label="Prova" id="cfg-materia">
           ${E.manifest.materias.map((m) => htmlOpcaoMateria(m)).join('')}
+        </div>
+        <div class="oficial">
+          <span class="oficial-txt"><strong>Ou a prova completa de um ano</strong>
+            <span class="mudo" id="cfg-oficial-info"></span></span>
+          <span class="oficial-acoes"><label class="sr-only" for="cfg-oficial-ano">Ano da prova</label><select id="cfg-oficial-ano"></select>
+            <button type="button" class="btn btn-sec btn-peq" id="btn-oficial">Fazer esta prova</button></span>
         </div>
       </div>
 
@@ -388,10 +403,9 @@ function viewInicio() {
           <span class="resumo-pool" id="cfg-resumo" aria-live="polite">Carregando questões…</span>
         </div>
         <div class="assist-acoes">
-          <button type="button" class="btn btn-ter btn-guia" data-guia="inicio">${ICO_AJUDA}<span class="btn-guia-rot">Como funciona</span></button>
           <button type="button" class="btn btn-sec" id="btn-voltar">Voltar</button>
           <button type="button" class="btn" id="btn-comecar" disabled>Começar simulado</button>
-          <button type="button" class="btn" id="btn-proximo">Próximo</button>
+          <button type="button" class="btn btn-sec" id="btn-proximo">Próximo</button>
         </div>
       </div>
     </section>
@@ -408,6 +422,7 @@ function viewInicio() {
   const btn = document.getElementById('btn-comecar');
   const bVoltar = document.getElementById('btn-voltar');
   const bProx = document.getElementById('btn-proximo');
+  const elOfAno = document.getElementById('cfg-oficial-ano');
   const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
   let pool = [];
 
@@ -427,7 +442,6 @@ function viewInicio() {
     bVoltar.hidden = passo === 0;
     bProx.hidden = ultimo;
     btn.textContent = ultimo ? 'Começar simulado' : 'Começar agora';
-    btn.classList.toggle('btn-sec', !ultimo);
     atualizarEscolhas(lerTemas());
     if (!focar) return;
     const sec = document.getElementById('config');
@@ -467,6 +481,16 @@ function viewInicio() {
     document.getElementById('campo-tipos').hidden = soA;
     if (soA) cfg.tipos = 'AB';
     document.querySelectorAll('input[name="tipos"]').forEach((r) => (r.checked = r.value === cfg.tipos));
+    // prova completa: o ano mais recente já escolhido
+    elOfAno.innerHTML = anos.slice().reverse().map((a) => `<option value="${a}">${a}</option>`).join('');
+    descreverOficial();
+  }
+
+  // a prova de um ano inteiro, na ordem original, com o tempo oficial
+  function descreverOficial() {
+    const k = infoMat().anos[elOfAno.value] || 0;
+    document.getElementById('cfg-oficial-info').textContent =
+      `${k} ${k === 1 ? 'questão' : 'questões'} de ${elOfAno.value}, na ordem da prova · ${N.fmtDuracao(k * MIN_POR_Q * 60)}`;
   }
 
   function lerTemas() {
@@ -593,6 +617,26 @@ function viewInicio() {
     })
   );
   btn.addEventListener('click', () => comecarSimulado(cfg, pool));
+  elOfAno.addEventListener('change', descreverOficial);
+  document.getElementById('btn-oficial').addEventListener('click', async () => {
+    const mat = cfg.materia;
+    const ano = Number(elOfAno.value);
+    const qs = (await carregarBanco(mat)).filter((q) => q.a === ano).sort((a, b) => a.n - b.n);
+    comecarSimulado({ ...configPadrao(mat), anoIni: ano, anoFim: ano, n: qs.length, cronometro: true, origem: 'oficial' }, qs);
+  });
+  // cartão "Como funciona" da primeira visita
+  const guia = document.getElementById('guia-inicio');
+  if (guia) {
+    guia.querySelector('[data-guia-ok]').addEventListener('click', () => {
+      marcarGuiaVisto('inicio');
+      guia.remove();
+    });
+    guia.querySelector('[data-guia-tour]').addEventListener('click', () => {
+      marcarGuiaVisto('inicio');
+      guia.remove();
+      iniciarTour('site');
+    });
+  }
   const bMontar = document.getElementById('btn-montar');
   if (bMontar) {
     bMontar.addEventListener('click', () => {
@@ -604,7 +648,6 @@ function viewInicio() {
   }
   ligarEmAndamento();
   ligarBotoesEntrar();
-  ligarGuias();
   desenharMateria();
   irPara(0, false);
   atualizarResumo();
@@ -614,11 +657,14 @@ function nearest(lista, v) {
   return lista.reduce((m, x) => (Math.abs(x - v) < Math.abs(m - v) ? x : m), lista[0]);
 }
 
-function htmlEmAndamento(atual) {
+function htmlEmAndamento(guardado) {
+  // como fica ao voltar: muito tempo fora da prova vira pausa
+  const atual = { ...guardado };
+  N.registrarVolta(atual);
   const resta = N.tempoRestante(atual);
   const esgotado = resta !== null && resta <= 0;
   let quando = resta === null ? 'sem limite de tempo' : esgotado ? 'tempo esgotado' : `restam ${N.fmtDuracao(resta)}`;
-  if (atual.pausadoEm) quando = 'pausado, ' + quando;
+  if (atual.pausadoEm) quando = (atual.levadoEm ? 'levado para outro aparelho, ' : 'pausado, ') + quando;
   if (esgotado && atual.impresso) quando += ': falta passar as respostas do papel';
   const n = atual.questoes.length;
   const feitas = atual.questoes.filter((id) => String(atual.respostas[id] || '').replace(/-/g, '')).length;
@@ -632,6 +678,7 @@ function htmlEmAndamento(atual) {
       <span class="andamento-det"><span>${feitas} de ${n} ${n === 1 ? 'respondida' : 'respondidas'}</span><span
         class="andamento-tempo">${anel}${quando}</span></span>
       <span class="andamento-barra" aria-hidden="true"><i style="width: ${Math.round((feitas / Math.max(1, n)) * 100)}%"></i></span>
+      ${esgotado ? '' : '<button type="button" class="link-btn andamento-levar" id="btn-levar">Continuar em outro aparelho</button>'}
     </div>
     <div class="andamento-acoes">
       <a class="btn" href="#/prova">${esgotado && !atual.impresso ? 'Ver correção' : 'Continuar'}</a>
@@ -641,6 +688,25 @@ function htmlEmAndamento(atual) {
 }
 
 function ligarEmAndamento() {
+  const bl = document.getElementById('btn-levar');
+  if (bl) {
+    bl.addEventListener('click', () => {
+      const a = N.lerJSON(N.CHAVES.atual, null);
+      if (!a) return viewInicio();
+      // o tempo fora da prova até aqui conta como sempre (muito tempo vira pausa); daqui em diante, pausado
+      N.registrarVolta(a);
+      N.pausar(a);
+      a.levadoEm = Date.now();
+      delete a.chegouEm;
+      N.gravarJSON(N.CHAVES.atual, a);
+      const card = document.querySelector('.andamento');
+      if (card) {
+        card.outerHTML = htmlEmAndamento(a);
+        ligarEmAndamento();
+      }
+      abrirLevar(a, () => document.getElementById('btn-levar')?.focus());
+    });
+  }
   const b = document.getElementById('btn-descartar');
   if (!b) return;
   b.addEventListener('click', async () => {
@@ -758,7 +824,7 @@ function ligarBotoesEntrar() {
   document.querySelectorAll('[data-entrar]').forEach((b) => b.addEventListener('click', abrirConta));
 }
 
-async function comecarSimulado(cfg, pool) {
+async function comecarSimulado(cfg, pool, { padrao = true } = {}) {
   const ant = N.lerJSON(N.CHAVES.atual, null);
   if (ant) {
     const ok = await confirmar({
@@ -767,11 +833,14 @@ async function comecarSimulado(cfg, pool) {
       sim: 'Começar novo',
       nao: 'Cancelar',
     });
-    if (!ok) return;
+    if (!ok) return false;
   }
-  const vistos = N.questoesVistas(N.lerHistorico());
-  const qs = N.sortearQuestoes(pool, cfg.n, vistos);
-  if (!qs.length) return toast('Nenhuma questão disponível com esses filtros.', 'erro');
+  // a prova completa de um ano vem inteira e na ordem original; as outras, sorteadas
+  const qs = cfg.origem === 'oficial' ? pool : N.sortearQuestoes(pool, cfg.n, N.questoesVistas(N.lerHistorico()));
+  if (!qs.length) {
+    toast('Nenhuma questão disponível com esses filtros.', 'erro');
+    return false;
+  }
   const agora = Date.now();
   const atual = {
     id: 't' + agora.toString(36) + Math.random().toString(36).slice(2, 7),
@@ -784,12 +853,38 @@ async function comecarSimulado(cfg, pool) {
     versaoBanco: E.manifest.versao,
   };
   N.gravarJSON(N.CHAVES.atual, atual);
-  // o simulado do caderno não vira o padrão da página inicial
-  if (!cfg.origem) {
+  // o simulado do caderno, de um tema, da prova completa ou o de teste não vira o padrão da página inicial
+  if (!cfg.origem && padrao) {
     E.prefs.ultimaConfig = { ...cfg };
     N.gravarPrefs(E.prefs);
   }
   location.hash = '#/prova';
+  return true;
+}
+
+/** Simulado curto de teste (5 questões, tempo oficial), da prova escolhida na página inicial; não vira o padrão. */
+async function testarCincoQuestoes(mat) {
+  const escolhida = document.querySelector('#cfg-materia [aria-checked="true"]');
+  const m = E.manifest.materias.some((x) => x.id === mat) ? mat : escolhida ? escolhida.dataset.mat : configInicial().materia;
+  const base = { ...configPadrao(m), n: 5 };
+  return comecarSimulado(base, N.filtrarBanco(await carregarBanco(base.materia), base), { padrao: false });
+}
+
+// o tour guiado (tour.js e tour.css) só é baixado quando alguém pede
+let modTour = null;
+async function iniciarTour(parte) {
+  try {
+    if (!modTour) {
+      modTour = import('./tour.js?v=20261207b').catch((e) => {
+        modTour = null;
+        throw e;
+      });
+    }
+    const ctx = { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar: testarCincoQuestoes };
+    await (await modTour).iniciar(ctx, parte);
+  } catch {
+    toast('Não foi possível abrir o tour agora. Confira a conexão e tente de novo.', 'erro');
+  }
 }
 
 // ===========================================================================
@@ -803,6 +898,10 @@ async function viewProva() {
   }
   app.innerHTML = '<p class="carregando">Carregando questões…</p>';
   await carregarBanco(atual.materia);
+  // voltou depois de fechar a página ou de ir a outra página do site: muito tempo fora vira pausa
+  const tinhaSaida = !!atual.foraEm;
+  const foraMs = N.registrarVolta(atual);
+  if (tinhaSaida) N.gravarJSON(N.CHAVES.atual, atual);
   const resta0 = N.tempoRestante(atual);
   if (resta0 !== null && resta0 <= 0 && !atual.impresso) {
     return entregar(true, atual.id); // o tempo acabou com a página fechada
@@ -812,6 +911,13 @@ async function viewProva() {
   const nomeMat = N.MATERIAS[atual.materia];
   // uma questão por vez (padrão no celular) ou todas numa página (padrão no computador)
   let modoFoco = (E.prefs.modoProva || (window.matchMedia('(max-width: 700px)').matches ? 'foco' : 'lista')) === 'foco';
+  if (!Array.isArray(atual.duvidas)) atual.duvidas = [];
+  // dica de uma linha no primeiro simulado (o resto fica no "?" do alto da página)
+  const dica = !E.prefs.dicaProva && !N.lerHistorico().tentativas.length
+    ? `<p class="dica prova-dica nao-imprimir" id="prova-dica"><span>Clique de novo em <b>V</b> ou <b>F</b> para deixar em branco.
+        Na ANPEC, 1 errada anula 1 certa.</span>
+        <button type="button" class="dica-fechar" id="prova-dica-fechar" aria-label="Fechar a dica">×</button></p>`
+    : '';
 
   app.innerHTML = `
     <div class="so-impressao cab-impressao"><strong>Simulado ANPEC — ${N.esc(nomeMat)}</strong>
@@ -819,10 +925,13 @@ async function viewProva() {
     <div class="prova-barra" id="barra">
       <div class="pb-painel">
         <div class="pb-linha">
-          <div class="pb-info"><strong class="pb-mat">${N.esc(nomeMat)}</strong>
+          <div class="pb-info"><h1 class="pb-mat">${N.esc(nomeMat)}</h1>
             <span class="pb-sub"><span id="pb-resp">0</span>/${n}<span class="pb-resp-rot"> respondidas</span></span></div>
           <div class="pb-acoes">
-            <span class="relogio" id="relogio" title="${atual.prazo ? 'Tempo restante' : 'Tempo decorrido'}">${atual.prazo ? svgAnel(1) : ''}<span id="relogio-txt">--:--</span></span>
+            <button type="button" class="relogio" id="relogio">${atual.prazo ? svgAnel(1) : ''}<span
+              id="relogio-txt">--:--</span><svg class="rel-olho" viewBox="0 0 20 20" aria-hidden="true"><path
+              d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.3"/><path
+              d="M3.5 16.5 16.5 3.5"/></svg><span class="sr-only rel-acao"></span></button>
             <button type="button" class="btn btn-sec btn-peq pb-pausa" id="btn-pausa" aria-pressed="false">
               <svg class="ico-pausa" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
               <svg class="ico-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg>
@@ -838,25 +947,25 @@ async function viewProva() {
     </div>
     <div class="pausa-painel" id="pausa-painel" hidden>
       <p class="pausa-tit">Simulado pausado</p>
+      <p class="pausa-fora" id="pausa-fora" hidden></p>
       <p>O cronômetro está parado e as questões ficam ocultas até você continuar. Suas respostas estão salvas.</p>
       <button type="button" class="btn" id="btn-continuar">Continuar o simulado</button>
+      <button type="button" class="link-btn pausa-levar nao-imprimir" data-levar>Continuar em outro aparelho</button>
     </div>
     <div class="aviso aviso-papel nao-imprimir" id="aviso-papel" hidden></div>
     <div class="prova-conteudo${modoFoco ? ' modo-foco' : ''}" id="prova-conteudo">
       <div class="instrucoes nao-imprimir">
-        <details${N.lerHistorico().tentativas.length ? '' : ' open'}><summary>Como responder</summary>
-          <p>Marque <b>V</b> ou <b>F</b> em cada item (clique de novo para deixar em branco); nas numéricas, responda com um
-          inteiro de 00 a 99. Cada item errado anula um certo; em branco vale zero.
-          ${atual.prazo ? `Tempo oficial: ${N.fmtDuracao(n * MIN_POR_Q * 60)}.` : 'Sem limite de tempo.'}
-          O gabarito só aparece depois da entrega, e suas respostas ficam salvas neste navegador.
-          No modo <b>uma por vez</b>, as setas ← e → do teclado trocam de questão.</p></details>
-        <button type="button" class="link-btn instr-papel" id="btn-imprimir-prova">Prefere o papel? Imprima com folha de respostas</button>
+        <div class="instr-links">
+          <button type="button" class="link-btn instr-papel" id="btn-imprimir-prova">Prefere o papel? Imprima com folha de respostas</button>
+          <button type="button" class="link-btn instr-papel" data-levar>Continuar em outro aparelho</button>
+        </div>
         <div class="seg seg-modo" role="group" aria-label="Como ver as questões">
           <button type="button" data-modo="foco" aria-pressed="${modoFoco}">Uma por vez</button>
           <button type="button" data-modo="lista" aria-pressed="${!modoFoco}">Todas</button>
         </div>
       </div>
-      <ol class="questoes" id="questoes">${qs.map((q, i) => htmlQuestaoProva(q, i, atual.respostas[q.id])).join('')}</ol>
+      ${dica}
+      <ol class="questoes" id="questoes">${qs.map((q, i) => htmlQuestaoProva(q, i, atual.respostas[q.id], atual.duvidas.includes(q.id))).join('')}</ol>
       <div class="foco-nav nao-imprimir" id="foco-nav">
         <button type="button" class="btn btn-sec" id="foco-ant"><span aria-hidden="true">‹</span><span class="foco-rot"> Anterior</span></button>
         <button type="button" class="foco-meio" id="foco-meio" title="Ir para a próxima questão sem resposta"></button>
@@ -927,6 +1036,7 @@ async function viewProva() {
   };
 
   const salvar = () => {
+    if (!conteudo.isConnected) return; // a prova já saiu da tela (entregue ou outra página)
     atualizarContagem(atual, qs);
     if (modoFoco) atualizarFocoNav();
     // se o simulado foi entregue ou trocado em outra aba, não sobrescreve (o vigia abaixo trata)
@@ -935,17 +1045,90 @@ async function viewProva() {
   };
   vigiarOutrasAbas(atual, qs);
 
+  // fora da página (outra aba, outro app, tela bloqueada): saídas curtas contam no tempo; longas viram pausa
+  E.provaId = atual.id;
+  const elFora = document.getElementById('pausa-fora');
+  const avisarFora = (ms) => {
+    elFora.textContent = `Você ficou ${N.fmtDuracao(ms / 1000)} fora da prova: esse tempo não contou.`;
+    elFora.hidden = false;
+  };
+  // pausado por causa de outro aparelho: diz de onde veio ou para onde foi
+  const avisarAparelho = () => {
+    if (!atual.pausadoEm) return;
+    const msg = atual.levadoEm
+      ? `Você levou este simulado para outro aparelho ${quandoFoi(atual.levadoEm)}. Se continuar aqui, o que marcar lá não aparece aqui.`
+      : atual.chegouEm
+        ? 'Simulado trazido de outro aparelho, com as respostas e o tempo que restava lá.'
+        : '';
+    if (!msg) return;
+    elFora.textContent = msg;
+    elFora.hidden = false;
+  };
+  if (foraMs) avisarFora(foraMs);
+  else avisarAparelho();
+  pararSaida();
+  E.saida = (ev) => {
+    if (!conteudo.isConnected) return pararSaida();
+    if (ev.type === 'pagehide' || document.visibilityState === 'hidden') {
+      N.registrarSaida(atual);
+      salvar();
+    } else if (atual.foraEm) {
+      const ms = N.registrarVolta(atual);
+      salvar();
+      if (ms) {
+        aplicarPausa(atual);
+        avisarFora(ms);
+      }
+    }
+  };
+  document.addEventListener('visibilitychange', E.saida);
+  window.addEventListener('pagehide', E.saida);
+
+  // relógio: um clique esconde os números (o anel fica); nos últimos 10 minutos eles voltam
+  document.getElementById('relogio').addEventListener('click', () => {
+    const resta = N.tempoRestante(atual);
+    if (resta !== null && resta <= 600) return toast('Nos últimos 10 minutos o tempo fica à vista.');
+    E.prefs.relogioOculto = !E.prefs.relogioOculto;
+    N.gravarPrefs(E.prefs);
+    aplicarRelogioOculto(atual);
+  });
+  const bDica = document.getElementById('prova-dica-fechar');
+  if (bDica) {
+    bDica.addEventListener('click', () => {
+      E.prefs.dicaProva = true;
+      N.gravarPrefs(E.prefs);
+      document.getElementById('prova-dica').remove();
+    });
+  }
+
+  // continuar aqui encerra a passagem de aparelho (os avisos somem)
+  const retomar = () => {
+    N.continuar(atual);
+    delete atual.levadoEm;
+    delete atual.chegouEm;
+  };
   document.getElementById('btn-pausa').addEventListener('click', () => {
-    if (atual.pausadoEm) N.continuar(atual);
+    if (atual.pausadoEm) retomar();
     else N.pausar(atual);
     salvar();
     aplicarPausa(atual);
   });
   document.getElementById('btn-continuar').addEventListener('click', () => {
-    N.continuar(atual);
+    retomar();
     salvar();
     aplicarPausa(atual);
   });
+  app.querySelectorAll('[data-levar]').forEach((b) =>
+    b.addEventListener('click', () => {
+      N.pausar(atual);
+      atual.levadoEm = Date.now();
+      delete atual.chegouEm;
+      salvar();
+      aplicarPausa(atual);
+      avisarAparelho();
+      abrirLevar(atual);
+    })
+  );
   document.getElementById('btn-imprimir-prova').addEventListener('click', async () => {
     const ok = await confirmar({
       titulo: 'Imprimir a prova',
@@ -965,6 +1148,15 @@ async function viewProva() {
   });
 
   lista.addEventListener('click', (ev) => {
+    const d = ev.target.closest('.q-duvida');
+    if (d) {
+      const id = d.closest('.questao').dataset.id;
+      const on = !atual.duvidas.includes(id);
+      atual.duvidas = on ? [...atual.duvidas, id] : atual.duvidas.filter((x) => x !== id);
+      marcarDuvida(d, on);
+      salvar();
+      return;
+    }
     const b = ev.target.closest('.vf-btn');
     if (!b) return;
     const li = b.closest('.questao');
@@ -1028,16 +1220,60 @@ async function viewProva() {
     const pend = pendentes().lista.filter((k) => k !== iFoco);
     if (pend.length) irQuestao(pend.find((k) => k > iFoco) ?? pend[0]);
   });
-  // setas do teclado trocam de questão (fora dos campos de resposta)
+  // teclado (fora dos campos de resposta): ← → trocam de questão; 0 a 4 escolhem o item; V e F marcam
+  // o item escolhido (ou o primeiro sem resposta) e passam ao seguinte; nas numéricas, um dígito começa a resposta
+  let cursor = null; // { i: questão, k: item }
+  const desenharCursor = () => {
+    lista.querySelectorAll('.item.cursor').forEach((x) => x.classList.remove('cursor'));
+    const it = cursor && lis[cursor.i].querySelector(`.item[data-k="${cursor.k}"]`);
+    if (it) it.classList.add('cursor');
+  };
+  // um toque ou clique tira o realce do teclado
+  lista.addEventListener('pointerdown', () => {
+    cursor = null;
+    desenharCursor();
+  });
+  const naTela = (li) => {
+    const r = li.getBoundingClientRect();
+    return r.bottom > topoFixo() && r.top < window.innerHeight;
+  };
   E.teclas = (ev) => {
-    if (!modoFoco || modalAtual || conteudo.hidden || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (modalAtual || conteudo.hidden || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     if (ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable]')) return;
-    if (ev.key === 'ArrowRight' && iFoco < n - 1) {
+    const i = modoFoco ? iFoco : cursor && naTela(lis[cursor.i]) ? cursor.i : questaoVisivel();
+    const q = qs[i];
+    const tecla = ev.key.length === 1 ? ev.key.toUpperCase() : ev.key;
+    if (tecla === 'ArrowRight' || tecla === 'ArrowLeft') {
+      const j = i + (tecla === 'ArrowRight' ? 1 : -1);
+      if (j < 0 || j >= n) return;
       ev.preventDefault();
-      irQuestao(iFoco + 1);
-    } else if (ev.key === 'ArrowLeft' && iFoco > 0) {
+      cursor = null;
+      desenharCursor();
+      if (modoFoco) irQuestao(j);
+      else rolarPara(lis[j], true);
+    } else if (/^[0-9]$/.test(tecla)) {
+      if (q.t === 'B') {
+        const inp = lis[i].querySelector('.inp-b');
+        ev.preventDefault();
+        inp.focus();
+        inp.value = tecla;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      } else if (Number(tecla) < q.g.length) {
+        ev.preventDefault();
+        cursor = { i, k: Number(tecla) };
+        desenharCursor();
+      }
+    } else if ((tecla === 'V' || tecla === 'F') && q.t === 'A') {
       ev.preventDefault();
-      irQuestao(iFoco - 1);
+      const r = atual.respostas[q.id] || '';
+      let k = cursor && cursor.i === i ? cursor.k : -1;
+      if (k < 0) {
+        k = [...Array(q.g.length).keys()].find((x) => r[x] !== 'V' && r[x] !== 'F');
+        if (k === undefined) k = 0;
+      }
+      lis[i].querySelector(`.item[data-k="${k}"] .vf-btn[data-v="${tecla}"]`).click();
+      cursor = { i, k: Math.min(k + 1, q.g.length - 1) };
+      desenharCursor();
     }
   };
   document.addEventListener('keydown', E.teclas);
@@ -1046,9 +1282,11 @@ async function viewProva() {
     const partes = [];
     if (brancos.itens) partes.push(`${brancos.itens} ite${brancos.itens > 1 ? 'ns' : 'm'} V/F`);
     if (brancos.num) partes.push(`${brancos.num} questã${brancos.num > 1 ? 'ões' : 'o'} numérica${brancos.num > 1 ? 's' : ''}`);
-    const texto = partes.length
-      ? `Ficaram em branco: ${partes.join(' e ')}. Em branco vale zero (não desconta). Depois de entregar não é possível alterar as respostas.`
-      : 'Depois de entregar não é possível alterar as respostas.';
+    const dv = qs.map((q, k) => (atual.duvidas.includes(q.id) ? k + 1 : 0)).filter(Boolean);
+    const texto = (dv.length ? `Marcadas como em dúvida: ${dv.length > 1 ? 'questões' : 'questão'} ${juntarE(dv)}. ` : '') +
+      (partes.length
+        ? `Ficaram em branco: ${partes.join(' e ')}. Em branco vale zero (não desconta). Depois de entregar não é possível alterar as respostas.`
+        : 'Depois de entregar não é possível alterar as respostas.');
     const ok = await confirmar({ titulo: 'Entregar o simulado?', texto, sim: 'Entregar', nao: 'Continuar respondendo' });
     if (ok) entregar(false, atual.id);
   };
@@ -1067,6 +1305,52 @@ function pararTeclas() {
   E.teclas = null;
 }
 
+function pararSaida() {
+  if (!E.saida) return;
+  document.removeEventListener('visibilitychange', E.saida);
+  window.removeEventListener('pagehide', E.saida);
+  E.saida = null;
+}
+
+/** Saiu da prova para outra página do site: conta como saída (muito tempo fora vira pausa ao voltar). */
+function deixarProva() {
+  const id = E.provaId;
+  E.provaId = null;
+  pararSaida();
+  if (!id) return;
+  const a = N.lerJSON(N.CHAVES.atual, null);
+  if (a && a.id === id) {
+    N.registrarSaida(a);
+    N.gravarJSON(N.CHAVES.atual, a);
+  }
+}
+
+/** "3", "3 e 7", "3, 5 e 7" */
+function juntarE(lista) {
+  return lista.length < 2 ? lista.join('') : `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`;
+}
+
+function marcarDuvida(botao, on) {
+  botao.classList.toggle('on', on);
+  botao.setAttribute('aria-pressed', String(on));
+}
+
+/** Números do relógio escondidos (preferência), menos nos últimos 10 minutos. */
+function aplicarRelogioOculto(atual) {
+  const el = document.getElementById('relogio');
+  if (!el) return;
+  const resta = N.tempoRestante(atual);
+  const oculto = !!E.prefs.relogioOculto && !(resta !== null && resta <= 600);
+  if (el.dataset.oculto === String(oculto)) return;
+  el.dataset.oculto = String(oculto);
+  el.classList.toggle('oculto', oculto);
+  // o leitor de tela lê o tempo e o que o botão faz
+  el.querySelector('.rel-acao').textContent = oculto ? 'Tempo oculto. Mostrar o tempo' : `${atual.prazo ? ' restantes' : ' de prova'}. Ocultar o tempo`;
+  el.title = oculto
+    ? 'Mostrar o tempo'
+    : `Ocultar o tempo${atual.prazo ? ' (volta a aparecer nos últimos 10 minutos)' : ''}`;
+}
+
 /** Mostra ou esconde as questões conforme o simulado esteja pausado. */
 function aplicarPausa(atual) {
   const pausado = !!atual.pausadoEm;
@@ -1074,6 +1358,7 @@ function aplicarPausa(atual) {
   if (!conteudo) return;
   conteudo.hidden = pausado;
   document.getElementById('pausa-painel').hidden = !pausado;
+  if (!pausado) document.getElementById('pausa-fora').hidden = true;
   document.getElementById('chips').hidden = pausado;
   const b = document.getElementById('btn-pausa');
   b.querySelector('.pb-rot').textContent = pausado ? 'Continuar' : 'Pausar';
@@ -1100,9 +1385,14 @@ function htmlFolhaRespostas(qs) {
     <tbody>${linhas}</tbody></table></section>`;
 }
 
-function htmlQuestaoProva(q, i, resp) {
-  const cab = `<header class="q-cab"><span class="q-num">Questão ${i + 1}</span>
-    <span class="q-fonte">ANPEC ${q.a} · questão ${q.n} · ${q.t === 'A' ? 'tipo A (V/F)' : 'tipo B (numérica)'}</span></header>`;
+const ICO_DUVIDA = `<svg class="ico-duvida" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 14.5V2.5"/><path
+  class="ico-duvida-pano" d="M3.5 2.8h8.7l-2 3.2 2 3.2H3.5z"/></svg>`;
+
+function htmlQuestaoProva(q, i, resp, duvida = false) {
+  const cab = `<div class="q-cab"><span class="q-num">Questão ${i + 1}</span>
+    <span class="q-fonte">ANPEC ${q.a} · questão ${q.n} · ${q.t === 'A' ? 'tipo A (V/F)' : 'tipo B (numérica)'}</span>
+    <button type="button" class="q-duvida nao-imprimir${duvida ? ' on' : ''}" aria-pressed="${duvida}"
+      title="Marque para lembrar de voltar a ela antes de entregar">${ICO_DUVIDA}Em dúvida</button></div>`;
   let corpo = `<div class="q-enun">${q.e}</div>`;
   if (q.t === 'A') {
     corpo += `<ol class="itens">${q.i
@@ -1110,7 +1400,7 @@ function htmlQuestaoProva(q, i, resp) {
         const r = resp ? resp[k] : '';
         return `<li class="item" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
           <div class="vf" role="group" aria-label="Item ${k}">${['V', 'F']
-            .map((v) => `<button type="button" class="vf-btn${r === v ? ' on' : ''}" data-v="${v}" aria-pressed="${r === v}" title="${v === 'V' ? 'Verdadeiro' : 'Falso'}">${v}</button>`)
+            .map((v) => `<button type="button" class="vf-btn${r === v ? ' on' : ''}" data-v="${v}" aria-pressed="${r === v}" title="${v === 'V' ? 'Verdadeiro' : 'Falso'} (tecla ${v})">${v}</button>`)
             .join('')}</div></li>`;
       })
       .join('')}</ol>`;
@@ -1136,13 +1426,17 @@ function estadoQuestao(q, resp) {
 
 function atualizarContagem(atual, qs) {
   let resp = 0;
+  const duvidas = atual.duvidas || [];
   qs.forEach((q, i) => {
     const st = estadoQuestao(q, atual.respostas[q.id]);
     if (st !== 'vazia') resp++;
     const chip = document.querySelector(`.chip[data-i="${i}"]`);
     if (chip) {
+      const dv = duvidas.includes(q.id);
       chip.classList.toggle('parcial', st === 'parcial');
       chip.classList.toggle('completa', st === 'completa');
+      chip.classList.toggle('duvida', dv);
+      chip.setAttribute('aria-label', `Questão ${i + 1}${dv ? ', em dúvida' : ''}`);
     }
   });
   const el = document.getElementById('pb-resp');
@@ -1183,6 +1477,7 @@ function iniciarTimer(atual) {
   // tempo oficial do simulado (o prazo anda junto com as pausas, então isto não muda)
   const total = () => Math.max(1, (atual.prazo - atual.inicio - (atual.pausaTotal || 0)) / 1000);
   const tick = () => {
+    aplicarRelogioOculto(atual);
     if (atual.prazo) {
       const resta = N.tempoRestante(atual);
       txt.textContent = N.fmtRelogio(Math.max(0, resta));
@@ -1190,6 +1485,8 @@ function iniciarTimer(atual) {
       el.classList.toggle('alerta', resta <= 600);
       el.classList.toggle('critico', resta <= 60);
       if (resta <= 0) {
+        // com a página fora de vista, espera a volta: se ficar fora muito tempo, esse tempo vira pausa
+        if (atual.foraEm) return;
         pararTimer();
         if (atual.impresso) {
           // prova feita no papel: dá tempo de passar as respostas antes de entregar
@@ -1227,11 +1524,16 @@ function vigiarOutrasAbas(atual, qs) {
     }
     if (novo && novo.id === atual.id) {
       atual.respostas = novo.respostas || {};
+      atual.duvidas = Array.isArray(novo.duvidas) ? novo.duvidas : [];
       // pausa, prazo e impressão feitos na outra aba
       atual.prazo = novo.prazo;
       atual.pausadoEm = novo.pausadoEm || null;
       atual.pausaTotal = novo.pausaTotal || 0;
       atual.impresso = !!novo.impresso;
+      atual.levadoEm = novo.levadoEm;
+      atual.chegouEm = novo.chegouEm;
+      // esta aba está fora de vista, mas a outra está em uso: o tempo fora conta a partir de agora
+      if (atual.foraEm) atual.foraEm = Math.max(atual.foraEm, novo.foraEm || Date.now());
       aplicarRespostas(atual, qs);
       atualizarContagem(atual, qs);
       aplicarPausa(atual);
@@ -1275,12 +1577,16 @@ function aplicarRespostas(atual, qs) {
       const inp = li.querySelector('.inp-b');
       if (inp && document.activeElement !== inp) inp.value = r;
     }
+    const d = li.querySelector('.q-duvida');
+    if (d) marcarDuvida(d, (atual.duvidas || []).includes(q.id));
   }
 }
 
 async function entregar(porTempo, idEsperado) {
   pararTimer();
   pararVigia();
+  pararSaida();
+  E.provaId = null;
   const atual = N.lerJSON(N.CHAVES.atual, null);
   if (!atual || (idEsperado && atual.id !== idEsperado)) {
     // já entregue (ou trocado) em outra aba
@@ -1314,6 +1620,7 @@ async function entregar(porTempo, idEsperado) {
     prazo: atual.prazo,
     porTempo: !!porTempo,
     versaoBanco: atual.versaoBanco,
+    ...((atual.duvidas || []).length ? { duvidas: atual.duvidas.filter((id) => qs.some((q) => q.id === id)) } : {}),
     resultado: {
       n: res.n,
       rp: res.rp,
@@ -1336,6 +1643,56 @@ async function entregar(porTempo, idEsperado) {
 }
 
 // ===========================================================================
+// Continuar em outro aparelho: o simulado vai inteiro num link (ver levar.js), mostrado como QR Code.
+// Sem servidor: o que vai depois do "#" não sai do navegador.
+// ===========================================================================
+/** "às 14:32" (hoje) ou "em 07/12 às 14:32" */
+function quandoFoi(ts) {
+  const d = new Date(ts);
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return `às ${hora}`;
+  return `em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora}`;
+}
+
+// o código de levar o simulado (levar.js) só é baixado quando alguém usa o botão ou abre um link
+let modLevar = null;
+function carregarLevar() {
+  if (!modLevar) {
+    modLevar = import('./levar.js?v=20261207b').catch((e) => {
+      modLevar = null;
+      throw e;
+    });
+  }
+  return modLevar;
+}
+
+function ctxLevar() {
+  return { app, E, N, abrirModal, toast, copiarTexto, carregarBanco, rotear, qrSvg };
+}
+
+/** QR Code e link que levam o simulado em andamento (já pausado aqui) para outro aparelho. */
+async function abrirLevar(atual, aoFechar) {
+  try {
+    (await carregarLevar()).abrirLevar(ctxLevar(), atual, aoFechar);
+  } catch {
+    toast('Não foi possível abrir agora. Confira a conexão e tente de novo.', 'erro');
+  }
+}
+
+/** Página aberta pelo link (ou QR Code) de outro aparelho. */
+async function viewLevar(texto) {
+  app.innerHTML = '<p class="carregando">Carregando o simulado…</p>';
+  try {
+    await (await carregarLevar()).viewLevar(ctxLevar(), texto);
+  } catch {
+    if (document.body.dataset.rota !== 'levar') return;
+    app.innerHTML = `<section class="card levar"><h1 class="levar-tit">Não foi possível abrir o simulado</h1>
+      <p>Confira a conexão e recarregue a página.</p>
+      <div class="levar-acoes"><a class="btn" href="#/">Ir para os simulados</a></div></section>`;
+  }
+}
+
+// ===========================================================================
 // Resultado
 // ===========================================================================
 async function viewResultado(id) {
@@ -1355,7 +1712,9 @@ async function viewResultado(id) {
   const c = t.config || {};
   const filtros = doCaderno(t)
     ? 'questões do seu caderno'
-    : [
+    : c.origem === 'oficial'
+      ? `prova completa de ${c.anoIni}`
+      : [
         `${c.anoIni}–${c.anoFim}`,
         c.temas && c.temas.length ? `${c.temas.length} tema${c.temas.length > 1 ? 's' : ''}` : 'todos os temas',
         c.tipos === 'A' ? 'só V/F' : c.tipos === 'B' ? 'só numéricas' : null,
@@ -1412,7 +1771,12 @@ async function viewResultado(id) {
       <div class="section-header-row"><h2 class="section-title">Correção</h2>
         <span class="legenda-corr"><span class="m m-C">✓</span> certo <span class="m m-E">✗</span> errado
         <span class="m m-B">–</span> em branco <span class="m m-A">A</span> anulado</span></div>
-      <ol class="questoes correcao">${qs.map((q, i) => htmlQuestaoCorrecao(q, i, t)).join('')}</ol>
+      <div class="seg filtro-corr nao-imprimir" id="filtro-corr" role="group" aria-label="Quais questões mostrar">${FILTROS_CORRECAO
+        .filter(([v]) => v !== 'duvida' || (t.duvidas || []).length)
+        .map(([v, r]) => `<button type="button" data-filtro="${v}" aria-pressed="${v === 'todas'}">${r} <span class="filtro-n"></span></button>`)
+        .join('')}</div>
+      <p class="cad-vazio" id="corr-vazio" hidden>Nenhuma questão com esse filtro.</p>
+      <ol class="questoes correcao" id="lista-corr">${qs.map((q, i) => htmlQuestaoCorrecao(q, i, t)).join('')}</ol>
     </section>
     ${htmlApoioCartao()}
   `;
@@ -1429,6 +1793,7 @@ async function viewResultado(id) {
     toast('Arquivo salvo. Para recuperar, use Desempenho → Importar arquivos.');
   });
   ligarBotoesCaderno(app); // também liga os botões "Reportar erro"
+  ligarFiltroCorrecao(t);
   const bErros = document.getElementById('btn-erros');
   if (bErros) bErros.addEventListener('click', () => comecarDoCaderno(t.materia, erradas, false));
   document.getElementById('btn-novo').addEventListener('click', () => {
@@ -1436,7 +1801,8 @@ async function viewResultado(id) {
       location.hash = '#/caderno';
       return;
     }
-    E.prefs.ultimaConfig = { ...(t.config || configPadrao(t.materia)) };
+    // a prova completa de um ano não vira o padrão: volta o padrão da prova
+    E.prefs.ultimaConfig = t.config && t.config.origem !== 'oficial' ? { ...t.config } : configPadrao(t.materia);
     N.gravarPrefs(E.prefs);
     location.hash = '#/';
   });
@@ -1749,6 +2115,43 @@ function htmlAvisoRecorrecao(t) {
     ${N.fmtNum(t.resultado.rp10)}.</div>`;
 }
 
+// filtros da correção: [valor, rótulo, a questão entra?(marcas, id, simulado, questões no caderno)]
+const FILTROS_CORRECAO = [
+  ['todas', 'Todas', () => true],
+  ['erro', 'Com erro', (m) => m.includes('E')],
+  ['branco', 'Em branco', (m) => m.includes('B')],
+  ['caderno', 'No caderno', (m, id, t, cad) => cad.has(id)],
+  ['duvida', 'Em dúvida', (m, id, t) => (t.duvidas || []).includes(id)],
+];
+
+/** Liga os filtros da correção (o caderno é relido a cada clique: a pessoa pode ter guardado questões). */
+function ligarFiltroCorrecao(t) {
+  const barra = document.getElementById('filtro-corr');
+  const lis = [...document.querySelectorAll('#lista-corr > .questao[data-id]')];
+  let cad = new Set();
+  const passa = (v, li) => FILTROS_CORRECAO.find((f) => f[0] === v)[2](li.dataset.marcas || '', li.dataset.id, t, cad);
+  const contar = () => {
+    cad = new Set(C.montarCaderno(N.lerHistorico()).filter((s) => s.estado !== 'arquivada').map((s) => s.id));
+    barra.querySelectorAll('[data-filtro]').forEach((b) => {
+      b.querySelector('.filtro-n').textContent = lis.filter((li) => passa(b.dataset.filtro, li)).length;
+    });
+  };
+  contar();
+  barra.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-filtro]');
+    if (!b) return;
+    contar();
+    barra.querySelectorAll('[data-filtro]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    let vis = 0;
+    for (const li of lis) {
+      const ok = passa(b.dataset.filtro, li);
+      li.classList.toggle('fora-filtro', !ok);
+      if (ok) vis++;
+    }
+    document.getElementById('corr-vazio').hidden = vis > 0;
+  });
+}
+
 function htmlQuestaoCorrecao(q, i, t) {
   if (!q) {
     return `<li class="questao"><p class="mudo">A questão ${N.esc(t.questoes[i])} não está mais no banco.</p></li>`;
@@ -1756,10 +2159,11 @@ function htmlQuestaoCorrecao(q, i, t) {
   const resp = t.respostas[q.id] || '';
   const d = N.corrigirQuestao(q, resp);
   const tema = nomeTema(q);
-  const cab = `<header class="q-cab"><span class="q-num">Questão ${i + 1}</span>
-    <span class="q-fonte">ANPEC ${q.a} · questão ${q.n}${tema ? ' · ' + N.esc(tema) : ''}</span>${fmtRQ(d.rq)}
+  const duvida = (t.duvidas || []).includes(q.id);
+  const cab = `<div class="q-cab"><span class="q-num">Questão ${i + 1}</span>
+    <span class="q-fonte">ANPEC ${q.a} · questão ${q.n}${tema ? ' · ' + N.esc(tema) : ''}</span>${duvida ? `<span class="tag-duvida">${ICO_DUVIDA}em dúvida</span>` : ''}${fmtRQ(d.rq)}
     <span class="q-acoes nao-imprimir">${htmlBotaoCaderno(q.id)}
-    <button type="button" class="link-btn q-reportar" data-reportar="${q.id}">Reportar erro</button></span></header>`;
+    <button type="button" class="link-btn q-reportar" data-reportar="${q.id}">Reportar erro</button></span></div>`;
   let corpo = `<div class="q-enun">${q.e}</div>`;
   const rot = { V: 'V', F: 'F', A: 'anulado' };
   if (q.t === 'A') {
@@ -1782,7 +2186,7 @@ function htmlQuestaoCorrecao(q, i, t) {
       <span>Sua resposta: <b>${sua}</b> · gabarito: <b>${q.g}</b></span>
       <span class="corr-pct" data-q="${q.id}" data-k="0"></span></div>`;
   }
-  return `<li class="questao" data-id="${q.id}">${cab}${corpo}</li>`;
+  return `<li class="questao" data-id="${q.id}" data-marcas="${String(d.marcas)}">${cab}${corpo}</li>`;
 }
 
 function htmlComunidadeInicial() {
@@ -1961,7 +2365,16 @@ async function copiarTexto(texto) {
 // ===========================================================================
 const NOME_RESULTADO = { C: 'acertou', E: 'errou', P: 'acertou em parte' };
 // filtros e escolhas da página, mantidos enquanto a página fica aberta
-const estadoCaderno = { mat: '', est: 'ativas', simMat: '', simSel: 'revisar', simN: 10, simCrono: false };
+const estadoCaderno = { mat: '', tema: '', busca: '', est: 'ativas', simMat: '', simSel: 'revisar', simN: 10, simCrono: false };
+
+/** Texto para busca: sem acentos, minúsculo e sem os comandos do TeX. */
+function normalizarBusca(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\\[a-zA-Z]+/g, ' ')
+    .toLowerCase();
+}
 
 function nomeMotivo(m) {
   const x = C.MOTIVOS.find((y) => y[0] === m);
@@ -2120,19 +2533,29 @@ async function viewCaderno() {
   if (location.hash.replace(/^#\/?/, '').split('/')[0] !== 'caderno') return; // saiu durante o carregamento
   // calculado de novo: ao carregar um banco, um gabarito corrigido pode mudar o histórico
   const lista = C.ordenar(C.montarCaderno(N.lerHistorico()));
+  const dias = `${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias`;
   const topo = `<section class="inicio-topo">
-      ${htmlTopo('Caderno', 'caderno', `<p class="lead-sm cad-lead">Suas questões erradas, de volta no momento certo:
-        ${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias depois.</p>`)}
-    </section>${htmlDica('caderno')}`;
+      ${htmlTopo('Caderno', `<p class="lead-sm cad-lead">Suas questões erradas, de volta no momento certo: ${dias} depois.</p>`)}
+    </section>`;
   if (!lista.length) {
+    // vazio: explica como ele se enche sozinho
+    const passos = [
+      ['Entra sozinha', 'Errou uma questão num simulado? Ela vem para cá, sem você fazer nada.',
+        '<span class="gf-vf"><b class="erro">✗</b><em>errou → caderno</em></span>'],
+      ['Volta no dia certo', `Para revisão em ${dias}: acertou, o intervalo cresce; errou, recomeça.`, FIG_GUIA.caderno],
+      ['Você anota o porquê', 'Teoria, conta, desatenção… Os motivos mais comuns aparecem em Desempenho.',
+        '<span class="gf-motivos"><i>Errei a conta</i><i>Teoria</i></span>'],
+    ];
     app.innerHTML = `${topo}
-      <section class="card cad-vazio-card">
-        <h2 class="card-title">Seu caderno está vazio</h2>
-        <p class="mudo">Quando você errar uma questão num simulado, ela aparece aqui. Na correção, o botão
-          <strong>Guardar no caderno</strong> guarda qualquer outra.</p>
-        <a class="btn" href="#/">Começar um simulado</a>
+      <section class="card vazio-des cad-vazio-card">
+        <h2 class="card-title">Seu caderno ainda está vazio</h2>
+        <p class="mudo">Ele se preenche sozinho com os seus erros:</p>
+        <ul class="previas">${passos
+          .map(([t, d, fig]) => `<li class="previa"><span class="previa-fig" aria-hidden="true">${fig}</span><strong>${t}</strong><span>${d}</span></li>`)
+          .join('')}</ul>
+        <div class="vazio-acoes"><a class="btn" href="#/">Começar um simulado</a>
+          <span class="mudo">Na correção, <strong>Guardar no caderno</strong> guarda qualquer outra questão.</span></div>
       </section>`;
-    ligarGuias();
     return;
   }
 
@@ -2179,25 +2602,78 @@ async function viewCaderno() {
 
     <section class="secao cad-secao">
       <div class="section-header-row"><h2 class="section-title">Questões</h2>
-        <div class="cad-filtros">
-          <label class="sr-only" for="cad-fil-mat">Prova</label>
-          <select id="cad-fil-mat"><option value="">Todas as provas</option>
-            ${mats.map((m) => `<option value="${m}" ${m === estadoCaderno.mat ? 'selected' : ''}>${N.esc(N.MATERIAS[m])}</option>`).join('')}</select>
-          <label class="sr-only" for="cad-fil-est">Situação</label>
-          <select id="cad-fil-est">${FILTROS_CADERNO.map(([v, r]) => `<option value="${v}" ${v === estadoCaderno.est ? 'selected' : ''}>${r}</option>`).join('')}</select>
-        </div></div>
+        <span class="mudo" id="cad-conta" aria-live="polite"></span></div>
+      <div class="cad-filtros">
+        <label class="sr-only" for="cad-busca">Buscar no caderno</label>
+        <input type="search" id="cad-busca" class="cad-busca" placeholder="Buscar no enunciado ou nas anotações"
+          autocomplete="off" spellcheck="false" value="${N.esc(estadoCaderno.busca)}">
+        <label class="sr-only" for="cad-fil-mat">Prova</label>
+        <select id="cad-fil-mat"><option value="">Todas as provas</option>
+          ${mats.map((m) => `<option value="${m}" ${m === estadoCaderno.mat ? 'selected' : ''}>${N.esc(N.MATERIAS[m])}</option>`).join('')}</select>
+        <label class="sr-only" for="cad-fil-tema">Tema</label>
+        <select id="cad-fil-tema"></select>
+        <label class="sr-only" for="cad-fil-est">Situação</label>
+        <select id="cad-fil-est">${FILTROS_CADERNO.map(([v, r]) => `<option value="${v}" ${v === estadoCaderno.est ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      </div>
       <ul class="cad-lista" id="cad-lista"></ul>
     </section>
     <p class="nota">O caderno fica neste navegador, com o histórico. Para guardar uma cópia ou levar para outro aparelho, use
       <a href="#/desempenho">Desempenho</a> → Exportar tudo: o arquivo leva o caderno junto.</p>`;
 
-  ligarGuias();
   const elLista = document.getElementById('cad-lista');
+  const elTema = document.getElementById('cad-fil-tema');
+  // temas das questões do caderno (da prova escolhida), agrupados por prova
+  const desenharTemas = () => {
+    const porMat = new Map();
+    for (const s of lista) {
+      const q = E.porId[s.id];
+      if (!q || !q.tc || (estadoCaderno.mat && s.materia !== estadoCaderno.mat)) continue;
+      if (!porMat.has(s.materia)) porMat.set(s.materia, new Set());
+      porMat.get(s.materia).add(q.tc);
+    }
+    const chaves = [...porMat].flatMap(([m, tcs]) => [...tcs].map((tc) => `${m}|${tc}`));
+    if (!chaves.includes(estadoCaderno.tema)) estadoCaderno.tema = '';
+    const opcao = (m, tc) => `<option value="${m}|${N.esc(tc)}" ${`${m}|${tc}` === estadoCaderno.tema ? 'selected' : ''}>${N.esc(nomeTemaCod(m, tc))}</option>`;
+    const ordenados = (tcs) => [...tcs].sort(N.compararCodigos);
+    elTema.innerHTML = '<option value="">Todos os temas</option>' + (porMat.size === 1
+      ? [...porMat].map(([m, tcs]) => ordenados(tcs).map((tc) => opcao(m, tc)).join('')).join('')
+      : [...porMat].map(([m, tcs]) => `<optgroup label="${N.esc(N.MATERIAS[m])}">${ordenados(tcs).map((tc) => opcao(m, tc)).join('')}</optgroup>`).join(''));
+    elTema.disabled = !chaves.length;
+  };
+  // texto de busca de cada questão: título, prova, tema, motivo, anotação, enunciado e itens (sem acentos nem maiúsculas)
+  const indice = new Map();
+  const textoBusca = (s) => {
+    if (!indice.has(s.id)) {
+      const q = E.porId[s.id];
+      const a = s.anotacao || {};
+      const partes = [N.MATERIAS[s.materia], a.motivo ? nomeMotivo(a.motivo) : '', a.nota || ''];
+      if (q) partes.push(`anpec ${q.a} questao ${q.n}`, nomeTema(q), q.e, ...(q.i || []));
+      indice.set(s.id, normalizarBusca(partes.join(' ').replace(/<[^>]*>/g, ' ')));
+    }
+    return indice.get(s.id);
+  };
   const desenharLista = () => {
     const f = (FILTROS_CADERNO.find((x) => x[0] === estadoCaderno.est) || FILTROS_CADERNO[0])[2];
-    const vis = lista.filter((s) => (!estadoCaderno.mat || s.materia === estadoCaderno.mat) && f(s));
-    elLista.innerHTML = vis.length ? vis.map(htmlItemCaderno).join('') : '<li class="cad-vazio">Nenhuma questão com esse filtro.</li>';
+    const termos = normalizarBusca(estadoCaderno.busca).split(/\s+/).filter(Boolean);
+    const [tMat, tTc] = estadoCaderno.tema.split('|');
+    const vis = lista.filter((s) => {
+      if (estadoCaderno.mat && s.materia !== estadoCaderno.mat) return false;
+      if (!f(s)) return false;
+      if (tTc && (s.materia !== tMat || (E.porId[s.id] || {}).tc !== tTc)) return false;
+      return !termos.length || termos.every((x) => textoBusca(s).includes(x));
+    });
+    elLista.innerHTML = vis.length
+      ? vis.map(htmlItemCaderno).join('')
+      : `<li class="cad-vazio">${termos.length ? 'Nenhuma questão com essa busca.' : 'Nenhuma questão com esse filtro.'}</li>`;
+    document.getElementById('cad-conta').textContent = `${vis.length} de ${lista.length}`;
   };
+  desenharTemas();
+  let esperaBusca = null;
+  document.getElementById('cad-busca').addEventListener('input', (ev) => {
+    estadoCaderno.busca = ev.target.value;
+    clearTimeout(esperaBusca);
+    esperaBusca = setTimeout(desenharLista, 150);
+  });
   const escolhidasSimulado = () => {
     const sel = (C.SELECOES.find((x) => x[0] === estadoCaderno.simSel) || C.SELECOES[0])[2];
     return lista.filter((s) => s.materia === estadoCaderno.simMat && sel(s) && E.porId[s.id]);
@@ -2219,10 +2695,12 @@ async function viewCaderno() {
   const aoMudar = (id, chave, conv = (v) => v) =>
     document.getElementById(id).addEventListener('change', (ev) => {
       estadoCaderno[chave] = conv(ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value);
-      if (chave === 'mat' || chave === 'est') desenharLista();
+      if (chave === 'mat') desenharTemas();
+      if (chave === 'mat' || chave === 'est' || chave === 'tema') desenharLista();
       else desenharSimulado();
     });
   aoMudar('cad-fil-mat', 'mat');
+  aoMudar('cad-fil-tema', 'tema');
   aoMudar('cad-fil-est', 'est');
   aoMudar('cad-sim-mat', 'simMat');
   aoMudar('cad-sim-sel', 'simSel');
@@ -2488,7 +2966,8 @@ function htmlItemSimulado(t) {
   return `<details class="sim">
     <summary title="${N.fmtData(t.fim)}">
       <span class="sim-data">${dataSim(t.fim)}</span>
-      <span class="sim-mat"><strong>${N.esc(N.MATERIAS[t.materia] || t.materia)}</strong>${doCaderno(t) ? ' <span class="tag-caderno">caderno</span>' : ''}
+      <span class="sim-mat"><strong>${N.esc(N.MATERIAS[t.materia] || t.materia)}</strong>${doCaderno(t) ? ' <span class="tag-caderno">caderno</span>' : ''}${
+        t.config && t.config.origem === 'oficial' ? ` <span class="tag-caderno">prova de ${N.esc(String(t.config.anoIni))}</span>` : ''}
         <span class="sim-meta">${r.n} ${r.n === 1 ? 'questão' : 'questões'} · ${N.fmtDuracao(t.duracao_s)}</span></span>
       <span class="sim-nota">${N.fmtNum(r.rp10)}<small>/10</small></span>
     </summary>
@@ -2598,10 +3077,9 @@ async function viewDesempenho() {
 
   app.innerHTML = `
     <section class="inicio-topo">
-      ${htmlTopo('Desempenho', 'desempenho', hist.tentativas.length ? `<div class="des-cab">
+      ${htmlTopo('Desempenho', hist.tentativas.length ? `<div class="des-cab">
         <p class="lead-sm">${hist.tentativas.length} simulado${hist.tentativas.length === 1 ? '' : 's'} entregue${hist.tentativas.length === 1 ? '' : 's'} · último em ${N.fmtData(ultimo, false)}</p>${filtro}</div>` : '')}
     </section>
-    ${htmlDica('desempenho')}
     ${hist.tentativas.length ? '' : htmlDesempenhoVazio()}
     ${ts.length ? `${htmlKpis(ts)}
       ${htmlPrioridade(cad, mat)}
@@ -2617,7 +3095,6 @@ async function viewDesempenho() {
     ${htmlListaSimulados(hist, mat)}
     ${htmlSeusDados(hist, temCaderno)}
   `;
-  ligarGuias();
   ligarBotoesEntrar();
 
   const selMat = document.getElementById('des-mat');
@@ -3121,15 +3598,9 @@ function abrirConta() {
 }
 
 // ===========================================================================
-// Guias curtos, um por página (Simulados, Caderno, Desempenho). Na primeira visita a página mostra
-// só uma dica de uma linha; o guia completo abre pelo "Como funciona" do topo.
+// Como funciona: um cartão na primeira visita à página inicial e, a qualquer momento, o "?" do alto
+// da página, que abre a mesma explicação numa folha só (com o trecho da página aberta em destaque).
 // ===========================================================================
-const DICAS = {
-  inicio: 'Escolha a prova e clique em <strong>Começar agora</strong>: os outros passos já vêm com o padrão da ANPEC.',
-  caderno: 'As questões que você erra entram aqui sozinhas e voltam para revisão no dia certo.',
-  desempenho: 'Aqui ficam sua evolução, os temas que pedem atenção e o backup do seu histórico.',
-};
-
 function guiaVisto(pagina) {
   const p = { ...(N.lerJSON(N.CHAVES.prefs, {}) || {}), ...E.prefs };
   // quem já tinha visto o tutorial antigo (um só, de 9 passos) já conhece a página inicial
@@ -3143,35 +3614,9 @@ function marcarGuiaVisto(pagina) {
   N.gravarPrefs(p);
 }
 
-const ICO_AJUDA = `<svg class="ico-ajuda" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6"/><path
-  d="M7.9 7.9a2.15 2.15 0 1 1 3 1.97c-.55.25-.9.75-.9 1.35v.35"/><circle class="ico-ponto" cx="10" cy="13.9" r=".55"/></svg>`;
-
-/** Título da página com o "Como funciona" à direita. */
-function htmlTopo(titulo, pagina, sub = '') {
-  return `<div class="pag-topo"><h1 class="page-title">${titulo}</h1>
-    <button type="button" class="btn btn-ter btn-peq pag-guia" data-guia="${pagina}">${ICO_AJUDA}Como funciona</button></div>${sub}`;
-}
-
-/** Dica de uma linha na primeira visita (some ao fechar ou ao abrir o guia). */
-function htmlDica(pagina) {
-  if (guiaVisto(pagina)) return '';
-  const n = passosTutorial(pagina).length;
-  return `<aside class="dica" data-dica="${pagina}">
-    <p><strong>Primeira vez?</strong> ${DICAS[pagina]}
-      <button type="button" class="link-btn" data-guia="${pagina}">Ver o guia (${n} passos)</button></p>
-    <button type="button" class="dica-fechar" data-dica-fechar aria-label="Fechar a dica">×</button>
-  </aside>`;
-}
-
-function ligarGuias() {
-  app.querySelectorAll('[data-guia]').forEach((b) => b.addEventListener('click', () => abrirTutorial(b.dataset.guia)));
-  app.querySelectorAll('[data-dica-fechar]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const d = b.closest('.dica');
-      marcarGuiaVisto(d.dataset.dica);
-      d.remove();
-    })
-  );
+/** Título da página (Caderno, Desempenho) com o que vier embaixo dele. */
+function htmlTopo(titulo, sub = '') {
+  return `<div class="pag-topo"><h1 class="page-title">${titulo}</h1></div>${sub}`;
 }
 
 function resumoBanco() {
@@ -3180,241 +3625,71 @@ function resumoBanco() {
   return { total: mats.reduce((s, m) => s + m.total, 0), anoMin: Math.min(...anos), anoMax: Math.max(...anos) };
 }
 
-/** Curva normal ilustrativa com a área até "você" destacada. */
-function svgMiniCurva() {
-  const x = (z) => 8 + (z + 3) * 34;
-  const y = (z) => 64 - 48 * Math.exp(-0.5 * z * z);
-  const zs = Array.from({ length: 61 }, (_, i) => -3 + i / 10);
-  const voce = 0.9;
-  const ponto = (z) => `${x(z).toFixed(1)} ${y(z).toFixed(1)}`;
-  const linha = zs.map((z, i) => `${i ? 'L' : 'M'}${ponto(z)}`).join(' ');
-  const area = `M${x(-3)} 64 ${zs.filter((z) => z <= voce + 1e-9).map((z) => `L${ponto(z)}`).join(' ')} L${x(voce).toFixed(1)} 64 Z`;
-  return `<svg class="tut-curva" viewBox="0 0 220 72" aria-hidden="true">
-    <path class="tut-curva-area" d="${area}"/><path class="tut-curva-linha" d="${linha}"/>
-    <line class="tut-curva-voce" x1="${x(voce)}" y1="14" x2="${x(voce)}" y2="64"/>
-    <circle class="tut-curva-ponto" cx="${x(voce)}" cy="14" r="3.5"/>
-    <text class="tut-curva-txt" x="${x(voce) + 7}" y="13">você</text></svg>`;
+// pequenas figuras dos três pontos (estáticas: só ilustram)
+const FIG_GUIA = {
+  simule: `<span class="gf-passos">${[1, 2, 3, 4].map((k) => `<i class="${k === 1 ? 'on' : ''}">${k}</i>`).join('')}</span>`,
+  regra: '<span class="gf-vf"><b class="on">V</b><b>F</b><em>1 errada anula 1 certa</em></span>',
+  caderno: `<span class="gf-tempo">${C.INTERVALOS.map((d, k) => `<i style="--k:${k}">${d}</i>`).join('')}</span>`,
+};
+
+/** Cartão da primeira visita: três pontos, uma linha sobre os dados e dois botões. */
+function htmlGuiaInicio() {
+  const blocos = [
+    ['simule', 'Simule do seu jeito', 'Escolha a prova e comece. Temas, anos e tempo já vêm no padrão da ANPEC; mude só se quiser.'],
+    ['regra', 'Regra da ANPEC', 'Marque V ou F em cada item; clique de novo para deixar em branco, que vale zero. Chutar tem custo.'],
+    ['caderno', 'Caderno automático', `O que você erra volta para revisão em ${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias.`],
+  ];
+  return `<section class="card guia-inicio" id="guia-inicio" aria-labelledby="guia-tit">
+    <h2 class="card-title" id="guia-tit">Como funciona</h2>
+    <ul class="guia-blocos">${blocos
+      .map(([id, t, d]) => `<li class="guia-bloco"><span class="guia-fig" aria-hidden="true">${FIG_GUIA[id]}</span><strong>${t}</strong><span>${d}</span></li>`)
+      .join('')}</ul>
+    <div class="guia-pe">
+      <p class="guia-rodape">Sem login: seu histórico fica neste navegador. Faça um backup em Desempenho de vez em quando.</p>
+      <div class="guia-acoes"><button type="button" class="btn btn-sec" data-guia-ok>Entendi</button>
+        <button type="button" class="btn" data-guia-tour>Fazer o tour</button></div>
+    </div>
+  </section>`;
 }
 
-function passosTutorial(pagina = 'inicio') {
-  const mats = E.manifest.materias;
-  const b = resumoBanco();
-  const tempo10 = N.fmtDuracao(10 * MIN_POR_Q * 60);
-  // "tut-alvo" marca onde o cursor animado clica; "tut-depois" aparece logo depois do clique
-  const item = (k, larguras, marca, alvo) => `<div class="tut-item">${rotuloItem(k)}
-    <span class="tut-linhas">${larguras.map((w) => `<i style="width:${w}%"></i>`).join('')}</span>
-    <span class="tut-vf"><b class="${marca === 'V' ? 'on' : ''}${alvo === 'V' ? ' tut-alvo tut-liga' : ''}">V</b><b class="${marca === 'F' ? 'on' : ''}${alvo === 'F' ? ' tut-alvo tut-liga' : ''}">F</b></span></div>`;
-  const barras = [3, 5, 4, 7, 6, 9];
-  const guias = {
-    inicio: [
-      {
-        titulo: 'Monte o seu simulado',
-        ilustracao: `<div class="tut-seg">${mats.map((m, i) => `<span class="${i === 0 ? 'on' : ''}">${N.esc(m.nome)}</span>`).join('')}</div>
-          <p class="tut-resumo">Prova · Temas · Anos · Questões · <strong>10</strong> questões · <strong>${tempo10}</strong></p>
-          <span class="tut-btn tut-alvo tut-aperta">Começar agora</span>`,
-        texto: `<p>Escolha a <strong>prova</strong> e clique em <strong>Começar agora</strong>. Os outros passos (temas, anos e
-          tipo de questão) já vêm com o padrão da ANPEC: mude só se quiser.</p>
-          <p>São ${N.fmtInt(b.total)} questões reais do Exame ANPEC (${b.anoMin} a ${b.anoMax}). O sorteio começa pelas que
-          você ainda não fez.</p>`,
-      },
-      {
-        titulo: 'Responda como na prova',
-        ilustracao: `${item(0, [100, 72], 'V')}${item(1, [100, 46], 'F')}${item(2, [86], '', 'V')}
-          <div class="tut-rodape"><span class="tut-modo"><b class="on">Uma por vez</b><b>Todas</b></span><span class="relogio">${svgAnel(0.72)}1:04:48</span></div>`,
-        texto: `<p>Marque <strong>V</strong> ou <strong>F</strong> em cada item (clicar de novo deixa em branco); nas numéricas,
-          digite de 00 a 99. Veja <strong>uma questão por vez</strong> ou <strong>todas</strong> na mesma página.</p>
-          <p>O cronômetro usa o tempo oficial (${tempo10} para 10 questões) e pode ser <strong>pausado</strong>. Se fechar a
-          página, as respostas continuam salvas.</p>`,
-      },
-      {
-        titulo: 'Prefere o papel? Imprima',
-        ilustracao: `<p class="tut-link"><span class="tut-alvo tut-aperta tut-link-a">Prefere o papel? Imprima com folha de respostas</span></p>
-          <div class="tut-depois tut-folha"><span class="tut-folha-tit">Folha de respostas</span>
-            ${[1, 2, 3].map((q) => `<span class="tut-folha-lin"><b>${q}</b>${[0, 1, 2, 3, 4].map(() => '<i>V F</i>').join('')}</span>`).join('')}</div>`,
-        texto: `<p>No alto da prova, <strong>Imprima com folha de respostas</strong> gera as questões com uma folha para marcar.
-          Resolva no papel, depois passe as respostas para o site e entregue.</p>
-          <p>Nesse modo, quando o tempo acaba o simulado espera você passar as respostas.</p>`,
-      },
-      {
-        titulo: 'Correção e posição',
-        ilustracao: `<div class="tut-placar"><span class="tut-num">3,00</span><span class="tut-de">/ 10</span>${svgMiniCurva()}</div>`,
-        texto: `<p>Na entrega você vê a correção item por item pelas regras oficiais (cada item errado anula um certo), a
-          nota e uma <strong>posição estimada</strong> entre os candidatos ${REF.edicao ? `da ANPEC ${N.esc(String(REF.edicao))}` : 'do exame'}.</p>
-          <p>O resultado mostra também seus temas, a comparação com o simulado anterior e o botão <strong>Refazer os
-          erros</strong>. Achou um erro numa questão? Use <strong>Reportar erro</strong>.</p>`,
-      },
-    ],
-    caderno: [
-      {
-        titulo: 'Seus erros entram sozinhos',
-        ilustracao: `<div class="tut-cad">${[
-          ['ANPEC 2019 · questão 7', 'Revisar hoje', 'on'],
-          ['ANPEC 2015 · questão 4', 'Revisar em 3 dias', ''],
-          ['ANPEC 2021 · questão 12', 'Dominada', 'ok'],
-        ].map(([t, e, c], k) => `<span class="tut-cad-lin" style="--k:${k}"><b>${t}</b><i class="${c}">${e}</i></span>`).join('')}</div>`,
-        texto: `<p>Toda questão que você erra num simulado aparece no <strong>Caderno</strong>, sem fazer nada. Na correção,
-          <strong>Guardar no caderno</strong> guarda qualquer outra.</p>
-          <p>Fica tudo neste navegador, junto com o histórico, e vai no arquivo exportado.</p>`,
-      },
-      {
-        titulo: 'Revisão no momento certo',
-        ilustracao: `<div class="tut-tempo">${C.INTERVALOS.map((d, k) => `<span style="--k:${k}"><b>${d}</b>${d === 1 ? 'dia' : 'dias'}</span>`).join('')}</div>`,
-        texto: `<p>Cada questão volta para revisão ${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]}
-          dias depois: acertou, o intervalo cresce; errou, ela volta no dia seguinte.</p>
-          <p>Com ${C.ACERTOS_PARA_DOMINAR} acertos seguidos em pelo menos ${C.DIAS_PARA_DOMINAR} dias, a questão fica
-          <strong>dominada</strong>.</p>`,
-      },
-      {
-        titulo: 'Revise e anote',
-        ilustracao: `<div class="tut-barra"><strong>12 para revisar hoje</strong><span class="tut-btn tut-alvo tut-aperta">Começar revisão</span></div>
-          <div class="tut-depois tut-form"><span>Por que errou? Errei a conta</span><i></i><i class="curta"></i></div>`,
-        texto: `<p><strong>Começar revisão</strong> monta um simulado só com as questões do dia. Ele não entra nas médias da
-          comunidade nem na sua evolução.</p>
-          <p>Em cada questão, <strong>Anotar</strong> guarda o motivo do erro e uma nota. Os motivos mais comuns aparecem em
-          Desempenho.</p>`,
-      },
-    ],
-    desempenho: [
-      {
-        titulo: 'Acompanhe sua evolução',
-        ilustracao: `<div class="tut-kpis"><span><b>64%</b>acerto</span><span><b>12</b>simulados</span><span><b>+0,80</b>na nota</span></div>
-          <div class="tut-evo">${barras.map((v, k) => `<i style="height:${v * 10}%;animation-delay:${k * 0.08}s"></i>`).join('')}</div>`,
-        texto: `<p>Em <strong>Desempenho</strong> ficam o acerto, as horas de estudo, a nota média e a evolução de cada
-          simulado, com filtro por prova.</p>
-          <p>Cada simulado da lista abre com os certos e errados, a correção e o botão <strong>Refazer erros</strong>.</p>`,
-      },
-      {
-        titulo: 'Saiba onde focar',
-        ilustracao: `<div class="tut-temas">${[['Teoria dos Jogos', 30], ['Probabilidade', 45], ['Séries de Tempo', 62]]
-          .map(([t, p], k) => `<span class="tut-tema" style="--k:${k}"><b>${t}</b><i><i style="width:${p}%"></i></i></span>`).join('')}</div>`,
-        texto: `<p><strong>Temas com mais erros</strong> mostra onde você mais perde pontos, e <strong>Praticar</strong> monta
-          um simulado só daquele tema.</p>
-          <p>Na mesma página ficam as próximas revisões do caderno e os motivos de erro que você anotou.</p>`,
-      },
-      {
-        titulo: 'Guarde seu histórico',
-        ilustracao: `<div class="tut-arqs">${['micro', 'mat', 'est']
-          .map((m, k) => `<span class="tut-arq" style="--k:${k}">simulado-anpec-${m}.json</span>`).join('')}</div>
-          <div class="tut-barra"><span class="tut-btn tut-btn-sec tut-alvo tut-aperta">Importar arquivos</span>
-            <span class="tut-btn tut-btn-sec">Exportar tudo</span></div>
-          <div class="tut-depois tut-arq tut-arq-unico">historico-simulados-anpec.json · 3 simulados</div>`,
-        texto: `<p>Sem cadastro, o histórico e o caderno ficam só neste navegador, que pode apagá-los (limpeza de dados, aba
-          anônima, outro aparelho).</p>
-          <p>De vez em quando, use <strong>Exportar tudo</strong>: um arquivo com os simulados e o caderno. Para recuperar,
-          <strong>Importar arquivos</strong> (dá para escolher vários; repetidos são ignorados).</p>`,
-      },
-    ],
-  };
-  return guias[pagina] || guias.inicio;
-}
-
-// Cursor que "clica" no alvo de cada passo do tutorial (posição calculada; animação em CSS).
-const CURSOR_TUT = `<span class="tut-cursor"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 2.5 19 12l-6.6 1.4L16 20.6l-2.6 1.3-3.6-7.2L4 19.5z"
-  fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg><i class="tut-clique"></i></span>`;
-
-function posicionarCursor(sec) {
-  if (!sec) return;
-  const ilustra = sec.querySelector('.tut-ilustra');
-  const cursor = sec.querySelector('.tut-cursor');
-  const alvo = sec.querySelector('.tut-alvo');
-  if (!ilustra || !cursor) return;
-  cursor.hidden = !alvo;
-  if (!alvo) return;
-  const ri = ilustra.getBoundingClientRect();
-  const ra = alvo.getBoundingClientRect();
-  // ponta do cursor no centro do alvo; começa embaixo, à direita
-  cursor.style.setProperty('--cx', `${(ra.left - ri.left + ra.width / 2).toFixed(0)}px`);
-  cursor.style.setProperty('--cy', `${(ra.top - ri.top + ra.height / 2).toFixed(0)}px`);
-  cursor.style.setProperty('--sx', `${(ri.width - 30).toFixed(0)}px`);
-  cursor.style.setProperty('--sy', `${(ri.height - 10).toFixed(0)}px`);
-  // reinicia as animações do passo
-  sec.querySelectorAll('.tut-cursor, .tut-clique, .tut-alvo, .tut-depois, .tut-depois i, .tut-arq').forEach((el) => {
-    el.style.animation = 'none';
-    void el.offsetWidth;
-    el.style.animation = '';
-  });
-}
-
-function abrirTutorial(pagina = 'inicio') {
-  const passos = passosTutorial(pagina);
-  const ultimo = passos.length - 1;
-  let i = 0;
-  const dica = document.querySelector(`.dica[data-dica="${pagina}"]`);
-  if (dica) dica.remove();
+/** O "?" do alto da página: tudo numa folha só, com o trecho da página aberta em destaque. */
+function abrirAjuda() {
+  const rota = document.body.dataset.rota || 'inicio';
+  const aqui = { inicio: 'simule', prova: 'prova', resultado: 'prova', caderno: 'caderno', desempenho: 'desempenho', historico: 'desempenho' }[rota];
+  const fim = C.INTERVALOS[C.INTERVALOS.length - 1];
+  const blocos = [
+    ['simule', 'Simule do seu jeito', `<p>Escolha a prova e clique em <strong>Começar agora</strong>: temas, anos, número de questões
+      e tempo já vêm no padrão da ANPEC (${N_PADRAO} questões, ${MIN_POR_Q} min cada). Ou faça a <strong>prova completa</strong>
+      de um ano, na ordem original. O sorteio começa pelas questões que você ainda não fez.</p>`],
+    ['prova', 'Na prova', `<p>Marque <strong>V</strong> ou <strong>F</strong> em cada item; clique de novo para deixar em branco.
+      Nas numéricas, responda de 00 a 99. Na ANPEC, cada item errado anula um certo, e em branco vale zero.</p>
+      <p>Pause quando quiser; se você sair da página por mais de ${N.LIMITE_FORA_MS / 60000} minutos, o simulado pausa sozinho.
+      Clique no relógio para esconder os números. <strong>Em dúvida</strong> marca uma questão para você voltar a ela antes de
+      entregar. Prefere o papel? Imprima a prova com folha de respostas. Para trocar de aparelho no meio da prova, use
+      <strong>Continuar em outro aparelho</strong>: um QR Code leva as respostas e o tempo que resta.</p>
+      <p class="ajuda-teclas">No teclado: <kbd>V</kbd> e <kbd>F</kbd> marcam o item, <kbd>0</kbd> a <kbd>4</kbd> escolhem o item e
+      <kbd>←</kbd> <kbd>→</kbd> trocam de questão.</p>`],
+    ['caderno', 'Caderno automático', `<p>Toda questão que você erra entra no <strong>Caderno</strong> e volta para revisão
+      ${C.INTERVALOS.slice(0, -1).join(', ')} e ${fim} dias depois: acertou, o intervalo cresce; errou, ela volta no dia seguinte.
+      Na correção, <strong>Guardar no caderno</strong> guarda qualquer outra, com o motivo e uma anotação.</p>`],
+    ['desempenho', 'Desempenho e backup', `<p>Sua nota a cada simulado, os temas com mais erros e uma posição estimada entre os
+      candidatos. Sem login, o histórico e o caderno ficam só neste navegador: use <strong>Exportar tudo</strong> de vez em
+      quando e <strong>Importar arquivos</strong> para recuperar.</p>`],
+  ];
   const m = abrirModal({
-    titulo: passos[0].titulo,
-    corpo: `<div class="tut">
-      <div class="tut-passos">${passos
-        .map(
-          (p, k) => `<section class="tut-sec" data-k="${k}">
-            <p class="tut-passo">Passo ${k + 1} de ${passos.length}</p>
-            <div class="tut-ilustra" aria-hidden="true">${p.ilustracao}${CURSOR_TUT}</div>${p.texto}</section>`
-        )
-        .join('')}</div>
-      <p class="sr-only" aria-live="polite" id="tut-status"></p></div>`,
-    aoFechar: () => marcarGuiaVisto(pagina),
+    titulo: 'Como funciona',
+    corpo: `<div class="ajuda">${blocos
+      .map(([id, t, txt]) => `<section class="ajuda-bloco${id === aqui ? ' aqui' : ''}"><h3>${t}${id === aqui ? ' <span class="ajuda-aqui">nesta página</span>' : ''}</h3>${txt}</section>`)
+      .join('')}</div>`,
+    // na prova, o tour mostra a prova por dentro; nas outras páginas, o site inteiro
+    acoes: [
+      { rotulo: 'Fazer o tour', fn: () => iniciarTour(rota === 'prova' ? 'prova' : 'site') },
+      { rotulo: 'Entendi', primario: true },
+    ],
   });
-  const caixa = m.el.querySelector('.modal');
-  caixa.classList.add('modal-tut');
-  const titulo = caixa.querySelector('#modal-titulo');
-  const status = caixa.querySelector('#tut-status');
-  const pe = document.createElement('div');
-  pe.className = 'modal-acoes tut-pe';
-  pe.innerHTML = `<span class="tut-pontos" aria-hidden="true">${passos.map(() => '<i></i>').join('')}</span>
-    <button type="button" class="btn btn-sec" data-tut="voltar"></button>
-    <button type="button" class="btn" data-tut="avancar"></button>`;
-  caixa.appendChild(pe);
-  const bVoltar = pe.querySelector('[data-tut="voltar"]');
-  const bAvancar = pe.querySelector('[data-tut="avancar"]');
-
-  const mostrar = (k) => {
-    i = Math.max(0, Math.min(ultimo, k));
-    caixa.querySelectorAll('.tut-sec').forEach((s) => s.classList.toggle('on', Number(s.dataset.k) === i));
-    posicionarCursor(caixa.querySelector(`.tut-sec[data-k="${i}"]`));
-    pe.querySelectorAll('.tut-pontos i').forEach((p, j) => p.classList.toggle('on', j === i));
-    titulo.textContent = passos[i].titulo;
-    status.textContent = `Passo ${i + 1} de ${passos.length}: ${passos[i].titulo}`;
-    bVoltar.textContent = i === 0 ? 'Pular' : 'Voltar';
-    bAvancar.textContent = i < ultimo ? 'Próximo' : pagina === 'inicio' ? 'Começar' : 'Entendi';
-  };
-  const concluir = () => {
-    m.fechar();
-    if (pagina !== 'inicio') return;
-    if (location.hash.replace(/^#\/?/, '') !== '') {
-      location.hash = '#/';
-      return;
-    }
-    const config = document.getElementById('config');
-    if (!config) return;
-    const montar = document.getElementById('btn-montar');
-    if (montar && !montar.hidden && getComputedStyle(montar).display !== 'none') montar.click();
-    const passo1 = config.querySelector('.passo-btn[data-ir="0"]');
-    if (passo1) passo1.click(); // volta ao primeiro passo (escolha da prova)
-    config.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const alvo = config.querySelector('.mat-card.on') || config.querySelector('.mat-card');
-    if (alvo) alvo.focus({ preventScroll: true });
-    // mostra na página de verdade onde escolher a prova e onde começar
-    [config.querySelector('#cfg-materia'), document.getElementById('btn-comecar')].forEach((el) => {
-      if (!el) return;
-      el.classList.remove('destaque-pulso');
-      void el.offsetWidth;
-      el.classList.add('destaque-pulso');
-      setTimeout(() => el.classList.remove('destaque-pulso'), 4200);
-    });
-  };
-  bVoltar.addEventListener('click', () => (i === 0 ? m.fechar() : mostrar(i - 1)));
-  bAvancar.addEventListener('click', () => (i === ultimo ? concluir() : mostrar(i + 1)));
-  m.el.addEventListener('keydown', (ev) => {
-    if (ev.key === 'ArrowRight' && i < ultimo) {
-      ev.preventDefault();
-      mostrar(i + 1);
-    } else if (ev.key === 'ArrowLeft' && i > 0) {
-      ev.preventDefault();
-      mostrar(i - 1);
-    }
-  });
-  mostrar(0);
-  bAvancar.focus();
+  m.el.querySelector('.modal').classList.add('modal-ajuda');
+  const alvo = m.el.querySelector('.ajuda-bloco.aqui');
+  if (alvo && alvo.previousElementSibling) alvo.scrollIntoView({ block: 'nearest' });
 }
 
 // ===========================================================================

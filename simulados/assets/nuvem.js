@@ -2,7 +2,7 @@
 // do histórico entre dispositivos e estatísticas agregadas da comunidade.
 // Sem URL/chave em config.js, tudo funciona só no navegador e este módulo fica inativo.
 
-import { respostaCompacta } from './nucleo.js?v=20261206a';
+import { respostaCompacta } from './nucleo.js?v=20261207b';
 
 // versão exata (não '@2', que muda sozinha a cada lançamento); o +esm é gerado pela CDN, então não aceita SRI
 const SUPABASE_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
