@@ -26,15 +26,15 @@ if %ERRORLEVEL% EQU 0 (
     echo.
     echo ===================================================
     echo   [OK] Site enviado com sucesso para o GitHub!
-    echo   Acesse em instantes: https://bccalves.github.io
+    echo   Acesse em instantes: https://br-ca.github.io
     echo ===================================================
 ) else (
     echo.
     echo ===================================================
     echo [AVISO] O envio nao foi concluido.
     echo Motivos comuns:
-    echo 1. O repositorio 'bccalves.github.io' ainda nao foi criado no GitHub:
-    echo    Crie em: https://github.com/new com o nome bccalves.github.io
+    echo 1. O repositorio 'br-ca.github.io' ainda nao foi criado no GitHub:
+    echo    Crie em: https://github.com/new com o nome br-ca.github.io
     echo 2. Voce precisa fazer login na janela que o GitHub abrir.
     echo ===================================================
 )
