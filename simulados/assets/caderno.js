@@ -4,7 +4,7 @@
 // O histórico é a fonte das tentativas: cada simulado entregue já guarda o resultado de cada item.
 // O caderno só guarda o que não dá para tirar dele: o motivo, a anotação, a favorita, quando a
 // questão foi guardada à mão e se foi tirada das revisões.
-import * as N from './nucleo.js?v=20261207d';
+import * as N from './nucleo.js?v=20261207e';
 
 export const CHAVE = 'anpec_sim_v1_caderno'; // { versao: 1, itens: { [questaoId]: Anotacao } }
 // Anotacao: { em, atualizado, motivo, nota, fav, arquivada (instante ou null) }

@@ -99,8 +99,10 @@ body.dark {
   --seg-on: #3a4357;
   --seg-sombra: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
-/* tema escuro também nas peças do navegador (barras de rolagem, campos, calendário) */
-:root:has(> body.dark) { color-scheme: dark; }
+/* tema escuro também nas peças do navegador (barras de rolagem, campos, calendário). As cores do tema moram no
+   body, e o html (dono da barra de rolagem da página) não as enxerga: por isso os valores escuros vão escritos aqui. */
+:root:has(> body.dark) { color-scheme: dark; scrollbar-color: #2c3444 #11151d; }
+body.dark { color-scheme: dark; scrollbar-color: var(--line) var(--bg); }
 
 /* ---------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }
@@ -195,8 +197,9 @@ body.dark .theme-toggle .icon-moon { display: none; }
   color: var(--ink-2); text-align: center;
 }
 .faixa-qr, .faixa-impressao, .faixa-tela-qr, .faixa-recolher { display: none; }
-/* no computador, a faixa traz o QR Code Pix (o espaço dele já fica reservado: nada pula quando ele chega) */
-@media screen and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+/* no computador e no tablet, a faixa traz o QR Code Pix (o espaço dele já fica reservado: nada pula quando ele chega).
+   Mesma condição de TELA_COM_QR no app.js. */
+@media screen and (min-width: 700px) and (min-height: 500px) {
   .faixa-inner { flex-wrap: nowrap; gap: 18px; padding: 12px 0; text-align: left; }
   /* 106 px = 2 px por módulo do código Pix (53 × 53 com a margem branca): nítido em qualquer tela */
   .faixa-qr {
@@ -216,7 +219,11 @@ body.dark .theme-toggle .icon-moon { display: none; }
     width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
     stroke-linejoin: round; transition: transform var(--rapido) var(--saida);
   }
-  .faixa-recolher:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  @media (hover: hover) {
+    .faixa-recolher:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  }
+  /* tablet: alvo de toque de 44 px, sem mudar o desenho */
+  @media (pointer: coarse) { .faixa-recolher { width: 44px; height: 44px; margin-left: -16px; } }
   .faixa-apoio.recolhida .faixa-inner { padding: 7px 0; gap: 12px; text-align: center; }
   .faixa-apoio.recolhida .faixa-qr, .faixa-apoio.recolhida .faixa-tela-qr { display: none; }
   .faixa-apoio.recolhida .faixa-recolher svg { transform: rotate(180deg); }
@@ -740,7 +747,7 @@ body.dark { --sombra-rolagem: rgba(0, 0, 0, 0.6); }
 .cad-vazio-card p { max-width: 60ch; margin-bottom: 16px; }
 
 /* ----------------------------------------------------------- apoio / pix */
-/* cartão de apoio (início e fim do resultado); o QR Code só aparece no computador */
+/* cartão de apoio (início e fim do resultado); o QR Code aparece no computador e no tablet */
 .apoio-cartao {
   display: flex; align-items: center; gap: 24px; margin-top: 48px; padding: 22px 24px; background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--aro), var(--sombra-1);
@@ -755,7 +762,7 @@ body.dark { --sombra-rolagem: rgba(0, 0, 0, 0.6); }
 .apoio-txt p { color: var(--ink-2); margin-bottom: 14px; max-width: 62ch; }
 .apoio-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 .apoio-cartao .so-qr { display: none; }
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 700px) and (min-height: 500px) {
   .apoio-qr { display: block; }
   .apoio-cartao .so-qr { display: inline; }
   .apoio-cartao.sem-qr .apoio-qr, .apoio-cartao.sem-qr .so-qr { display: none; }
@@ -766,11 +773,15 @@ body.dark { --sombra-rolagem: rgba(0, 0, 0, 0.6); }
   border: 1px solid var(--line); border-radius: var(--r); font-size: 0.875rem; color: #5d697e;
 }
 .qr { width: 232px; height: 232px; }
+.pix-info { min-width: 0; } /* o código longo quebra dentro da coluna, sem alargar a grade */
 .pix-info p { color: var(--ink-2); }
 .pix-dados { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 0.9375rem; margin: 0 0 18px; }
 .pix-dados dt { color: var(--muted); }
 .pix-dados dd { margin: 0; overflow-wrap: anywhere; }
-.pix-codigo { width: 100%; font-family: var(--font-num) !important; font-size: 0.8rem !important; resize: none; margin-bottom: 12px; }
+.pix-codigo {
+  width: 100%; font-family: var(--font-num) !important; font-size: 0.8rem !important; resize: none; margin-bottom: 12px;
+  field-sizing: content; min-height: 0;
+}
 
 /* ---------------------------------------------------------- modal e toast */
 .modal-fundo {
@@ -779,6 +790,7 @@ body.dark { --sombra-rolagem: rgba(0, 0, 0, 0.6); }
 }
 .modal {
   width: 100%; max-width: 540px; max-height: 92vh; max-height: 92dvh; overflow: auto; overscroll-behavior: contain;
+  scrollbar-color: var(--line) var(--panel);
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--aro), var(--sombra-3);
 }
 .modal-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px 0; }
@@ -861,6 +873,12 @@ body.dark { --sombra-rolagem: rgba(0, 0, 0, 0.6); }
 .pag-topo + * { margin-top: 8px; }
 .ico-ajuda { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .ico-ajuda .ico-ponto { fill: currentColor; stroke-width: 1.1; }
+/* no computador o "?" vem com a palavra; no celular fica só o ícone (o nome acessível é o mesmo nos dois) */
+.btn-ajuda-txt { display: none; }
+@media (min-width: 1000px) {
+  .btn-ajuda { padding-right: 12px; }
+  .btn-ajuda-txt { display: inline; }
+}
 .dica {
   display: flex; align-items: flex-start; gap: 10px; margin: 0 0 20px; padding: 12px 10px 12px 16px;
   background: var(--accent-soft); border-radius: var(--r); font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2);
@@ -925,6 +943,16 @@ kbd {
   text-align: center; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px;
 }
 @media (pointer: coarse) { .ajuda-teclas { display: none; } }
+/* tela larga: os quatro blocos lado a lado, sem rolagem dentro da janela. "Na prova", o mais longo, fica à direita
+   ocupando a altura; a ordem de leitura continua a mesma. */
+@media (min-width: 720px) {
+  .modal-ajuda { max-width: 880px; }
+  .ajuda { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "simule prova" "caderno prova" "desempenho prova"; align-items: start; }
+  .ajuda-simule { grid-area: simule; }
+  .ajuda-prova { grid-area: prova; align-self: stretch; }
+  .ajuda-caderno { grid-area: caderno; }
+  .ajuda-desempenho { grid-area: desempenho; }
+}
 
 /* --------------------------------- continuar em outro aparelho (QR Code + link) */
 .instr-links { display: flex; flex-wrap: wrap; gap: 6px 20px; }
@@ -1182,10 +1210,16 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .grade-3 .campo { margin-bottom: 18px; }
   .res-hero { grid-template-columns: 1fr; gap: 22px; padding: 22px 20px; }
   .res-est { padding: 20px 0 0; border-left: 0; border-top: 1px solid var(--line-2); }
-  .pix { grid-template-columns: 1fr; padding: 22px 20px; }
-  .pix-qr { max-width: 300px; order: 2; } /* no celular, o "copia e cola" vem antes do QR Code */
+  .pix { grid-template-columns: 240px 1fr; gap: 24px; padding: 22px 20px; }
+  .pix-qr { min-height: 240px; }
+  .pix-qr .qr { width: 100%; height: auto; }
   .card { padding: 20px 18px; }
   .site-footer-inner { flex-direction: column; gap: 12px; }
+}
+/* no celular, o "copia e cola" vem antes do QR Code (no tablet, o QR Code vem primeiro, como no computador) */
+@media (max-width: 699px), (max-height: 499px) {
+  .pix { grid-template-columns: 1fr; }
+  .pix-qr { max-width: 300px; min-height: 260px; order: 2; }
 }
 @media (max-width: 600px) {
   .site-header-inner { gap: 8px; }
@@ -1253,12 +1287,17 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .brand-marca { width: 28px; height: 28px; }
   .pb-acoes .btn-peq:not(.pb-pausa) { padding: 6px 11px; }
 }
-/* telas de toque: alvos maiores e campos com 16 px (o iPhone não dá zoom ao tocar) */
-@media (pointer: coarse) {
+/* telas de toque (e qualquer tela estreita, mesmo sem toque declarado): alvos de pelo menos 44 px */
+@media (pointer: coarse), (max-width: 600px) {
   .vf { gap: 14px; }
   .vf-btn { width: 46px; height: 46px; }
+  .q-duvida { min-height: 44px; }
+  .control-btn { height: 44px; min-width: 44px; }
+  .pb-acoes .btn-peq { min-height: 44px; min-width: 44px; }
+}
+/* telas de toque: campos com 16 px (o iPhone não dá zoom ao tocar) */
+@media (pointer: coarse) {
   .chip { width: 36px; height: 36px; }
-  .q-duvida { min-height: 36px; }
   select, input[type="text"], input[type="email"], input[type="search"], textarea { font-size: 16px; }
   .tema { padding-top: 9px; padding-bottom: 9px; }
   .link-btn { padding: 4px 0; }

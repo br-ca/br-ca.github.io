@@ -4,7 +4,7 @@
 // ctx (vem do app): { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar }
 //   testar(materia): começa o simulado de 5 questões (devolve false se não começou)
 
-const VERSAO = '20261207d';
+const VERSAO = '20261207e';
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOLGA = 6; // espaço entre o destaque e a borda do que ele destaca
 const RESPIRO = 28; // no computador: 12 px entre o balão e o alvo, 16 px até a borda da tela
@@ -167,7 +167,7 @@ function passosProva(ctx, doTour) {
 // ---------------------------------------------------------------------------
 function montar() {
   const raiz = document.createElement('div');
-  raiz.className = 'tour';
+  raiz.className = 'tour rolando'; // o balão só aparece quando o primeiro passo estiver no lugar
   raiz.innerHTML = `
     <div class="tour-bloco"></div><div class="tour-bloco"></div><div class="tour-bloco"></div><div class="tour-bloco"></div>
     <div class="tour-bloco tour-tampa"></div>
@@ -237,6 +237,7 @@ export function encerrar(focar = true) {
   const s = estado;
   estado = null;
   cancelAnimationFrame(s.quadro);
+  if (s.pararEspera) s.pararEspera();
   window.removeEventListener('keydown', s.teclas, true);
   window.removeEventListener('hashchange', s.aoMudarRota);
   for (const ev of ['scroll', 'scrollend', 'resize']) window.removeEventListener(ev, s.aoRolar);
@@ -289,9 +290,39 @@ async function irPara(i, dir = 1) {
   s.carregando = false;
   s.raiz.classList.remove('carregando');
   desenharBalao(p, el);
-  if (el) rolarAte(el);
+  const rolou = el ? rolarAte(el) : false;
   posicionar(true);
+  if (rolou) esperarRolagem();
+  else mostrarBalao();
   s.balao.focus({ preventScroll: true });
+}
+
+/** O balão some enquanto a página rola até o alvo e volta já no lugar (nunca aparece por cima do destaque). */
+function esperarRolagem() {
+  const s = estado;
+  if (s.pararEspera) s.pararEspera(); // uma rolagem nova substitui a anterior
+  s.raiz.classList.add('rolando');
+  const fim = () => {
+    parar();
+    if (estado !== s) return;
+    posicionar(true);
+    mostrarBalao();
+  };
+  const parar = () => {
+    window.removeEventListener('scrollend', fim);
+    clearTimeout(t);
+    if (s.pararEspera === parar) s.pararEspera = null;
+  };
+  const t = setTimeout(fim, 900); // navegadores sem o evento scrollend
+  window.addEventListener('scrollend', fim);
+  s.pararEspera = parar;
+}
+
+function mostrarBalao() {
+  const s = estado;
+  if (!s.raiz.classList.contains('rolando')) return;
+  void s.balao.offsetWidth; // o balão chega ao lugar sem deslizar; só o aparecer é animado
+  s.raiz.classList.remove('rolando');
 }
 
 /** Espera o app trocar de página (o hashchange dele roda antes deste). */
@@ -322,12 +353,26 @@ function esperarAlvo(p) {
     const tentar = () => {
       if (estado !== s) return ok(null);
       const el = achar();
-      // a página entra com uma animação curta: espera ela assentar antes de medir
-      if (el) return setTimeout(() => ok(el), 120);
+      // a página entra com uma animação curta (e abrir a montagem pode rolar a página): espera assentar antes de medir
+      if (el) return setTimeout(() => esperarParada().then(() => ok(el)), 120);
       if (performance.now() - t0 > 4000) return ok(null);
       requestAnimationFrame(tentar);
     };
     tentar();
+  });
+}
+
+/** Espera a página parar de rolar (a posição igual em duas leituras seguidas), por até 1 s. */
+function esperarParada() {
+  return new Promise((ok) => {
+    const t0 = performance.now();
+    let y = window.scrollY;
+    const ver = () => {
+      if (window.scrollY === y || performance.now() - t0 > 1000) return ok();
+      y = window.scrollY;
+      setTimeout(ver, 80);
+    };
+    setTimeout(ver, 80);
   });
 }
 
@@ -382,7 +427,10 @@ async function irParaProva(temAtual) {
   irPara(0);
 }
 
-/** Rola a página para o alvo e o balão ficarem inteiros à vista (no celular, o alvo acima da folha). */
+/**
+ * Rola a página para o alvo e o balão ficarem inteiros à vista (no celular, o alvo acima da folha).
+ * Devolve true se começou uma rolagem suave (o balão espera ela terminar para aparecer).
+ */
 function rolarAte(el) {
   const b = el.getBoundingClientRect();
   const topo = alturaFixaNoTopo(el);
@@ -391,11 +439,14 @@ function rolarAte(el) {
   const f = b.bottom + FOLGA;
   const bh = estado.balao.offsetHeight + (celular() ? 12 : RESPIRO); // o balão e o espaço em volta dele
   const aVista = celular() ? t >= topo && f <= H - bh : (t >= topo && H - f >= bh) || (t - topo >= bh && f <= H);
-  if (aVista) return;
+  if (aVista) return false;
   // centraliza o alvo com o balão embaixo; se não couber, mostra o começo do alvo
   const area = H - topo - bh;
   const y = f - t <= area ? t - topo - (area - (f - t)) / 2 : t - topo - 12;
-  window.scrollTo({ top: Math.max(0, window.scrollY + y), behavior: MOVIMENTO ? 'smooth' : 'instant' });
+  const destino = Math.max(0, Math.min(window.scrollY + y, document.documentElement.scrollHeight - H));
+  if (Math.abs(destino - window.scrollY) < 2) return false; // a página não rola mais que isso
+  window.scrollTo({ top: destino, behavior: MOVIMENTO ? 'smooth' : 'instant' });
+  return MOVIMENTO; // rolagem instantânea: o posicionar logo depois já acerta
 }
 
 /** Quanto do alto da tela fica coberto por barras presas (cabeçalho, barra da prova), sem contar o próprio alvo. */
@@ -437,7 +488,7 @@ function posicionar(forcar = false) {
     // o alvo mudou de lugar na página (uma figura acabou de carregar acima dele): rola de novo, se saiu da vista.
     // Rolar a página não muda esta posição, então quem rolou por conta própria não é puxado de volta.
     const yPagina = b.top + window.scrollY;
-    if (s.yPagina != null && Math.abs(yPagina - s.yPagina) > 4) rolarAte(s.el);
+    if (s.yPagina != null && Math.abs(yPagina - s.yPagina) > 4 && rolarAte(s.el)) esperarRolagem();
     s.yPagina = yPagina;
   }
   const chave = r ? `${r.x.toFixed(1)},${r.y.toFixed(1)},${r.w.toFixed(1)},${r.h.toFixed(1)},${W},${H}` : `-,${W},${H},${s.i}`;

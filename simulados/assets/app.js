@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207d';
-import { Nuvem } from './nuvem.js?v=20261207d';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207d';
-import { brCode, qrSvg } from './pix.js?v=20261207d';
-import * as C from './caderno.js?v=20261207d';
+import * as N from './nucleo.js?v=20261207e';
+import { Nuvem } from './nuvem.js?v=20261207e';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207e';
+import { brCode, qrSvg } from './pix.js?v=20261207e';
+import * as C from './caderno.js?v=20261207e';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -880,7 +880,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207d').catch((e) => {
+      modTour = import('./tour.js?v=20261207e').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1002,11 +1002,12 @@ async function viewProva() {
     const barra = document.getElementById('barra');
     return (parseFloat(getComputedStyle(barra).top) || 0) + barra.offsetHeight + 8;
   };
-  const rolarPara = (li, sempre = false) => {
+  const rolarPara = (li, sempre = false, suave = false) => {
     const lim = topoFixo();
     const top = li.getBoundingClientRect().top;
     if (sempre || top < lim || top > window.innerHeight * 0.5) {
-      window.scrollTo({ top: Math.max(0, top + window.scrollY - lim), behavior: 'instant' });
+      const mover = suave && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: Math.max(0, top + window.scrollY - lim), behavior: mover ? 'smooth' : 'instant' });
     }
   };
   function atualizarFocoNav() {
@@ -1088,6 +1089,13 @@ async function viewProva() {
   };
   document.addEventListener('visibilitychange', E.saida);
   window.addEventListener('pagehide', E.saida);
+  // marca de presença: se o navegador fechar sem avisar (sem pagehide), a volta conta a saída a partir daqui
+  E.marca = setInterval(() => {
+    if (!conteudo.isConnected) return pararMarca();
+    if (document.visibilityState !== 'visible' || atual.foraEm || atual.pausadoEm || atual.impresso) return;
+    atual.vistoEm = Date.now();
+    salvar();
+  }, N.MARCA_MS);
 
   // relógio: um clique esconde os números (o anel fica); nos últimos 10 minutos eles voltam
   document.getElementById('relogio').addEventListener('click', () => {
@@ -1202,7 +1210,8 @@ async function viewProva() {
     const c = ev.target.closest('.chip');
     if (!c) return;
     if (modoFoco) irQuestao(Number(c.dataset.i));
-    else document.getElementById('q-' + (Number(c.dataset.i) + 1)).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // a conta usa a altura real da barra presa no alto (no celular ela cresce com uma segunda linha de números)
+    else rolarPara(lis[Number(c.dataset.i)], true, true);
   });
   app.querySelectorAll('[data-modo]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -1286,7 +1295,7 @@ async function viewProva() {
     const brancos = contarBrancos(atual, qs);
     const partes = [];
     if (brancos.itens) partes.push(`${brancos.itens} ite${brancos.itens > 1 ? 'ns' : 'm'} V/F`);
-    if (brancos.num) partes.push(`${brancos.num} questã${brancos.num > 1 ? 'ões' : 'o'} numérica${brancos.num > 1 ? 's' : ''}`);
+    if (brancos.num) partes.push(`${brancos.num} ${brancos.num > 1 ? 'questões' : 'questão'} numérica${brancos.num > 1 ? 's' : ''}`);
     const dv = qs.map((q, k) => (atual.duvidas.includes(q.id) ? k + 1 : 0)).filter(Boolean);
     const texto = (dv.length ? `Marcadas como em dúvida: ${dv.length > 1 ? 'questões' : 'questão'} ${juntarE(dv)}. ` : '') +
       (partes.length
@@ -1310,7 +1319,13 @@ function pararTeclas() {
   E.teclas = null;
 }
 
+function pararMarca() {
+  if (E.marca) clearInterval(E.marca);
+  E.marca = null;
+}
+
 function pararSaida() {
+  pararMarca();
   if (!E.saida) return;
   document.removeEventListener('visibilitychange', E.saida);
   window.removeEventListener('pagehide', E.saida);
@@ -1537,6 +1552,7 @@ function vigiarOutrasAbas(atual, qs) {
       atual.impresso = !!novo.impresso;
       atual.levadoEm = novo.levadoEm;
       atual.chegouEm = novo.chegouEm;
+      atual.vistoEm = novo.vistoEm; // a marca da aba em uso (uma marca velha daqui não pode voltar ao disco)
       // esta aba está fora de vista, mas a outra está em uso: o tempo fora conta a partir de agora
       if (atual.foraEm) atual.foraEm = Math.max(atual.foraEm, novo.foraEm || Date.now());
       aplicarRespostas(atual, qs);
@@ -1663,7 +1679,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207d').catch((e) => {
+    modLevar = import('./levar.js?v=20261207e').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -1764,9 +1780,9 @@ async function viewResultado(id) {
       <button type="button" class="btn btn-sec" id="btn-salvar-sim">Salvar este simulado (.json)</button>
     </div>
     <div class="res-grade">
-      <section class="card"><h3 class="card-sub">Por tema</h3>${htmlTemasResultado(t)}</section>
-      ${doCaderno(t) ? '' : `<section class="card"><h3 class="card-sub">Comparado com antes</h3>${htmlComparacao(t)}</section>`}
-      <div class="card"><h3 class="card-sub">Resultado por questão (RQ, de −1 a +1)</h3>${svgBarrasRQ(r.det)}</div>
+      <section class="card"><h2 class="card-sub">Por tema</h2>${htmlTemasResultado(t)}</section>
+      ${doCaderno(t) ? '' : `<section class="card"><h2 class="card-sub">Comparado com antes</h2>${htmlComparacao(t)}</section>`}
+      <div class="card"><h2 class="card-sub">Resultado por questão (RQ, de −1 a +1)</h2>${svgBarrasRQ(r.det)}</div>
       <section class="card comunidade" id="comunidade">${htmlComunidadeInicial()}</section>
     </div>
     ${E.usuario ? '' : `<p class="nota nao-imprimir aviso-backup">O histórico fica só neste navegador, que pode apagá-lo (limpeza de dados,
@@ -1895,7 +1911,7 @@ function relacaoMedia(est, rp10) {
 function htmlRevisaoCaderno(t) {
   const det = t.resultado.det.filter((d) => /[CEB]/.test(d.marcas));
   const certas = det.filter((d) => /^[CA]+$/.test(d.marcas)).length;
-  return `<h3 class="card-sub">Como foi a revisão</h3>
+  return `<h2 class="card-sub">Como foi a revisão</h2>
     <p>Você acertou <strong>${certas} de ${det.length}</strong> ${det.length === 1 ? 'questão' : 'questões'} por inteiro.</p>
     <p class="mudo">As que acertou voltam para revisão em intervalos maiores (${C.INTERVALOS.join(', ')} dias); as que
       errou ou acertou em parte voltam amanhã. Não há posição estimada aqui: as questões foram escolhidas entre as
@@ -1905,10 +1921,10 @@ function htmlRevisaoCaderno(t) {
 
 function htmlEstimativa(est, rp10) {
   if (!est) {
-    return `<h3 class="card-sub">Posição estimada</h3>
+    return `<h2 class="card-sub">Posição estimada</h2>
       <p class="mudo">Para estimar a posição, informe a média e o desvio-padrão de cada prova da edição de referência em <code>config.js</code>.</p>`;
   }
-  return `<h3 class="card-sub">Posição estimada · ANPEC ${N.esc(REF.edicao || '')}</h3>
+  return `<h2 class="card-sub">Posição estimada · ANPEC ${N.esc(REF.edicao || '')}</h2>
     ${svgCurva(est, rp10)}
     <p class="est-pct">Resultado maior que o de <strong>${textoPercentil(est.pct)}</strong> dos candidatos</p>
     <p class="est-det"><strong>${relacaoMedia(est, rp10)}</strong> dos candidatos (${N.fmtNum(est.media)}) · EP&nbsp;=&nbsp;${N.fmtSinal(est.ep)}${
@@ -2196,11 +2212,11 @@ function htmlQuestaoCorrecao(q, i, t) {
 
 function htmlComunidadeInicial() {
   if (!E.nuvem.ativa) {
-    return `<h3 class="card-sub">Comparação com outros estudantes</h3>
+    return `<h2 class="card-sub">Comparação com outros estudantes</h2>
       <p class="mudo">A comparação com a média dos estudantes aparece quando a plataforma está conectada ao banco de
       estatísticas (Supabase).</p>`;
   }
-  return '<h3 class="card-sub">Comparação com outros estudantes</h3><p class="mudo">Carregando médias…</p>';
+  return '<h2 class="card-sub">Comparação com outros estudantes</h2><p class="mudo">Carregando médias…</p>';
 }
 
 async function carregarComunidade(t, qs) {
@@ -2242,7 +2258,7 @@ async function carregarComunidade(t, qs) {
     }
     const mat = stm.find((x) => x.materia === t.materia);
     const r = t.resultado;
-    let html = '<h3 class="card-sub">Comparação com outros estudantes</h3>';
+    let html = '<h2 class="card-sub">Comparação com outros estudantes</h2>';
     if (!cobertas && !(mat && Number(mat.n) > 1)) {
       html += '<p class="mudo">Ainda não há respostas suficientes de outros estudantes para estas questões. Volte mais tarde!</p>';
     } else {
@@ -2277,7 +2293,7 @@ async function carregarComunidade(t, qs) {
     }
   } catch (e) {
     console.warn(e);
-    box.innerHTML = '<h3 class="card-sub">Comparação com outros estudantes</h3><p class="mudo">Não foi possível carregar as estatísticas agora.</p>';
+    box.innerHTML = '<h2 class="card-sub">Comparação com outros estudantes</h2><p class="mudo">Não foi possível carregar as estatísticas agora.</p>';
   }
 }
 
@@ -3291,8 +3307,9 @@ function pixConfigurado() {
 
 // Faixa discreta de apoio no topo de todas as páginas (menos a própria página "Apoiar") e, com QR Code e
 // chave, no alto do PDF impresso. O QR Code na tela fica nos cartões de apoio (início e fim do resultado),
-// só no computador: o celular não lê o próprio QR Code.
-const TELA_COM_QR = window.matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
+// no computador e no tablet: o celular não lê o próprio QR Code. A altura mínima deixa de fora o celular deitado.
+// (a mesma condição está no CSS, na faixa e no cartão de apoio)
+const TELA_COM_QR = window.matchMedia('(min-width: 700px) and (min-height: 500px)');
 let qrApoio = null;
 
 function montarFaixaApoio() {
@@ -3443,6 +3460,11 @@ async function viewApoiar() {
       </div>
     </section>
   `;
+  // o código inteiro à vista (no celular ele passa de 3 linhas): o CSS ajusta a altura onde sabe; nos outros, aqui
+  if (!(window.CSS && CSS.supports('field-sizing', 'content'))) {
+    const ta = document.getElementById('pix-codigo');
+    ta.style.height = `${ta.scrollHeight + 2}px`;
+  }
   document.getElementById('btn-copiar-pix').addEventListener('click', async () => {
     toast((await copiarTexto(codigo)) ? 'Código Pix copiado.' : 'Não foi possível copiar: selecione o código e copie.');
   });
@@ -3684,7 +3706,7 @@ function abrirAjuda() {
   const m = abrirModal({
     titulo: 'Como funciona',
     corpo: `<div class="ajuda">${blocos
-      .map(([id, t, txt]) => `<section class="ajuda-bloco${id === aqui ? ' aqui' : ''}"><h3>${t}${id === aqui ? ' <span class="ajuda-aqui">nesta página</span>' : ''}</h3>${txt}</section>`)
+      .map(([id, t, txt]) => `<section class="ajuda-bloco ajuda-${id}${id === aqui ? ' aqui' : ''}"><h3>${t}${id === aqui ? ' <span class="ajuda-aqui">nesta página</span>' : ''}</h3>${txt}</section>`)
       .join('')}</div>`,
     // na prova, o tour mostra a prova por dentro; nas outras páginas, o site inteiro
     acoes: [
