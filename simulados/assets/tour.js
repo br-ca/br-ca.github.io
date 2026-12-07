@@ -4,7 +4,7 @@
 // ctx (vem do app): { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar }
 //   testar(materia): começa o simulado de 5 questões (devolve false se não começou)
 
-const VERSAO = '20261207b';
+const VERSAO = '20261207c';
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOLGA = 6; // espaço entre o destaque e a borda do que ele destaca
 const RESPIRO = 28; // no computador: 12 px entre o balão e o alvo, 16 px até a borda da tela

@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207b';
-import { Nuvem } from './nuvem.js?v=20261207b';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207b';
-import { brCode, qrSvg } from './pix.js?v=20261207b';
-import * as C from './caderno.js?v=20261207b';
+import * as N from './nucleo.js?v=20261207c';
+import { Nuvem } from './nuvem.js?v=20261207c';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207c';
+import { brCode, qrSvg } from './pix.js?v=20261207c';
+import * as C from './caderno.js?v=20261207c';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -488,9 +488,14 @@ function viewInicio() {
 
   // a prova de um ano inteiro, na ordem original, com o tempo oficial
   function descreverOficial() {
-    const k = infoMat().anos[elOfAno.value] || 0;
+    const info = infoMat();
+    const k = info.anos[elOfAno.value] || 0;
+    // questões que a ANPEC anulou ficam fora do banco: diz quais, para a prova não parecer incompleta
+    const an = (info.anuladas || {})[elOfAno.value] || [];
+    const lista = an.length > 1 ? `${an.slice(0, -1).join(', ')} e ${an[an.length - 1]}` : String(an[0]);
+    const nota = an.length ? `. A ANPEC anulou ${an.length > 1 ? 'as questões' : 'a questão'} ${lista}.` : '';
     document.getElementById('cfg-oficial-info').textContent =
-      `${k} ${k === 1 ? 'questão' : 'questões'} de ${elOfAno.value}, na ordem da prova · ${N.fmtDuracao(k * MIN_POR_Q * 60)}`;
+      `${k} ${k === 1 ? 'questão' : 'questões'} de ${elOfAno.value}, na ordem da prova · ${N.fmtDuracao(k * MIN_POR_Q * 60)}${nota}`;
   }
 
   function lerTemas() {
@@ -875,7 +880,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207b').catch((e) => {
+      modTour = import('./tour.js?v=20261207c').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1658,7 +1663,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207b').catch((e) => {
+    modLevar = import('./levar.js?v=20261207c').catch((e) => {
       modLevar = null;
       throw e;
     });
