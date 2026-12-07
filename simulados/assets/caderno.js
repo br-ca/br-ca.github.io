@@ -4,7 +4,7 @@
 // O histórico é a fonte das tentativas: cada simulado entregue já guarda o resultado de cada item.
 // O caderno só guarda o que não dá para tirar dele: o motivo, a anotação, a favorita, quando a
 // questão foi guardada à mão e se foi tirada das revisões.
-import * as N from './nucleo.js';
+import * as N from './nucleo.js?v=20261206a';
 
 export const CHAVE = 'anpec_sim_v1_caderno'; // { versao: 1, itens: { [questaoId]: Anotacao } }
 // Anotacao: { em, atualizado, motivo, nota, fav, arquivada (instante ou null) }
@@ -49,12 +49,32 @@ export function anotar(id, dados) {
   return c.itens[id];
 }
 
+/** Caderno vindo de fora (arquivo importado), limpo: só ids de questão válidos e os campos conhecidos. */
+export function sanearCaderno(cad) {
+  const itens = {};
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  let n = 0;
+  for (const [id, x] of Object.entries((cad && typeof cad.itens === 'object' && cad.itens) || {})) {
+    if (!N.idValido(id) || !x || typeof x !== 'object') continue;
+    if (++n > 5000) break;
+    itens[id] = {
+      em: num(x.em),
+      atualizado: num(x.atualizado),
+      motivo: MOTIVOS.some(([k]) => k === x.motivo) ? x.motivo : null,
+      nota: typeof x.nota === 'string' ? x.nota.slice(0, 1000) : '',
+      fav: !!x.fav,
+      arquivada: typeof x.arquivada === 'number' && Number.isFinite(x.arquivada) ? x.arquivada : null,
+    };
+  }
+  return { versao: 1, itens };
+}
+
 /** Junta dois cadernos (o daqui e um importado): em cada questão fica a anotação mais recente. */
 export function mesclarCadernos(a, b) {
   const itens = { ...((a && a.itens) || {}) };
   let novas = 0;
   for (const [id, x] of Object.entries((b && b.itens) || {})) {
-    if (!x || typeof x !== 'object') continue;
+    if (!N.idValido(id) || !x || typeof x !== 'object') continue;
     const ant = itens[id];
     if (!ant) novas++;
     if (!ant || (x.atualizado || 0) > (ant.atualizado || 0)) itens[id] = x;

@@ -1,7 +1,9 @@
 // Pix "copia e cola" (BR Code estático, padrão EMV-QRCPS do Banco Central) e QR Code.
 // O QR é desenhado com a biblioteca qrcode-generator (carregada sob demanda via CDN).
 
-const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+// versão fixa e conferida pelo hash (SRI): se o arquivo da CDN mudar, o navegador não o executa
+const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const QR_LIB_SRI = 'sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=';
 
 function semAcento(s) {
   return String(s || '')
@@ -59,6 +61,8 @@ function carregarLib() {
     libPromessa = new Promise((ok, falha) => {
       const s = document.createElement('script');
       s.src = QR_LIB;
+      s.integrity = QR_LIB_SRI;
+      s.crossOrigin = 'anonymous';
       s.async = true;
       s.onload = () => (window.qrcode ? ok(window.qrcode) : falha(new Error('qrcode indisponível')));
       s.onerror = () => falha(new Error('Falha ao carregar a biblioteca de QR Code'));

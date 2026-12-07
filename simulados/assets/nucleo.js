@@ -86,6 +86,104 @@ export function mesclarHistoricos(a, b) {
 }
 
 // ---------------------------------------------------------------------------
+// Dados vindos de fora (arquivo importado, nuvem): só passam os campos conhecidos, com o tipo certo.
+// Um arquivo adulterado não consegue levar HTML nem código para a página.
+// ---------------------------------------------------------------------------
+const RE_ID = /^[A-Za-z0-9_-]{1,64}$/; // simulado ('t' + base 36) e questão ('MICRO_1993_Q01')
+const RE_COD = /^[A-Za-z0-9._-]{1,24}$/; // código de tema
+const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
+const numero = (v, padrao = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : padrao);
+const numeroOuNulo = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const entre = (v, min, max) => Math.min(max, Math.max(min, numero(v)));
+const contagem = (v, max = 1e5) => Math.round(entre(v, 0, max));
+
+/** Identificador seguro (de simulado ou de questão): letras, números, _ e -; nunca '__proto__' e afins. */
+export function idValido(v) {
+  return typeof v === 'string' && RE_ID.test(v) && !(v in Object.prototype);
+}
+
+/** Uma tentativa vinda de fora, limpa; null se não for um simulado entregue válido. */
+export function sanearTentativa(t) {
+  if (!t || typeof t !== 'object' || !idValido(t.id) || typeof t.materia !== 'string' || !temChave(MATERIAS, t.materia)) return null;
+  const r = t.resultado;
+  if (!r || typeof r !== 'object' || !Array.isArray(r.det) || !Array.isArray(t.questoes)) return null;
+  const det = r.det
+    .filter((d) => d && typeof d === 'object' && idValido(d.id))
+    .slice(0, 100)
+    .map((d) => {
+      const x = {
+        id: d.id,
+        rq: entre(d.rq, -1, 1),
+        marcas: typeof d.marcas === 'string' && /^[CEBA]{1,10}$/.test(d.marcas) ? d.marcas : 'B',
+      };
+      if (d.t === 'A' || d.t === 'B') x.t = d.t;
+      if (typeof d.tc === 'string' && RE_COD.test(d.tc)) x.tc = d.tc;
+      return x;
+    });
+  if (!det.length) return null;
+  const questoes = t.questoes.filter(idValido).slice(0, 100);
+  const respostas = {};
+  if (t.respostas && typeof t.respostas === 'object') {
+    for (const id of questoes) {
+      const v = temChave(t.respostas, id) ? t.respostas[id] : undefined;
+      if (typeof v === 'string') respostas[id] = v.replace(/[^VF0-9-]/g, '').slice(0, 12);
+    }
+  }
+  const c = t.config && typeof t.config === 'object' ? t.config : {};
+  const config = { materia: t.materia, tipos: ['A', 'B', 'AB'].includes(c.tipos) ? c.tipos : 'AB', cronometro: !!c.cronometro };
+  if (typeof c.n === 'number') config.n = contagem(c.n, 100);
+  if (Array.isArray(c.temas)) config.temas = c.temas.filter((x) => typeof x === 'string' && RE_COD.test(x)).slice(0, 80);
+  if (typeof c.anoIni === 'number') config.anoIni = contagem(c.anoIni, 3000);
+  if (typeof c.anoFim === 'number') config.anoFim = contagem(c.anoFim, 3000);
+  if (c.origem === 'caderno' || c.origem === 'tema') config.origem = c.origem;
+  const it = r.itens && typeof r.itens === 'object' ? r.itens : {};
+  const nu = r.numericas && typeof r.numericas === 'object' ? r.numericas : {};
+  const n = contagem(r.n, 100) || det.length;
+  const limpa = {
+    id: t.id,
+    materia: t.materia,
+    config,
+    questoes,
+    respostas,
+    inicio: numero(t.inicio),
+    fim: numero(t.fim),
+    duracao_s: entre(t.duracao_s, 0, 1e7),
+    pausas_s: entre(t.pausas_s, 0, 1e7),
+    limite_s: numeroOuNulo(t.limite_s),
+    impresso: !!t.impresso,
+    prazo: numeroOuNulo(t.prazo),
+    porTempo: !!t.porTempo,
+    resultado: {
+      n,
+      rp: entre(r.rp, -n, n),
+      rp10: entre(r.rp10, -10, 10),
+      itens: { c: contagem(it.c), e: contagem(it.e), b: contagem(it.b), ni: contagem(it.ni) },
+      numericas: { c: contagem(nu.c), total: contagem(nu.total) },
+      det,
+    },
+    enviada: !!t.enviada,
+  };
+  if (typeof t.versaoBanco === 'number' || (typeof t.versaoBanco === 'string' && /^[\w.:-]{1,40}$/.test(t.versaoBanco))) {
+    limpa.versaoBanco = t.versaoBanco;
+  }
+  if (typeof t.atualizada === 'number' && Number.isFinite(t.atualizada)) limpa.atualizada = t.atualizada;
+  const rc = t.recorrigida;
+  if (rc && typeof rc === 'object') {
+    limpa.recorrigida = {
+      em: numero(rc.em),
+      rp10Original: entre(rc.rp10Original, -10, 10),
+      questoes: Array.isArray(rc.questoes) ? rc.questoes.filter(idValido).slice(0, 100) : [],
+    };
+  }
+  return limpa;
+}
+
+/** Lista de tentativas vinda de fora, limpa (as inválidas ficam de fora). */
+export function sanearTentativas(lista) {
+  return Array.isArray(lista) ? lista.map(sanearTentativa).filter(Boolean) : [];
+}
+
+// ---------------------------------------------------------------------------
 // Correção — Manual do Candidato ANPEC 2027, seção "Sobre a correção das provas"
 //   Tipo A: RQ = (C − E) / NI, NI = nº de itens válidos (anulados ficam fora); branco = 0.
 //   Tipo B: RQ = 1 se correta; 0 se errada ou em branco.

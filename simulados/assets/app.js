@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js';
-import { Nuvem } from './nuvem.js';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261205b';
-import { brCode, qrSvg } from './pix.js';
-import * as C from './caderno.js?v=20261205b';
+import * as N from './nucleo.js?v=20261206a';
+import { Nuvem } from './nuvem.js?v=20261206a';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261206a';
+import { brCode, qrSvg } from './pix.js?v=20261206a';
+import * as C from './caderno.js?v=20261206a';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -179,6 +179,15 @@ function animarEntrada() {
   app.classList.add('entra');
 }
 
+/** decodeURIComponent que não quebra com um endereço malformado (ex.: '%' solto). */
+function decodificar(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return '';
+  }
+}
+
 function rotear() {
   pararTimer();
   pararVigia();
@@ -202,7 +211,7 @@ function rotear() {
     case 'prova':
       return viewProva();
     case 'resultado':
-      return viewResultado(decodeURIComponent(arg || ''));
+      return viewResultado(decodificar(arg || ''));
     case 'caderno':
       return viewCaderno();
     case 'desempenho':
@@ -2073,17 +2082,18 @@ function htmlItemCaderno(s) {
   const tema = q ? nomeTema(q) : '';
   const ult = s.ultima ? `última vez: ${NOME_RESULTADO[s.ultima.r]} em ${N.fmtData(s.ultima.em, false)}` : '';
   const a = s.anotacao;
-  return `<li class="cad-item est-${s.estado}" data-id="${s.id}">
+  const sid = N.esc(s.id);
+  return `<li class="cad-item est-${s.estado}" data-id="${sid}">
     <div class="cad-cab"><span class="cad-tit">${q ? `ANPEC ${q.a} · questão ${q.n}` : N.esc(s.id)}</span>
       <span class="cad-estado">${textoEstado(s)}</span></div>
     <p class="cad-meta">${N.esc(N.MATERIAS[s.materia] || s.materia)}${tema ? ' · ' + N.esc(tema) : ''}</p>
     <p class="cad-hist">${s.tentativas} tentativa${s.tentativas === 1 ? '' : 's'} · ${s.erros} erro${s.erros === 1 ? '' : 's'}${ult ? ' · ' + ult : ''}${s.fav ? ' · <span class="cad-fav">★ favorita</span>' : ''}</p>
     ${a && (a.motivo || a.nota) ? `<p class="cad-nota">${a.motivo ? `<strong>${N.esc(nomeMotivo(a.motivo))}.</strong> ` : ''}${N.esc(a.nota || '')}</p>` : ''}
     <div class="cad-acoes">
-      ${q ? `<button type="button" class="btn btn-sec btn-peq" data-refazer="${s.id}">Refazer</button>` : ''}
-      ${q && s.ultima ? `<button type="button" class="link-btn" data-ver="${s.id}" aria-expanded="false">Ver a última correção</button>` : ''}
-      <button type="button" class="link-btn" data-anotar="${s.id}">Anotar</button>
-      ${s.estado === 'arquivada' ? `<button type="button" class="link-btn" data-reativar="${s.id}">Voltar às revisões</button>` : ''}
+      ${q ? `<button type="button" class="btn btn-sec btn-peq" data-refazer="${sid}">Refazer</button>` : ''}
+      ${q && s.ultima ? `<button type="button" class="link-btn" data-ver="${sid}" aria-expanded="false">Ver a última correção</button>` : ''}
+      <button type="button" class="link-btn" data-anotar="${sid}">Anotar</button>
+      ${s.estado === 'arquivada' ? `<button type="button" class="link-btn" data-reativar="${sid}">Voltar às revisões</button>` : ''}
     </div>
     <div class="cad-questao" hidden></div>
   </li>`;
@@ -2414,7 +2424,7 @@ function htmlTemasErros(ts) {
   return `<ul class="temas-erros">${st
     .map((s) => `<li><div class="te-txt"><strong>${N.esc(nomeTemaCod(s.materia, s.tc))}</strong>
         <span>${N.esc(N.MATERIAS[s.materia])} · errou ${s.erradas} de ${s.q} ${s.q === 1 ? 'questão' : 'questões'} · ${N.fmtPct(s.c / s.n)} dos itens certos</span></div>
-      <button type="button" class="btn btn-sec btn-peq" data-praticar="${s.materia}|${N.esc(s.tc)}">Praticar</button></li>`)
+      <button type="button" class="btn btn-sec btn-peq" data-praticar="${N.esc(s.materia)}|${N.esc(s.tc)}">Praticar</button></li>`)
     .join('')}</ul>`;
 }
 
@@ -2443,7 +2453,7 @@ function htmlPrioridade(lista, materia) {
     <div class="prio-txt"><span class="prio-rot">Revisão de hoje</span>
       <strong>${n} ${n === 1 ? 'questão' : 'questões'} de ${N.esc(N.MATERIAS[mat])}</strong>
       ${resto ? `<span class="mudo">e mais ${resto} de outras provas no <a href="#/caderno">caderno</a></span>` : ''}</div>
-    <button type="button" class="btn" data-revisar-mat="${mat}">Começar revisão</button></section>`;
+    <button type="button" class="btn" data-revisar-mat="${N.esc(mat)}">Começar revisão</button></section>`;
 }
 
 function htmlProximas(lista, materia) {
@@ -2490,7 +2500,7 @@ function htmlItemSimulado(t) {
       ${est ? `<p class="sim-pos">Resultado maior que o de <strong>${textoPercentil(est.pct)}</strong> dos candidatos (estimativa).</p>` : ''}
       ${(t.duracao_s || 0) > MAX_HORAS_SIMULADO * 3600 ? `<p class="nota">Conta ${MAX_HORAS_SIMULADO} h nas horas de estudo.</p>` : ''}
       <div class="acoes"><a class="btn btn-sec btn-peq" href="#/resultado/${encodeURIComponent(t.id)}">Ver correção</a>
-        ${erradas ? `<button type="button" class="btn btn-peq" data-refazer-erros="${t.id}">Refazer erros (${erradas})</button>` : ''}</div>
+        ${erradas ? `<button type="button" class="btn btn-peq" data-refazer-erros="${N.esc(t.id)}">Refazer erros (${erradas})</button>` : ''}</div>
     </div>
   </details>`;
 }
@@ -2714,9 +2724,9 @@ function ligarSeusDados() {
         const lista = Array.isArray(dados) ? dados : dados && Array.isArray(dados.tentativas) ? dados.tentativas : null;
         const cad = dados && !Array.isArray(dados) && dados.caderno && typeof dados.caderno.itens === 'object' ? dados.caderno : null;
         if (!lista && !cad) throw new Error('sem simulados');
-        if (lista) lidas.push(...lista.filter((t) => t && t.id && t.materia && Array.isArray(t.questoes) && t.resultado));
+        if (lista) lidas.push(...N.sanearTentativas(lista));
         if (cad) {
-          const r = C.mesclarCadernos(C.lerCaderno(), cad);
+          const r = C.mesclarCadernos(C.lerCaderno(), C.sanearCaderno(cad));
           C.gravarCaderno(r.caderno);
           cadNovas += r.novas;
         }
@@ -3000,7 +3010,7 @@ async function sincronizar(avisar = false) {
   if (!E.nuvem.ativa || !E.usuario) return;
   try {
     const remoto = await E.nuvem.baixarProgresso();
-    const junto = N.mesclarHistoricos(N.lerHistorico(), remoto);
+    const junto = N.mesclarHistoricos(N.lerHistorico(), { tentativas: N.sanearTentativas(remoto && remoto.tentativas) });
     N.gravarHistorico(junto);
     await E.nuvem.enviarProgresso(junto);
     if (avisar) toast('Histórico sincronizado.');
