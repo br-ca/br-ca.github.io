@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO } from './nucleo.js?v=20261207i';
+import { MATERIAS, RE_DESAFIO } from './nucleo.js?v=20261207j';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
@@ -216,6 +216,7 @@ function htmlPlacar(ctx, rec, euPid) {
   let tabela = '';
   if (pessoas.length > 1) {
     const cab = pessoas.map((p) => `<th scope="col">${N.esc(p.nome.split(' ')[0])}${p.pid === euPid ? '<small>você</small>' : ''}</th>`).join('');
+    let discutir = 0;
     const corpo = qs
       .map((q, i) => {
         const rqs = pessoas.map((p) => p.r.det[i].rq);
@@ -226,16 +227,106 @@ function htmlPlacar(ctx, rec, euPid) {
             return `<td class="dq dq-${cls}${rq === max && rqs.some((x) => x !== max) ? ' dq-top' : ''}">${fmtRQ(rq)}</td>`;
           })
           .join('');
-        return `<tr><th scope="row"><span class="dq-n">${i + 1}</span> ${q.a} · ${N.esc(ctx.nomeTema(q) || (q.t === 'B' ? 'numérica' : ''))}</th>${cel}</tr>`;
+        const itens = linhasDeItens(ctx, q, pessoas);
+        discutir += itens.discutir;
+        const rotulo = `${q.a} · ${N.esc(ctx.nomeTema(q) || (q.t === 'B' ? 'numérica' : ''))}`;
+        return `<tbody class="dq-q${itens.discutir ? ' tem-dis' : ''}">
+          <tr class="dq-linha"><th scope="row"><button type="button" class="dq-abrir" aria-expanded="false"
+            title="Ver o que cada pessoa marcou"><span class="dq-seta" aria-hidden="true"></span><span class="dq-n">${i + 1}</span> ${rotulo}</button></th>${cel}</tr>
+          ${itens.html}
+          <tr class="dq-it dq-ver-linha"><td colspan="${pessoas.length + 1}">
+            <button type="button" class="link-btn" data-ver-q="${q.id}" aria-expanded="false">Ver o enunciado</button>
+            <div class="dq-enun" hidden></div></td></tr>
+        </tbody>`;
       })
       .join('');
     tabela = `<details class="dp-qq">
         <summary>Questão a questão</summary>
-        <p class="nota">Resultado de cada pessoa em cada questão (RQ, de −1 a +1). Em destaque, quem foi melhor na questão.</p>
-        <div class="dp-qq-rolo"><table class="dp-qq-tab"><thead><tr><th scope="col">Questão</th>${cab}</tr></thead><tbody>${corpo}</tbody></table></div>
+        <p class="nota">Resultado de cada pessoa em cada questão (RQ, de −1 a +1); em destaque, quem foi melhor.
+          Toque numa questão para ver o que cada um marcou em cada item.</p>
+        <div class="seg dq-filtro" role="group" aria-label="Quais itens mostrar">
+          <button type="button" data-dq-filtro="todas" aria-pressed="true">Todas as questões</button>
+          <button type="button" data-dq-filtro="dis" aria-pressed="false"${discutir ? '' : ' disabled'}>Itens para discutir <span class="filtro-n">${discutir}</span></button>
+        </div>
+        <p class="nota dq-filtro-nota" hidden>Itens em que quem respondeu marcou diferente, ou em que todo mundo errou. Deixar em branco não conta como discordar.</p>
+        <div class="dp-qq-rolo"><table class="dp-qq-tab"><thead><tr><th scope="col">Questão</th>${cab}</tr></thead>${corpo}</table></div>
       </details>`;
   }
   return `<ol class="dp-lista">${linhas}</ol>${tabela}`;
+}
+
+/** A marcação de cada pessoa em cada item da questão (ou a resposta numérica), certa ou errada. */
+function linhasDeItens(ctx, q, pessoas) {
+  const { N } = ctx;
+  const SR = { pos: 'certo', neg: 'errado', zero: 'em branco', anul: 'anulado' };
+  const celula = (txt, cls) => `<td class="dq dq-m dq-${cls}" title="${SR[cls]}">${txt}<span class="sr-only"> (${SR[cls]})</span></td>`;
+  let discutir = 0;
+  let html = '';
+  if (q.t === 'A') {
+    for (let k = 0; k < q.g.length; k++) {
+      const g = q.g[k];
+      const marcas = pessoas.map((p) => {
+        const r = String((p.resp || {})[q.id] || '')[k];
+        return r === 'V' || r === 'F' ? r : '';
+      });
+      const anulado = g === 'A';
+      const todosErraram = !anulado && marcas.every((m) => m && m !== g);
+      // discordância entre quem respondeu (deixar em branco não conta)
+      const dis = !anulado && (new Set(marcas.filter(Boolean)).size > 1 || todosErraram);
+      if (dis) discutir++;
+      const cel = marcas.map((m) => celula(m || '–', anulado ? 'anul' : !m ? 'zero' : m === g ? 'pos' : 'neg')).join('');
+      html += `<tr class="dq-it" data-dis="${dis ? 1 : 0}"><th scope="row"><span class="dq-item">item ${k}</span>
+        <span class="dq-gab">${anulado ? 'anulado' : `gabarito ${g}`}</span>${todosErraram ? ' <span class="dq-tag">todos erraram</span>' : ''}</th>${cel}</tr>`;
+    }
+  } else {
+    const resps = pessoas.map((p) => N.normalizarNumerica((p.resp || {})[q.id]));
+    const todosErraram = resps.every((r) => r && r !== q.g);
+    const dis = new Set(resps.filter(Boolean)).size > 1 || todosErraram;
+    if (dis) discutir++;
+    const cel = resps.map((r) => celula(r || '–', !r ? 'zero' : r === q.g ? 'pos' : 'neg')).join('');
+    html = `<tr class="dq-it" data-dis="${dis ? 1 : 0}"><th scope="row"><span class="dq-item">resposta</span>
+      <span class="dq-gab">gabarito ${N.esc(q.g)}</span>${todosErraram ? ' <span class="dq-tag">todos erraram</span>' : ''}</th>${cel}</tr>`;
+  }
+  return { html, discutir };
+}
+
+/** Liga a tabela "Questão a questão": abrir cada questão, o filtro e o enunciado. */
+function ligarPlacar(ctx, raiz) {
+  const box = raiz && raiz.querySelector('.dp-qq');
+  if (!box) return;
+  const tab = box.querySelector('.dp-qq-tab');
+  box.addEventListener('click', (ev) => {
+    const abrir = ev.target.closest('.dq-abrir');
+    if (abrir) {
+      const tb = abrir.closest('.dq-q');
+      const aberta = tb.classList.toggle('aberta');
+      abrir.setAttribute('aria-expanded', String(aberta));
+      return;
+    }
+    const f = ev.target.closest('[data-dq-filtro]');
+    if (f && !f.disabled) {
+      const dis = f.dataset.dqFiltro === 'dis';
+      tab.classList.toggle('so-dis', dis);
+      box.querySelectorAll('[data-dq-filtro]').forEach((b) => b.setAttribute('aria-pressed', String(b === f)));
+      box.querySelector('.dq-filtro-nota').hidden = !dis;
+      return;
+    }
+    const ver = ev.target.closest('[data-ver-q]');
+    if (ver) {
+      const enun = ver.nextElementSibling;
+      const mostrar = enun.hidden;
+      if (mostrar && !enun.innerHTML) {
+        const q = ctx.E.porId[ver.dataset.verQ];
+        enun.innerHTML = `<div class="q-enun">${q.e}</div>${
+          q.t === 'A' ? `<ol class="itens">${q.i.map((it, k) => `<li class="item">${ctx.rotuloItem(k)}<div class="item-txt">${it}</div></li>`).join('')}</ol>` : ''
+        }`;
+        ctx.renderTex(enun);
+      }
+      enun.hidden = !mostrar;
+      ver.setAttribute('aria-expanded', String(mostrar));
+      ver.textContent = mostrar ? 'Esconder o enunciado' : 'Ver o enunciado';
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -331,7 +422,8 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
           <p class="nota">${novo
             ? 'As notas dos seus amigos não chegam sozinhas: quando alguém terminar, peça para a pessoa te mandar o placar (botão Compartilhar o placar) e abra o link.'
             : 'O placar não se atualiza sozinho: cada pessoa só vê a sua nota depois de abrir este link no aparelho dela.'}
-            O link leva as questões, os nomes e as respostas de quem já fez, sem passar por servidor nenhum.</p>
+            O link leva as questões, os nomes e as respostas de quem já fez, sem passar por servidor nenhum.
+            O placar mostra o que cada um marcou, mas só para quem já terminou o desafio.</p>
         </div>
       </div>`,
     acoes,
@@ -429,6 +521,7 @@ export function montarCard(ctx, t, box) {
     ${aviso}
     ${htmlPlacar(ctx, rec, s.eu.pid)}
     ${rodape}`;
+  ligarPlacar(ctx, box);
   box.querySelectorAll('[data-dp-enviar]').forEach((b) =>
     b.addEventListener('click', () =>
       abrirCompartilhar(ctx, lerDesafios().lista[rec.id] || rec, { novo, aoEnviar: () => montarCard(ctx, t, box) })
@@ -503,6 +596,7 @@ export async function viewDesafio(ctx, texto) {
         <button type="button" class="btn" id="dp-enviar">Compartilhar o placar</button>
         ${minha ? `<a class="btn btn-sec" href="#/resultado/${encodeURIComponent(minha.id)}">Ver a minha correção</a>` : ''}
       </div>`);
+    ligarPlacar(ctx, app);
     document.getElementById('dp-enviar').addEventListener('click', () => abrirCompartilhar(ctx, lerDesafios().lista[rec.id] || rec, { novo: false }));
     return;
   }

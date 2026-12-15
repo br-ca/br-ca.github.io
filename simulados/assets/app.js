@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207i';
-import { Nuvem } from './nuvem.js?v=20261207i';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207i';
-import { brCode, qrSvg } from './pix.js?v=20261207i';
-import * as C from './caderno.js?v=20261207i';
+import * as N from './nucleo.js?v=20261207j';
+import { Nuvem } from './nuvem.js?v=20261207j';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207j';
+import { brCode, qrSvg } from './pix.js?v=20261207j';
+import * as C from './caderno.js?v=20261207j';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -986,7 +986,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207i').catch((e) => {
+      modTour = import('./tour.js?v=20261207j').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2074,7 +2074,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207i').catch((e) => {
+    modLevar = import('./levar.js?v=20261207j').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2101,7 +2101,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261207i').catch((e) => {
+      modBusca = import('./busca.js?v=20261207j').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2124,7 +2124,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261207i').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261207j').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2133,7 +2133,7 @@ function carregarDesafio() {
 }
 
 function ctxDesafio() {
-  return { app, E, N, abrirModal, toast, copiarTexto, carregarBanco, comecarSimulado, rotuloItem, qrSvg, nomeTema, MIN_POR_Q, MAX_Q: DESAFIO_MAX_Q };
+  return { app, E, N, abrirModal, toast, copiarTexto, carregarBanco, comecarSimulado, rotuloItem, qrSvg, nomeTema, renderTex, MIN_POR_Q, MAX_Q: DESAFIO_MAX_Q };
 }
 
 async function usarDesafio(fn, ...args) {

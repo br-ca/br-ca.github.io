@@ -1038,6 +1038,34 @@ kbd {
 .dq-neg { color: var(--erro); }
 .dq-zero { color: var(--muted); }
 .dq-top { font-weight: 700; background: var(--ok-bg); }
+/* o que cada um marcou, item a item */
+.dq-filtro { margin: 0 0 8px; }
+.dq-filtro .filtro-n { margin-left: 5px; }
+.dq-filtro-nota { margin: 0 0 8px; }
+.dq-abrir {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.dq-abrir:hover { color: var(--accent); }
+.dq-seta { width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform 120ms ease-out; }
+.dq-q.aberta .dq-seta { transform: rotate(90deg); }
+.dq-it { display: none; }
+.dq-q.aberta .dq-it { display: table-row; }
+.dp-qq-tab.so-dis .dq-q:not(.tem-dis) { display: none; }
+.dp-qq-tab.so-dis .dq-q .dq-it[data-dis="1"], .dp-qq-tab.so-dis .dq-q .dq-ver-linha { display: table-row; }
+.dp-qq-tab.so-dis .dq-q .dq-it[data-dis="0"] { display: none; }
+.dp-qq-tab.so-dis .dq-seta { display: none; }
+.dq-it > * { background: var(--panel-2); font-size: 0.8125rem; }
+.dq-it th[scope="row"] { padding-left: 34px; }
+.dq-item { font-weight: 600; color: var(--ink); }
+.dq-gab { color: var(--muted); }
+.dq-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 0.6875rem; font-weight: 600; background: var(--erro-bg); color: var(--erro); }
+.dq-m { font-weight: 700; }
+.dq-anul { color: var(--muted); font-weight: 400; }
+.dq-ver-linha td { text-align: left; white-space: normal; }
+.dq-enun { margin-top: 8px; max-width: 70ch; font-size: 0.9375rem; color: var(--ink); line-height: 1.55; }
+.dq-enun .itens { margin: 8px 0 0; }
+@media (prefers-reduced-motion: reduce) { .dq-seta { transition: none; } }
 
 /* ------------------------------------------ início: prova completa de um ano */
 .oficial {
