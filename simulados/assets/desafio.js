@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO } from './nucleo.js?v=20261207h';
+import { MATERIAS, RE_DESAFIO } from './nucleo.js?v=20261207i';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
@@ -241,7 +241,17 @@ function htmlPlacar(ctx, rec, euPid) {
 // ---------------------------------------------------------------------------
 // Compartilhar: link, QR Code e o menu de compartilhamento do celular
 // ---------------------------------------------------------------------------
-function abrirCompartilhar(ctx, rec, { novo, aoConfirmar }) {
+function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
+  // anota quando o placar saiu daqui (link copiado ou enviado), para a correção parar de pedir
+  const enviou = () => {
+    const s2 = lerDesafios();
+    const r = s2.lista[rec.id];
+    if (r) {
+      r.enviadoEm = Date.now();
+      gravarDesafios(s2);
+    }
+    if (aoEnviar) aoEnviar();
+  };
   const { N } = ctx;
   const nomeMat = N.MATERIAS[rec.materia];
   const n = rec.questoes.length;
@@ -283,7 +293,11 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar }) {
       fn: async () => {
         if (!montar()) return exigirNome();
         const ok = await ctx.copiarTexto(link);
-        ctx.toast(ok ? 'Link copiado. Cole na conversa com quem você quer desafiar.' : 'Não foi possível copiar o link.', ok ? '' : 'erro');
+        ctx.toast(
+          ok ? (novo ? 'Link copiado. Cole na conversa com quem você quer desafiar.' : 'Link copiado. Cole na conversa ou no grupo do desafio.') : 'Não foi possível copiar o link.',
+          ok ? '' : 'erro'
+        );
+        if (ok) enviou();
       },
     },
   ];
@@ -296,6 +310,7 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar }) {
         if (!montar()) return exigirNome();
         try {
           await navigator.share({ title: `Desafio ANPEC: ${nomeMat}`, text: texto(), url: link });
+          enviou();
         } catch {
           // cancelado pela pessoa
         }
@@ -312,9 +327,11 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar }) {
             <input type="text" id="dp-nome-m" maxlength="24" autocomplete="nickname" spellcheck="false" value="${N.esc(s.eu.nome)}" placeholder="Nome ou apelido"></label>
           <p>${novo
             ? `Quem abrir o link faz as mesmas ${n} ${n === 1 ? 'questão' : 'questões'}, na mesma ordem e com o mesmo tempo. A sua nota fica escondida até a pessoa terminar.`
-            : 'Mande para quem te desafiou: o seu resultado entra no placar da pessoa. Ou mande para alguém novo: ela recebe o desafio, e as notas ficam escondidas até ela terminar.'}</p>
-          <p class="nota">O link leva as questões, os nomes e as respostas de quem já fez, sem passar por servidor nenhum.
-            Quando alguém fizer, peça para a pessoa te mandar o placar: é assim que a nota dela chega até você.</p>
+            : 'Mande para quem te desafiou ou no grupo onde o desafio começou: quem já fez e abrir o link vê a sua nota no placar. Quem ainda não fez recebe o desafio, com as notas escondidas até terminar.'}</p>
+          <p class="nota">${novo
+            ? 'As notas dos seus amigos não chegam sozinhas: quando alguém terminar, peça para a pessoa te mandar o placar (botão Compartilhar o placar) e abra o link.'
+            : 'O placar não se atualiza sozinho: cada pessoa só vê a sua nota depois de abrir este link no aparelho dela.'}
+            O link leva as questões, os nomes e as respostas de quem já fez, sem passar por servidor nenhum.</p>
         </div>
       </div>`,
     acoes,
@@ -383,13 +400,48 @@ export function montarCard(ctx, t, box) {
   if (!box || !t.desafio) return;
   const s = lerDesafios();
   const rec = registrarTentativa(s, t);
-  const outros = rec.pessoas.length - 1;
+  const { N } = ctx;
+  const outros = rec.pessoas.filter((p) => p.pid !== s.eu.pid);
+  const criei = rec.pessoas[0] && rec.pessoas[0].pid === s.eu.pid;
+  const novo = criei && !outros.length;
+  // quem foi desafiado precisa devolver o placar, senão a nota não chega a ninguém
+  const devolver = !criei && outros.length && !rec.enviadoEm;
+  const nomes = outros.map((p) => p.nome);
+  let aviso = '';
+  if (devolver) {
+    const quem = nomes.length === 1 ? `${N.esc(nomes[0])} ver` : `${N.esc(lista(nomes))} verem`;
+    aviso = `<div class="dp-devolver">
+        <p><strong>Para ${quem} a sua nota, mande o placar.</strong> Ela não chega sozinha: só aparece para quem abrir o link.
+          Se o desafio veio por um grupo, mande no grupo.</p>
+        <button type="button" class="btn" data-dp-enviar>Enviar o placar</button>
+      </div>`;
+  } else if (novo) {
+    aviso = `<p class="dp-so">Por enquanto, só você. As notas dos seus amigos não chegam sozinhas: aparecem aqui quando alguém
+      que fez o desafio te manda o placar e você abre o link. Atualizar a página não traz resultados novos.</p>`;
+  }
+  const rodape = outros.length
+    ? `<p class="nota dp-rodape">${rec.enviadoEm && !criei ? `Você mandou o placar ${quando(rec.enviadoEm)}; se mais alguém fizer o desafio depois, mande de novo. ` : ''}O placar
+        não se atualiza sozinho: notas novas só chegam quando alguém te manda o link do placar.</p>`
+    : '';
   box.innerHTML = `<div class="dp-cab"><div><h2 class="card-sub" id="desafio-tit">Desafio entre amigos</h2>
-      <p class="nota">${outros ? `Você e ${outros === 1 ? 'mais 1 pessoa' : `mais ${outros} pessoas`} · ${N_q(rec)}` : N_q(rec)}</p></div>
-      <button type="button" class="btn btn-sec btn-peq" id="dp-enviar">Compartilhar o placar</button></div>
-    ${outros ? '' : '<p class="dp-so">Por enquanto, só você. Quando alguém fizer o desafio e te mandar o placar, a nota da pessoa aparece aqui.</p>'}
-    ${htmlPlacar(ctx, rec, s.eu.pid)}`;
-  box.querySelector('#dp-enviar').addEventListener('click', () => abrirCompartilhar(ctx, lerDesafios().lista[rec.id] || rec, { novo: outros === 0 && rec.pessoas[0].pid === s.eu.pid }));
+      <p class="nota">${outros.length ? `Você e ${outros.length === 1 ? 'mais 1 pessoa' : `mais ${outros.length} pessoas`} · ${N_q(rec)}` : N_q(rec)}</p></div>
+      ${devolver ? '' : `<button type="button" class="btn btn-sec btn-peq" data-dp-enviar>${novo ? 'Desafiar mais amigos' : 'Compartilhar o placar'}</button>`}</div>
+    ${aviso}
+    ${htmlPlacar(ctx, rec, s.eu.pid)}
+    ${rodape}`;
+  box.querySelectorAll('[data-dp-enviar]').forEach((b) =>
+    b.addEventListener('click', () =>
+      abrirCompartilhar(ctx, lerDesafios().lista[rec.id] || rec, { novo, aoEnviar: () => montarCard(ctx, t, box) })
+    )
+  );
+}
+
+/** "hoje às 14:32" ou "em 07/12 às 14:32" */
+function quando(ts) {
+  const d = new Date(ts);
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return `hoje às ${hora}`;
+  return `em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora}`;
 }
 
 const N_q = (rec) => `${rec.questoes.length} ${rec.questoes.length === 1 ? 'questão' : 'questões'}`;
@@ -446,6 +498,7 @@ export async function viewDesafio(ctx, texto) {
       <p class="levar-det">${n} ${n === 1 ? 'questão' : 'questões'} · ${tempoDoDesafio(ctx, rec, n)} · ${k} ${k === 1 ? 'pessoa' : 'pessoas'}</p>
       ${novos.length ? `<p class="aviso dp-novos">${novos.length === 1 ? 'Entrou no placar' : 'Entraram no placar'}: ${N.esc(lista(novos))}.</p>` : ''}
       ${htmlPlacar(ctx, rec, s.eu.pid)}
+      ${k > 1 ? '<p class="nota dp-rodape">O placar não se atualiza sozinho: notas novas só chegam quando alguém te manda o link do placar.</p>' : ''}
       <div class="levar-acoes">
         <button type="button" class="btn" id="dp-enviar">Compartilhar o placar</button>
         ${minha ? `<a class="btn btn-sec" href="#/resultado/${encodeURIComponent(minha.id)}">Ver a minha correção</a>` : ''}

@@ -1000,6 +1000,14 @@ kbd {
 .dp-cab .card-sub { margin: 0; }
 .dp-cab .nota { margin: 2px 0 0; }
 .dp-so { margin: 0 0 12px; color: var(--ink-2); font-size: 0.9375rem; }
+.dp-devolver {
+  display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 14px 16px;
+  border: 1px solid var(--accent-line); border-radius: var(--r-sm); background: var(--accent-soft);
+}
+.dp-devolver p { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+.dp-devolver strong { color: var(--ink); }
+.dp-devolver .btn { flex-shrink: 0; }
+.dp-rodape { margin: 12px 0 0; }
 .dp-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .dp-p {
   display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; align-items: center; gap: 12px;
@@ -1421,6 +1429,7 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .levar-acoes .btn { flex: 1; }
   .dp-p { grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
   .dp-cab { flex-direction: column; }
+  .dp-devolver { flex-direction: column; align-items: stretch; }
   .dp-qq-tab th[scope="row"] { max-width: 150px; }
   /* barra de navegação da prova na largura toda, colada embaixo */
   .modo-foco .foco-nav {
