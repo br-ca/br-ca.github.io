@@ -181,6 +181,11 @@ export function sanearTentativa(t) {
     const di = t.duvItens.filter((s) => typeof s === 'string' && /:[0-9]$/.test(s) && questoes.includes(s.slice(0, -2)));
     if (di.length) limpa.duvItens = [...new Set(di)].slice(0, 500);
   }
+  // revisão só dos itens pendentes: os outros itens apareceram já respondidos e não contam
+  if (Array.isArray(t.itensFixos)) {
+    const fx = t.itensFixos.filter((s) => typeof s === 'string' && /:[0-9]$/.test(s) && questoes.includes(s.slice(0, -2)));
+    if (fx.length) limpa.itensFixos = [...new Set(fx)].slice(0, 1000);
+  }
   if (t.papel) limpa.papel = true; // resolvida no papel, respostas lançadas depois no cartão
   if (typeof t.desafio === 'string' && RE_DESAFIO.test(t.desafio)) limpa.desafio = t.desafio; // desafio entre amigos (desafio.js)
   // segundos em cada questão (modo "Uma por vez")
@@ -219,14 +224,26 @@ export function sanearTentativas(lista) {
  * @param resp tipo A: string com 'V' | 'F' | '-' por item; tipo B: '' ou '00'..'99'
  * @returns {rq, c, e, b, ni, marcas} — marcas: por item C (certo), E (errado), B (branco), A (anulado)
  */
-export function corrigirQuestao(q, resp) {
+/**
+ * Itens de uma questão que não foram perguntados (na revisão, os que você já tinha acertado aparecem
+ * só como contexto). Vêm como "id:item", igual a duvItens. Devolve um Set com os números dos itens.
+ */
+export function itensFixosDe(fixos, id) {
+  const s = new Set();
+  if (!fixos) return s;
+  for (const x of fixos) if (typeof x === 'string' && x.length === id.length + 2 && x.startsWith(id + ':')) s.add(Number(x.slice(-1)));
+  return s;
+}
+
+/** fixos: Set com os itens que não contam (tratados como anulados: nem somam nem descontam). */
+export function corrigirQuestao(q, resp, fixos = null) {
   if (q.t === 'A') {
     let c = 0, e = 0, b = 0, ni = 0;
     let marcas = '';
     for (let k = 0; k < q.g.length; k++) {
       const gk = q.g[k];
       const rk = resp && (resp[k] === 'V' || resp[k] === 'F') ? resp[k] : '';
-      if (gk === 'A') { marcas += 'A'; continue; }
+      if (gk === 'A' || (fixos && fixos.has(k))) { marcas += 'A'; continue; }
       ni++;
       if (!rk) { b++; marcas += 'B'; }
       else if (rk === gk) { c++; marcas += 'C'; }
@@ -246,8 +263,8 @@ export function normalizarNumerica(v) {
   return s.slice(-2).padStart(2, '0');
 }
 
-export function corrigirProva(questoes, respostas) {
-  const det = questoes.map((q) => ({ id: q.id, t: q.t, ...corrigirQuestao(q, respostas[q.id]) }));
+export function corrigirProva(questoes, respostas, fixos = null) {
+  const det = questoes.map((q) => ({ id: q.id, t: q.t, ...corrigirQuestao(q, respostas[q.id], fixos && itensFixosDe(fixos, q.id)) }));
   const soma = (k) => det.reduce((s, d) => s + d[k], 0);
   const n = questoes.length;
   const rp = soma('rq');
@@ -332,7 +349,7 @@ export function recorrigirTentativa(t, porId) {
   const det = t.resultado.det.map((d) => {
     const q = porId[d.id];
     if (!q) return d;
-    const r = corrigirQuestao(q, t.respostas[d.id]);
+    const r = corrigirQuestao(q, t.respostas[d.id], t.itensFixos && itensFixosDe(t.itensFixos, d.id));
     if (r.marcas !== d.marcas || Math.abs(r.rq - d.rq) > 1e-9) mudou = true;
     return { id: d.id, t: q.t, rq: r.rq, marcas: r.marcas, tc: q.tc };
   });

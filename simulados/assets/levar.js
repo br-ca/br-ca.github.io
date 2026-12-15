@@ -5,7 +5,7 @@
 //   v=1 & m=MICRO & i=<id> & q=201003VF-FV.201007.201012 42 ... & t=<s restantes> & e=<s de prova> & d=<nºs em dúvida>
 //   Cada questão: ano e número (MICRO_2010_Q03 -> 201003) seguidos da resposta (V/F/- ou os dois dígitos).
 
-import { MATERIAS, RE_DESAFIO, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261207j';
+import { MATERIAS, RE_DESAFIO, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261207k';
 
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const ORIGENS = ['caderno', 'tema', 'oficial', 'desafio'];
@@ -39,6 +39,14 @@ export function codificarLevar(atual, agora = Date.now()) {
   if (temas.length) p.push('x=' + temas.join('.'));
   if (atual.impresso) p.push('pp=1');
   if (typeof atual.desafio === 'string' && RE_DESAFIO.test(atual.desafio)) p.push('dz=' + atual.desafio);
+  // revisão só dos itens pendentes: "questão-itens" já acertados, como 3-024 (questão 3, itens 0, 2 e 4)
+  const fx = {};
+  for (const s of atual.itensFixos || []) {
+    const i = atual.questoes.indexOf(String(s).slice(0, -2)) + 1;
+    if (i > 0 && /:[0-9]$/.test(s)) fx[i] = (fx[i] || '') + s.slice(-1);
+  }
+  const fxs = Object.entries(fx).map(([i, ks]) => `${i}-${ks}`);
+  if (fxs.length) p.push('fx=' + fxs.join('.'));
   return p.join('&');
 }
 
@@ -78,7 +86,14 @@ export function decodificarLevar(texto) {
   }
   if (p.x) config.temas = p.x.split('.').filter((x) => RE_TEMA.test(x)).slice(0, 80);
   if (ORIGENS.includes(p.o)) config.origem = p.o;
+  const itensFixos = [];
+  for (const parte of String(p.fx || '').split('.').slice(0, 100)) {
+    const m = /^(\d{1,3})-([0-9]{1,10})$/.exec(parte);
+    const id = m && questoes[Number(m[1]) - 1];
+    if (id) for (const k of new Set(m[2])) itensFixos.push(`${id}:${k}`);
+  }
   return {
+    itensFixos,
     id: idValido(p.i) ? p.i : null,
     materia: p.m,
     config,
@@ -111,6 +126,7 @@ export function atualDoLink(d, agora = Date.now()) {
   if (d.focoI) a.focoI = Math.min(d.focoI, d.questoes.length - 1);
   if (d.impresso) a.impresso = true;
   if (d.desafio) a.desafio = d.desafio;
+  if (d.itensFixos && d.itensFixos.length) a.itensFixos = d.itensFixos;
   return a;
 }
 

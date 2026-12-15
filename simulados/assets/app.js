@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207j';
-import { Nuvem } from './nuvem.js?v=20261207j';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207j';
-import { brCode, qrSvg } from './pix.js?v=20261207j';
-import * as C from './caderno.js?v=20261207j';
+import * as N from './nucleo.js?v=20261207k';
+import { Nuvem } from './nuvem.js?v=20261207k';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207k';
+import { brCode, qrSvg } from './pix.js?v=20261207k';
+import * as C from './caderno.js?v=20261207k';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -932,7 +932,7 @@ function ligarBotoesEntrar() {
   document.querySelectorAll('[data-entrar]').forEach((b) => b.addEventListener('click', abrirConta));
 }
 
-async function comecarSimulado(cfg, pool, { padrao = true, papel = false, desafio = null } = {}) {
+async function comecarSimulado(cfg, pool, { padrao = true, papel = false, desafio = null, fixos = null } = {}) {
   const ant = N.lerJSON(N.CHAVES.atual, null);
   if (ant) {
     const ok = await confirmar({
@@ -962,6 +962,8 @@ async function comecarSimulado(cfg, pool, { padrao = true, papel = false, desafi
     // feita no papel: abre direto no cartão-resposta
     ...(papel ? { impresso: true, papel: true, modo: 'cartao' } : {}),
     ...(desafio ? { desafio } : {}),
+    // revisão só dos itens pendentes: os outros aparecem já respondidos e não contam
+    ...(fixos && fixos.length ? { itensFixos: fixos.filter((s) => qs.some((q) => q.id === s.slice(0, -2))) } : {}),
   };
   N.gravarJSON(N.CHAVES.atual, atual);
   // o simulado do caderno, de um tema, da prova completa ou o de teste não vira o padrão da página inicial
@@ -986,7 +988,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207j').catch((e) => {
+      modTour = import('./tour.js?v=20261207k').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1026,6 +1028,7 @@ async function viewProva() {
   let modoCartao = !!atual.impresso && atual.modo === 'cartao';
   if (!Array.isArray(atual.duvidas)) atual.duvidas = [];
   if (!Array.isArray(atual.duvItens)) atual.duvItens = []; // itens V/F em dúvida ("id:item")
+  fixosProva = new Set(Array.isArray(atual.itensFixos) ? atual.itensFixos : []);
   if (!atual.tempos || typeof atual.tempos !== 'object') atual.tempos = {};
   // dica de uma linha no primeiro simulado (o resto fica no "?" do alto da página)
   const dica = !E.prefs.dicaProva && !N.lerHistorico().tentativas.length
@@ -1294,6 +1297,7 @@ async function viewProva() {
   // um item V/F "em dúvida" (a bandeira ao lado do V e do F)
   function alternarDuvItem(id, k) {
     const chave = `${id}:${k}`;
+    if (fixosProva.has(chave)) return;
     const on = !atual.duvItens.includes(chave);
     atual.duvItens = on ? [...atual.duvItens, chave] : atual.duvItens.filter((x) => x !== chave);
     marcarDuvItem(lista.querySelector(`.questao[data-id="${CSS.escape(id)}"] .item[data-k="${k}"]`), on);
@@ -1394,8 +1398,9 @@ async function viewProva() {
     const q = qs[i];
     if (q.t === 'B') return 0;
     const r = atual.respostas[q.id] || '';
-    const k = [...Array(q.g.length).keys()].find((x) => r[x] !== 'V' && r[x] !== 'F');
-    return k === undefined ? 0 : k;
+    const livres = [...Array(q.g.length).keys()].filter((x) => !itemFixo(q, x));
+    const k = livres.find((x) => r[x] !== 'V' && r[x] !== 'F');
+    return k === undefined ? livres[0] || 0 : k;
   }
   function desenharCursorCartao() {
     cartao.querySelectorAll('.cl-item.cursor, .cl.atual').forEach((x) => x.classList.remove('cursor', 'atual'));
@@ -1404,8 +1409,17 @@ async function viewProva() {
     const it = linha.querySelector(`.cl-item[data-k="${cur.k}"]`);
     if (it) it.classList.add('cursor');
   }
-  function irCartao(i, k = 0, rolar = true) {
-    cur = { i: Math.max(0, Math.min(n - 1, i)), k };
+  function irCartao(i, k = 0, rolar = true, passo = 1) {
+    i = Math.max(0, Math.min(n - 1, i));
+    const q = qs[i];
+    if (q.t === 'A' && itemFixo(q, k)) {
+      // item já acertado (revisão): o cursor pula para o vizinho que dá para responder
+      let j = k;
+      while (j >= 0 && j < q.g.length && itemFixo(q, j)) j += passo;
+      if (j < 0 || j >= q.g.length) for (j = k; j >= 0 && j < q.g.length && itemFixo(q, j); j -= passo);
+      if (j >= 0 && j < q.g.length) k = j;
+    }
+    cur = { i, k };
     desenharCursorCartao();
     const linha = linhasCartao[cur.i];
     if (rolar) rolarPara(linha, false, true);
@@ -1414,12 +1428,15 @@ async function viewProva() {
   }
   function avancarCartao() {
     const q = qs[cur.i];
-    if (q.t === 'A' && cur.k < q.g.length - 1) irCartao(cur.i, cur.k + 1);
+    let k = cur.k + 1;
+    while (q.t === 'A' && k < q.g.length && itemFixo(q, k)) k++;
+    if (q.t === 'A' && k < q.g.length) irCartao(cur.i, k);
     else if (cur.i < n - 1) irCartao(cur.i + 1, 0);
     else desenharCursorCartao();
   }
   function marcarItem(i, k, v) {
     const q = qs[i];
+    if (q.t === 'A' && itemFixo(q, k)) return;
     const arr = (atual.respostas[q.id] || '-'.repeat(q.g.length)).padEnd(q.g.length, '-').split('');
     arr[k] = v;
     atual.respostas[q.id] = arr.join('');
@@ -1497,8 +1514,9 @@ async function viewProva() {
     } else if (tecla === 'ArrowRight' || tecla === 'ArrowLeft' || tecla === 'Backspace') {
       ev.preventDefault();
       const tras = tecla !== 'ArrowRight';
-      if (tras && cur.k > 0) irCartao(cur.i, cur.k - 1, false);
-      else if (tras && cur.i > 0) irCartao(cur.i - 1, qs[cur.i - 1].t === 'A' ? qs[cur.i - 1].g.length - 1 : 0);
+      const antes = qs[cur.i].t === 'A' ? [...Array(cur.k).keys()].filter((x) => !itemFixo(qs[cur.i], x)) : [];
+      if (tras && antes.length) irCartao(cur.i, antes[antes.length - 1], false);
+      else if (tras && cur.i > 0) irCartao(cur.i - 1, qs[cur.i - 1].t === 'A' ? qs[cur.i - 1].g.length - 1 : 0, true, -1);
       else if (!tras) avancarCartao();
       else return;
       if (tecla === 'Backspace' && qs[cur.i].t === 'A') marcarItem(cur.i, cur.k, '-');
@@ -1574,7 +1592,7 @@ async function viewProva() {
         inp.focus();
         inp.value = tecla;
         inp.dispatchEvent(new Event('input', { bubbles: true }));
-      } else if (Number(tecla) < q.g.length) {
+      } else if (Number(tecla) < q.g.length && !itemFixo(q, Number(tecla))) {
         ev.preventDefault();
         cursor = { i, k: Number(tecla) };
         desenharCursor();
@@ -1582,14 +1600,16 @@ async function viewProva() {
     } else if ((tecla === 'V' || tecla === 'F') && q.t === 'A') {
       ev.preventDefault();
       const r = atual.respostas[q.id] || '';
-      let k = cursor && cursor.i === i ? cursor.k : -1;
+      const livres = [...Array(q.g.length).keys()].filter((x) => !itemFixo(q, x));
+      let k = cursor && cursor.i === i && livres.includes(cursor.k) ? cursor.k : -1;
       if (k < 0) {
-        k = [...Array(q.g.length).keys()].find((x) => r[x] !== 'V' && r[x] !== 'F');
-        if (k === undefined) k = 0;
+        k = livres.find((x) => r[x] !== 'V' && r[x] !== 'F');
+        if (k === undefined) k = livres[0];
       }
+      if (k === undefined) return;
       lis[i].querySelector(`.item[data-k="${k}"] .vf-btn[data-v="${tecla}"]`).click();
       ultimoVF = { i, k };
-      cursor = { i, k: Math.min(k + 1, q.g.length - 1) };
+      cursor = { i, k: livres.find((x) => x > k) ?? k };
       desenharCursor();
     }
   };
@@ -1731,6 +1751,11 @@ function htmlQuestaoProva(q, i, resp, duvida = false, duvItens = []) {
   if (q.t === 'A') {
     corpo += `<ol class="itens">${q.i
       .map((it, k) => {
+        if (itemFixo(q, k)) {
+          // revisão só dos itens pendentes: este você já acertou e fica só como contexto
+          return `<li class="item fixo" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
+            <div class="vf-fixo"><span class="vf-fixo-txt">você já acertou</span><b title="Gabarito">${q.g[k]}</b></div></li>`;
+        }
         const r = resp ? resp[k] : '';
         const dk = duvItens.includes(`${q.id}:${k}`);
         return `<li class="item${dk ? ' duvida' : ''}" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
@@ -1761,11 +1786,21 @@ function rotuloItem(k) {
   return `<span class="item-lbl"><span class="sr-only">Item </span>${k}</span>`;
 }
 
+// itens que a revisão mostra já respondidos ("id:item"), da prova aberta
+let fixosProva = new Set();
+const itemFixo = (q, k) => fixosProva.has(`${q.id}:${k}`);
+
 function estadoQuestao(q, resp) {
   if (q.t === 'B') return resp ? 'completa' : 'vazia';
-  const r = (resp || '').replace(/[^VF]/g, '');
-  if (!r) return 'vazia';
-  return r.length >= q.g.length ? 'completa' : 'parcial';
+  const r = resp || '';
+  let feitos = 0, abertos = 0;
+  for (let k = 0; k < q.g.length; k++) {
+    if (itemFixo(q, k)) continue;
+    abertos++;
+    if (r[k] === 'V' || r[k] === 'F') feitos++;
+  }
+  if (!feitos) return 'vazia';
+  return feitos >= abertos ? 'completa' : 'parcial';
 }
 
 function atualizarContagem(atual, qs) {
@@ -1798,7 +1833,7 @@ function contarBrancos(atual, qs) {
     if (q.t === 'B') {
       if (!r) num++;
     } else {
-      for (let k = 0; k < q.g.length; k++) if (r[k] !== 'V' && r[k] !== 'F') itens++;
+      for (let k = 0; k < q.g.length; k++) if (r[k] !== 'V' && r[k] !== 'F' && !itemFixo(q, k)) itens++;
     }
   }
   return { itens, num };
@@ -1963,7 +1998,9 @@ function htmlCartao(qs, atual) {
         q.t === 'A'
           ? q.g
             .split('')
-            .map((_, k) => `<div class="cl-item${r[k] === 'V' || r[k] === 'F' ? ' feito' : ''}" data-k="${k}"><span class="cl-k" aria-hidden="true">${k}</span>${['V', 'F']
+            .map((_, k) => itemFixo(q, k)
+              ? `<div class="cl-item fixo" data-k="${k}" title="Item ${k}: você já acertou (${q.g[k]})"><span class="cl-k" aria-hidden="true">${k}</span><span class="cl-fixo">${q.g[k]}</span></div>`
+              : `<div class="cl-item${r[k] === 'V' || r[k] === 'F' ? ' feito' : ''}" data-k="${k}"><span class="cl-k" aria-hidden="true">${k}</span>${['V', 'F']
               .map((v) => `<button type="button" class="cl-btn${r[k] === v ? ' on' : ''}" data-v="${v}" aria-pressed="${r[k] === v}"
                 aria-label="Questão ${i + 1}, item ${k}: ${v === 'V' ? 'verdadeiro' : 'falso'}" tabindex="-1">${v}</button>`)
               .join('')}</div>`)
@@ -2014,7 +2051,8 @@ async function entregar(porTempo, idEsperado) {
   app.innerHTML = '<p class="carregando">Corrigindo…</p>';
   await carregarBanco(atual.materia);
   const qs = atual.questoes.map((id) => E.porId[id]).filter(Boolean);
-  const res = N.corrigirProva(qs, atual.respostas);
+  const fixos = (atual.itensFixos || []).filter((s) => qs.some((q) => q.id === s.slice(0, -2)));
+  const res = N.corrigirProva(qs, atual.respostas, fixos.length ? fixos : null);
   const fim = porTempo && atual.prazo && !atual.pausadoEm ? Math.min(Date.now(), atual.prazo) : Date.now();
   const pausas = (atual.pausaTotal || 0) + (atual.pausadoEm ? Math.max(0, fim - atual.pausadoEm) : 0);
   const t = {
@@ -2036,6 +2074,7 @@ async function entregar(porTempo, idEsperado) {
     ...(atual.desafio ? { desafio: atual.desafio } : {}),
     ...((atual.duvidas || []).length ? { duvidas: atual.duvidas.filter((id) => qs.some((q) => q.id === id)) } : {}),
     ...((atual.duvItens || []).length ? { duvItens: atual.duvItens.filter((s) => qs.some((q) => q.id === s.slice(0, -2))) } : {}),
+    ...(fixos.length ? { itensFixos: fixos } : {}),
     ...temposDaProva(atual, qs),
     resultado: {
       n: res.n,
@@ -2074,7 +2113,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207j').catch((e) => {
+    modLevar = import('./levar.js?v=20261207k').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2101,7 +2140,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261207j').catch((e) => {
+      modBusca = import('./busca.js?v=20261207k').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2124,7 +2163,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261207j').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261207k').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2260,7 +2299,7 @@ async function viewResultado(id) {
     <section class="academic-section secao">
       <div class="section-header-row"><h2 class="section-title">Correção</h2>
         <span class="legenda-corr"><span class="m m-C">✓</span> certo <span class="m m-E">✗</span> errado
-        <span class="m m-B">–</span> em branco <span class="m m-A">A</span> anulado</span></div>
+        <span class="m m-B">–</span> em branco <span class="m m-A">A</span> anulado${(t.itensFixos || []).length ? ' <span class="m m-fixo"></span> já tinha acertado' : ''}</span></div>
       <div class="seg filtro-corr nao-imprimir" id="filtro-corr" role="group" aria-label="Quais questões mostrar">${FILTROS_CORRECAO
         .filter(([v]) => v !== 'duvida' || (t.duvidas || []).length || (t.duvItens || []).length)
         .map(([v, r]) => `<button type="button" data-filtro="${v}" aria-pressed="${v === 'todas'}">${r} <span class="filtro-n"></span></button>`)
@@ -2380,13 +2419,16 @@ function relacaoMedia(est, rp10) {
 
 // Simulado do caderno: no lugar da posição estimada (as questões não foram sorteadas), o que muda nas revisões.
 function htmlRevisaoCaderno(t) {
-  const det = t.resultado.det.filter((d) => /[CEB]/.test(d.marcas));
-  const certas = det.filter((d) => /^[CA]+$/.test(d.marcas)).length;
+  const r = t.resultado;
+  const nIt = r.itens.c + r.itens.e + r.itens.b + r.numericas.total;
+  const certos = r.itens.c + r.numericas.c;
+  const so = (t.itensFixos || []).length;
   return `<h2 class="card-sub">Como foi a revisão</h2>
-    <p>Você acertou <strong>${certas} de ${det.length}</strong> ${det.length === 1 ? 'questão' : 'questões'} por inteiro.</p>
-    <p class="mudo">As que acertou voltam para revisão em intervalos maiores (${C.INTERVALOS.join(', ')} dias); as que
-      errou ou acertou em parte voltam amanhã. Não há posição estimada aqui: as questões foram escolhidas entre as
-      que você errou, não sorteadas como numa prova.</p>
+    <p>Você acertou <strong>${certos} de ${nIt}</strong> ${nIt === 1 ? 'item revisado' : 'itens revisados'}.</p>
+    <p class="mudo">Cada item tem a própria contagem: o que você acertou volta em intervalos maiores
+      (${C.INTERVALOS.join(', ')} dias); o que errou ou deixou em branco volta amanhã. A questão sai da Revisão quando
+      todos os itens dela estiverem dominados.${so ? ' Os itens que você já tinha acertado apareceram só como contexto e não entram na nota.' : ''}
+      Não há posição estimada aqui: as questões foram escolhidas entre as que você errou, não sorteadas como numa prova.</p>
     <a class="btn btn-sec btn-peq" href="#/caderno">Abrir a Revisão</a>`;
 }
 
@@ -2744,7 +2786,8 @@ function htmlQuestaoCorrecao(q, i, t) {
     return `<li class="questao"><p class="mudo">A questão ${N.esc(t.questoes[i])} não está mais no banco.</p></li>`;
   }
   const resp = t.respostas[q.id] || '';
-  const d = N.corrigirQuestao(q, resp);
+  const fx = N.itensFixosDe(t.itensFixos, q.id);
+  const d = N.corrigirQuestao(q, resp, fx);
   const tema = nomeTema(q);
   const duvida = (t.duvidas || []).includes(q.id);
   const seg = t.tempos && t.tempos[q.id];
@@ -2757,9 +2800,14 @@ function htmlQuestaoCorrecao(q, i, t) {
   if (q.t === 'A') {
     corpo += `<ol class="itens itens-corr">${q.i
       .map((it, k) => {
+        const g = q.g[k];
+        if (fx.has(k) && g !== 'A') {
+          // revisão só dos itens pendentes: este não foi perguntado
+          return `<li class="item corr-fixo" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
+            <div class="corr-box"><span class="corr-txt">já tinha acertado · gabarito: <b>${g}</b></span></div></li>`;
+        }
         const m = d.marcas[k];
         const sua = resp[k] === 'V' || resp[k] === 'F' ? resp[k] : '–';
-        const g = q.g[k];
         const icone = { C: '✓', E: '✗', B: '–', A: 'A' }[m];
         const dk = (t.duvItens || []).includes(`${q.id}:${k}`);
         return `<li class="item corr-${m}" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
@@ -3076,7 +3124,23 @@ async function comecarDoCaderno(mat, ids, cronometro = false) {
   await carregarBanco(mat);
   const pool = ids.map((id) => E.porId[id]).filter(Boolean);
   if (!pool.length) return toast('Nenhuma questão disponível.', 'erro');
-  comecarSimulado({ ...configPadrao(mat), n: pool.length, cronometro, origem: 'caderno' }, pool);
+  // padrão: só os itens pendentes; os já acertados aparecem respondidos, como contexto
+  let fixos = null;
+  if (E.prefs.revisarItens !== 'inteira') {
+    const tents = C.tentativasPorQuestao(N.lerHistorico());
+    const cad = C.lerCaderno().itens;
+    fixos = pool.flatMap((q) => C.itensFixos(q, C.situacao(q.id, tents[q.id], cad[q.id])));
+  }
+  comecarSimulado({ ...configPadrao(mat), n: pool.length, cronometro, origem: 'caderno' }, pool, { fixos });
+}
+
+/** "itens 1 e 3 pendentes", para o cartão da questão na Revisão (só quando não são todos os itens). */
+function textoPendentes(s, q) {
+  if (!q || q.t !== 'A' || !s.pendentes.length || s.estado === 'dominada' || s.estado === 'arquivada') return '';
+  const validos = q.g.split('').filter((g) => g !== 'A').length;
+  if (s.pendentes.length >= validos) return 'todos os itens pendentes';
+  const l = s.pendentes;
+  return `${l.length === 1 ? 'item' : 'itens'} ${l.length === 1 ? l[0] : `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}`} ${l.length === 1 ? 'pendente' : 'pendentes'}`;
 }
 
 function htmlItemCaderno(s) {
@@ -3085,11 +3149,12 @@ function htmlItemCaderno(s) {
   const ult = s.ultima ? `última vez: ${NOME_RESULTADO[s.ultima.r]} em ${N.fmtData(s.ultima.em, false)}` : '';
   const a = s.anotacao;
   const sid = N.esc(s.id);
+  const pend = textoPendentes(s, q);
   return `<li class="cad-item est-${s.estado}" data-id="${sid}">
     <div class="cad-cab"><span class="cad-tit">${q ? `ANPEC ${q.a} · questão ${q.n}` : N.esc(s.id)}</span>
       <span class="cad-estado">${textoEstado(s)}</span></div>
-    <p class="cad-meta">${N.esc(N.MATERIAS[s.materia] || s.materia)}${tema ? ' · ' + N.esc(tema) : ''}</p>
-    <p class="cad-hist">${s.tentativas} tentativa${s.tentativas === 1 ? '' : 's'} · ${s.erros} erro${s.erros === 1 ? '' : 's'}${ult ? ' · ' + ult : ''}${s.fav ? ' · <span class="cad-fav">★ favorita</span>' : ''}</p>
+    <p class="cad-meta">${N.esc(N.MATERIAS[s.materia] || s.materia)}${tema ? ' · ' + N.esc(tema) : ''}${pend ? ` · <span class="cad-pend">${pend}</span>` : ''}</p>
+    <p class="cad-hist">${s.tentativas} tentativa${s.tentativas === 1 ? '' : 's'} · ${s.erros} erro${s.erros === 1 ? '' : 's'}${s.emDuvida ? ` · ${s.emDuvida} ${s.emDuvida === 1 ? 'item acertado' : 'itens acertados'} em dúvida` : ''}${ult ? ' · ' + ult : ''}${s.fav ? ' · <span class="cad-fav">★ favorita</span>' : ''}</p>
     ${a && (a.motivo || a.nota) ? `<p class="cad-nota">${a.motivo ? `<strong>${N.esc(nomeMotivo(a.motivo))}.</strong> ` : ''}${N.esc(a.nota || '')}</p>` : ''}
     <div class="cad-acoes">
       ${q ? `<button type="button" class="btn btn-sec btn-peq" data-refazer="${sid}">Refazer</button>` : ''}
@@ -3124,14 +3189,14 @@ async function viewCaderno() {
   const lista = C.ordenar(C.montarCaderno(N.lerHistorico()));
   const dias = `${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias`;
   const topo = `<section class="inicio-topo">
-      ${htmlTopo('Revisão', `<p class="lead-sm cad-lead">Suas questões erradas, de volta no momento certo: ${dias} depois.</p>`)}
+      ${htmlTopo('Revisão', `<p class="lead-sm cad-lead">Os itens que você errou, de volta no momento certo: ${dias} depois.</p>`)}
     </section>`;
   if (!lista.length) {
     // vazio: explica como ele se enche sozinho
     const passos = [
-      ['Entra sozinha', 'Errou uma questão num simulado? Ela vem para cá, sem você fazer nada.',
+      ['Entra sozinha', 'Errou um item num simulado, ou acertou em dúvida? A questão vem para cá, sem você fazer nada.',
         '<span class="gf-vf"><b class="erro">✗</b><em>errou → revisão</em></span>'],
-      ['Volta no dia certo', `Para revisão em ${dias}: acertou, o intervalo cresce; errou, recomeça.`, FIG_GUIA.caderno],
+      ['Volta no dia certo', `Você refaz só os itens que errou, em ${dias}: acertou, o intervalo cresce; errou, recomeça.`, FIG_GUIA.caderno],
       ['Você anota o porquê', 'Teoria, conta, desatenção… Os motivos mais comuns aparecem em Desempenho.',
         '<span class="gf-motivos"><i>Errei a conta</i><i>Teoria</i></span>'],
     ];
@@ -3182,6 +3247,11 @@ async function viewCaderno() {
         <div class="campo"><label class="rotulo" for="cad-sim-n">Quantas</label>
           <select id="cad-sim-n">${[5, 10, 15, 20].map((n) => `<option value="${n}" ${n === estadoCaderno.simN ? 'selected' : ''}>até ${n}</option>`).join('')}</select></div>
       </div>
+      <div class="seg cad-modo" role="group" aria-label="O que responder em cada questão">${[
+        ['pendentes', 'Só os itens pendentes'],
+        ['inteira', 'Questão inteira'],
+      ].map(([v, r]) => `<button type="button" data-revisar-itens="${v}" aria-pressed="${(E.prefs.revisarItens === 'inteira' ? 'inteira' : 'pendentes') === v}">${r}</button>`).join('')}</div>
+      <p class="mudo cad-modo-txt" id="cad-modo-txt"></p>
       <label class="opcao"><input type="checkbox" id="cad-sim-crono" ${estadoCaderno.simCrono ? 'checked' : ''}> Com o tempo oficial (${MIN_POR_Q} min por questão)</label>
       <div class="cad-sim-pe">
         <span class="resumo-pool" id="cad-sim-info" aria-live="polite"></span>
@@ -3271,6 +3341,20 @@ async function viewCaderno() {
     const todas = escolhidasSimulado();
     const n = Math.min(estadoCaderno.simN, todas.length);
     const info = document.getElementById('cad-sim-info');
+    // quantos itens ficam para responder nas questões que entram
+    const inteira = E.prefs.revisarItens === 'inteira';
+    let nIt = 0, nTot = 0;
+    for (const s of todas.slice(0, n)) {
+      const q = E.porId[s.id];
+      const tot = q.t === 'A' ? q.g.split('').filter((g) => g !== 'A').length : 1;
+      nTot += tot;
+      nIt += inteira ? tot : tot - C.itensFixos(q, s).length;
+    }
+    document.getElementById('cad-modo-txt').textContent = !n
+      ? ''
+      : inteira
+        ? 'Você responde todos os itens de novo; cada item conta na revisão dele.'
+        : `Você responde ${nIt} de ${nTot} itens; os que já acertou aparecem respondidos, só para dar o contexto.`;
     document.getElementById('cad-sim-comecar').disabled = !n;
     info.innerHTML = !todas.length
       ? '<span class="aviso-txt">Nenhuma questão com essas escolhas.</span>'
@@ -3295,6 +3379,14 @@ async function viewCaderno() {
   aoMudar('cad-sim-sel', 'simSel');
   aoMudar('cad-sim-n', 'simN', Number);
   aoMudar('cad-sim-crono', 'simCrono');
+  app.querySelectorAll('[data-revisar-itens]').forEach((b) =>
+    b.addEventListener('click', () => {
+      E.prefs.revisarItens = b.dataset.revisarItens;
+      N.gravarPrefs(E.prefs);
+      app.querySelectorAll('[data-revisar-itens]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      desenharSimulado();
+    })
+  );
   document.getElementById('cad-sim-comecar').addEventListener('click', () => {
     const ids = escolhidasSimulado().slice(0, estadoCaderno.simN).map((s) => s.id);
     comecarDoCaderno(estadoCaderno.simMat, ids, estadoCaderno.simCrono);
@@ -4265,8 +4357,9 @@ function abrirAjuda() {
       <strong>Continuar em outro aparelho</strong>: um QR Code leva as respostas e o tempo que resta.</p>
       <p class="ajuda-teclas">No teclado: <kbd>V</kbd> e <kbd>F</kbd> marcam o item, <kbd>D</kbd> logo depois põe esse item em dúvida,
       <kbd>0</kbd> a <kbd>4</kbd> escolhem o item e <kbd>←</kbd> <kbd>→</kbd> trocam de questão.</p>`],
-    ['caderno', 'Revisão automática', `<p>Toda questão que você erra entra na <strong>Revisão</strong> e volta
-      ${C.INTERVALOS.slice(0, -1).join(', ')} e ${fim} dias depois: acertou, o intervalo cresce; errou, ela volta no dia seguinte.
+    ['caderno', 'Revisão automática', `<p>Todo item que você erra (ou acerta em dúvida) entra na <strong>Revisão</strong> e volta
+      ${C.INTERVALOS.slice(0, -1).join(', ')} e ${fim} dias depois. Você refaz só esses itens; os outros aparecem já respondidos.
+      Acertou, o intervalo cresce; errou, o item volta no dia seguinte.
       Na correção, <strong>Guardar para revisão</strong> guarda qualquer outra, com o motivo e uma anotação.</p>`],
     ['desempenho', 'Desempenho e backup', `<p>Sua nota a cada simulado, os temas com mais erros e uma posição estimada entre os
       candidatos. Sem login, o histórico e a Revisão ficam só neste navegador: use <strong>Exportar tudo</strong> de vez em

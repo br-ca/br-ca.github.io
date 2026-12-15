@@ -4,7 +4,7 @@
 // O histórico é a fonte das tentativas: cada simulado entregue já guarda o resultado de cada item.
 // O caderno só guarda o que não dá para tirar dele: o motivo, a anotação, a favorita, quando a
 // questão foi guardada à mão e se foi tirada das revisões.
-import * as N from './nucleo.js?v=20261207j';
+import * as N from './nucleo.js?v=20261207k';
 
 export const CHAVE = 'anpec_sim_v1_caderno'; // { versao: 1, itens: { [questaoId]: Anotacao } }
 // Anotacao: { em, atualizado, motivo, nota, fav, arquivada (instante ou null) }
@@ -90,18 +90,68 @@ function resultadoDe(marcas) {
   return /^C+$/.test(m) ? 'C' : 'P';
 }
 
-/** Tentativas de cada questão, da mais antiga à mais recente: { id: [{ em, r, rq, tentativa }] } */
+/**
+ * Tentativas de cada questão, da mais antiga à mais recente: { id: [{ em, r, rq, tentativa, m, duv }] }
+ *   m: marcas de cada item (C/E/B/A; A também para o item que não foi perguntado na revisão)
+ *   duv: itens marcados "em dúvida" nessa tentativa
+ */
 export function tentativasPorQuestao(hist) {
   const mapa = {};
   for (const t of hist.tentativas) {
+    const dv = new Set(t.duvItens || []);
     for (const d of (t.resultado && t.resultado.det) || []) {
       const r = resultadoDe(d.marcas);
       if (!r) continue;
-      (mapa[d.id] || (mapa[d.id] = [])).push({ em: t.fim || 0, r, rq: d.rq, tentativa: t.id });
+      const m = String(d.marcas || '');
+      const duv = [];
+      if (dv.size) for (let k = 0; k < m.length; k++) if (dv.has(`${d.id}:${k}`)) duv.push(k);
+      (mapa[d.id] || (mapa[d.id] = [])).push({ em: t.fim || 0, r, rq: d.rq, tentativa: t.id, m, duv });
     }
   }
   for (const lista of Object.values(mapa)) lista.sort((x, y) => x.em - y.em);
   return mapa;
+}
+
+/**
+ * Revisão item a item: só os itens que você já errou (ou acertou marcando "em dúvida") entram, cada um
+ * com a própria contagem. Um acerto sem dúvida conta; errar, acertar em dúvida ou deixar em branco
+ * recomeça a contagem. Itens anulados ou que não foram perguntados não mexem em nada.
+ * @returns {{k, falhas, porDuvida, acertos, ultima, ultFalha, prox, dominado}[]}
+ */
+export function situacaoItens(tentativas) {
+  const ts = tentativas || [];
+  const n = ts.reduce((mx, x) => Math.max(mx, String(x.m || '').length), 0);
+  const itens = [];
+  for (let k = 0; k < n; k++) {
+    let falhas = 0, porDuvida = 0, ultFalha = null, acertos = 0, primeiro = null, ultima = null;
+    for (const x of ts) {
+      const c = String(x.m || '')[k];
+      if (!c || c === 'A') continue;
+      const duvida = c === 'C' && x.duv && x.duv.includes(k);
+      if (c === 'E' || duvida) {
+        falhas++;
+        if (duvida) porDuvida++;
+        ultFalha = ultima = x.em;
+        acertos = 0;
+        primeiro = null;
+        continue;
+      }
+      if (ultFalha === null) continue; // antes do primeiro erro, o item não está na revisão
+      if (c === 'C') {
+        acertos++;
+        if (acertos === 1) primeiro = x.em;
+      } else {
+        acertos = 0; // em branco: ainda não lembrou
+        primeiro = null;
+      }
+      ultima = x.em;
+    }
+    if (!falhas) continue;
+    const prox = ultima + INTERVALOS[Math.min(acertos, INTERVALOS.length - 1)] * DIA;
+    const dominado = acertos >= ACERTOS_PARA_DOMINAR && ultima - primeiro >= DIAS_PARA_DOMINAR * DIA;
+    itens.push({ k, falhas, porDuvida, acertos, ultima, ultFalha, prox, dominado });
+  }
+  return itens;
 }
 
 function inicioDoDia(ts) {
@@ -122,27 +172,40 @@ export function diasAte(ts, agora = Date.now()) {
 export function situacao(id, tentativas, anotacao, agora = Date.now()) {
   const ts = tentativas || [];
   const erros = ts.filter((x) => x.r === 'E').length;
-  if (!erros && !anotacao) return null;
-  let ultErro = null;
-  for (let i = ts.length - 1; i >= 0; i--) if (ts[i].r === 'E') { ultErro = ts[i]; break; }
-  // a contagem recomeça no último erro; sem erro, quando a questão foi guardada
-  const ref = ultErro ? ultErro.em : anotacao.em || 0;
-  let acertos = 0, primeiroAcerto = null, ultima = ref;
-  for (const x of ts) {
-    if (x.em <= ref) continue;
-    if (x.r === 'C') {
-      acertos++;
-      if (acertos === 1) primeiroAcerto = x.em;
-    } else {
-      acertos = 0; // em branco ou em parte: ainda não lembrou
-      primeiroAcerto = null;
+  const itens = situacaoItens(ts);
+  if (!itens.length && !anotacao) return null;
+  let acertos, prox, dominada, ultFalha;
+  let pendentes = [];
+  if (itens.length) {
+    // a questão segue os itens: volta quando o primeiro item pendente chega a hora; sai quando todos forem dominados
+    pendentes = itens.filter((x) => !x.dominado);
+    const base = pendentes.length ? pendentes : itens;
+    acertos = Math.min(...base.map((x) => x.acertos));
+    prox = Math.min(...base.map((x) => x.prox));
+    dominada = !pendentes.length;
+    ultFalha = Math.max(...itens.map((x) => x.ultFalha));
+  } else {
+    // guardada à mão e nunca errada: a questão inteira, contada a partir de quando foi guardada
+    const ref = anotacao.em || 0;
+    let primeiroAcerto = null, ultima = ref;
+    acertos = 0;
+    for (const x of ts) {
+      if (x.em <= ref) continue;
+      if (x.r === 'C') {
+        acertos++;
+        if (acertos === 1) primeiroAcerto = x.em;
+      } else {
+        acertos = 0; // em branco ou em parte: ainda não lembrou
+        primeiroAcerto = null;
+      }
+      ultima = x.em;
     }
-    ultima = x.em;
+    prox = ultima + INTERVALOS[Math.min(acertos, INTERVALOS.length - 1)] * DIA;
+    dominada = acertos >= ACERTOS_PARA_DOMINAR && ultima - primeiroAcerto >= DIAS_PARA_DOMINAR * DIA;
+    ultFalha = null;
   }
-  const prox = ultima + INTERVALOS[Math.min(acertos, INTERVALOS.length - 1)] * DIA;
-  const dominada = acertos >= ACERTOS_PARA_DOMINAR && ultima - primeiroAcerto >= DIAS_PARA_DOMINAR * DIA;
   // tirada das revisões; um erro novo depois disso a traz de volta
-  const arquivada = !!(anotacao && anotacao.arquivada && (!ultErro || ultErro.em <= anotacao.arquivada));
+  const arquivada = !!(anotacao && anotacao.arquivada && (!ultFalha || ultFalha <= anotacao.arquivada));
   let estado = 'aguardando';
   if (arquivada) estado = 'arquivada';
   else if (dominada) estado = 'dominada';
@@ -151,20 +214,37 @@ export function situacao(id, tentativas, anotacao, agora = Date.now()) {
     id,
     materia: id.split('_')[0],
     erros,
+    emDuvida: itens.filter((x) => x.porDuvida).length,
     tentativas: ts.length,
     ultima: ts.length ? ts[ts.length - 1] : null,
     acertos,
     prox,
     estado,
+    // itens que ainda precisam ser respondidos (vazio: a questão inteira)
+    pendentes: pendentes.map((x) => x.k),
+    itensNaRevisao: itens.map((x) => x.k),
     anotacao: anotacao || null,
     fav: !!(anotacao && anotacao.fav),
   };
 }
 
+/**
+ * Itens que aparecem já respondidos (só como contexto) quando a revisão é só dos itens pendentes:
+ * os que não estão pendentes nem anulados. Nada fica fixo se a questão é numérica, se não há item
+ * pendente (guardada à mão, ou dominada) ou se todos os itens estão pendentes.
+ */
+export function itensFixos(q, s) {
+  if (!q || q.t !== 'A' || !s || !s.pendentes || !s.pendentes.length) return [];
+  const fixos = [];
+  for (let k = 0; k < q.g.length; k++) if (q.g[k] !== 'A' && !s.pendentes.includes(k)) fixos.push(`${q.id}:${k}`);
+  return fixos;
+}
+
 /** Todas as questões do caderno, a partir do histórico e das anotações. */
 export function montarCaderno(hist, caderno = lerCaderno(), agora = Date.now()) {
   const tents = tentativasPorQuestao(hist);
-  const ids = new Set([...Object.keys(caderno.itens), ...Object.keys(tents).filter((id) => tents[id].some((x) => x.r === 'E'))]);
+  // entram as erradas e as que tiveram item acertado "em dúvida" (situacao decide), mais as guardadas à mão
+  const ids = new Set([...Object.keys(caderno.itens), ...Object.keys(tents).filter((id) => tents[id].some((x) => x.r === 'E' || x.duv.length))]);
   const lista = [];
   for (const id of ids) {
     const s = situacao(id, tents[id], caderno.itens[id], agora);

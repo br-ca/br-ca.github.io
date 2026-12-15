@@ -4,7 +4,7 @@
 // ctx (vem do app): { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar }
 //   testar(materia): começa o simulado de 5 questões (devolve false se não começou)
 
-const VERSAO = '20261207j';
+const VERSAO = '20261207k';
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOLGA = 6; // espaço entre o destaque e a borda do que ele destaca
 const RESPIRO = 28; // no computador: 12 px entre o balão e o alvo, 16 px até a borda da tela
@@ -83,7 +83,7 @@ function passosSite(ctx) {
       rota: '#/caderno',
       alvo: ['.cad-vazio-card .previas', '.cad-hoje', '.page-title'],
       titulo: 'Revisão',
-      texto: `Toda questão que você erra entra aqui e volta ${iv.slice(0, -1).join(', ')} e ${iv[iv.length - 1]} dias depois. Dá para anotar por que errou e refazer só essas.`,
+      texto: `Todo item que você erra entra aqui e volta ${iv.slice(0, -1).join(', ')} e ${iv[iv.length - 1]} dias depois. Você refaz só os itens que errou e pode anotar o porquê.`,
     },
     {
       rota: '#/desempenho',
