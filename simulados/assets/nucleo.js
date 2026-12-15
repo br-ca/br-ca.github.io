@@ -133,9 +133,12 @@ export function sanearTentativa(t) {
   const config = { materia: t.materia, tipos: ['A', 'B', 'AB'].includes(c.tipos) ? c.tipos : 'AB', cronometro: !!c.cronometro };
   if (typeof c.n === 'number') config.n = contagem(c.n, 100);
   if (Array.isArray(c.temas)) config.temas = c.temas.filter((x) => typeof x === 'string' && RE_COD.test(x)).slice(0, 80);
+  if (Array.isArray(c.subs)) config.subs = c.subs.filter((x) => typeof x === 'string' && RE_COD.test(x)).slice(0, 80);
+  if (c.soIneditas === true) config.soIneditas = true;
   if (typeof c.anoIni === 'number') config.anoIni = contagem(c.anoIni, 3000);
   if (typeof c.anoFim === 'number') config.anoFim = contagem(c.anoFim, 3000);
-  if (c.origem === 'caderno' || c.origem === 'tema' || c.origem === 'oficial') config.origem = c.origem;
+  if (['caderno', 'tema', 'oficial', 'busca'].includes(c.origem)) config.origem = c.origem;
+  if (typeof c.busca === 'string') config.busca = c.busca.slice(0, 80);
   const it = r.itens && typeof r.itens === 'object' ? r.itens : {};
   const nu = r.numericas && typeof r.numericas === 'object' ? r.numericas : {};
   const n = contagem(r.n, 100) || det.length;
@@ -171,6 +174,15 @@ export function sanearTentativa(t) {
   if (Array.isArray(t.duvidas)) {
     const dv = t.duvidas.filter((id) => typeof id === 'string' && questoes.includes(id));
     if (dv.length) limpa.duvidas = [...new Set(dv)];
+  }
+  if (t.papel) limpa.papel = true; // resolvida no papel, respostas lançadas depois no cartão
+  // segundos em cada questão (modo "Uma por vez")
+  if (t.tempos && typeof t.tempos === 'object') {
+    const tp = {};
+    for (const id of questoes) {
+      if (temChave(t.tempos, id) && typeof t.tempos[id] === 'number' && t.tempos[id] > 0) tp[id] = Math.round(entre(t.tempos[id], 0, 1e5));
+    }
+    if (Object.keys(tp).length) limpa.tempos = tp;
   }
   const rc = t.recorrigida;
   if (rc && typeof rc === 'object') {
@@ -395,14 +407,28 @@ export function questoesVistas(hist) {
   return vistos;
 }
 
-export function filtrarBanco(banco, cfg) {
+/** Tema de um subtema do edital: '3.4.1' -> '3'. */
+export function temaDoSub(ts) {
+  return String(ts || '').split('.')[0];
+}
+
+/**
+ * Questões que atendem às escolhas. cfg.subs lista os subtemas marcados só dos temas em que parte deles foi
+ * desmarcada (vazio = todos os subtemas dos temas escolhidos); cfg.soIneditas deixa de fora as já resolvidas.
+ */
+export function filtrarBanco(banco, cfg, vistos = null) {
   const temas = cfg.temas && cfg.temas.length ? new Set(cfg.temas) : null;
+  const subs = cfg.subs && cfg.subs.length ? new Set(cfg.subs) : null;
+  const restritos = subs ? new Set([...subs].map(temaDoSub)) : null;
+  const semVistas = cfg.soIneditas && vistos;
   return banco.filter(
     (q) =>
       q.a >= cfg.anoIni &&
       q.a <= cfg.anoFim &&
       (cfg.tipos === 'AB' || cfg.tipos === q.t) &&
-      (!temas || temas.has(q.tc || '0'))
+      (!temas || temas.has(q.tc || '0')) &&
+      (!restritos || !restritos.has(q.tc || '0') || subs.has(q.ts)) &&
+      (!semVistas || !vistos[q.id])
   );
 }
 

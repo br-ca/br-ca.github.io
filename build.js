@@ -773,7 +773,9 @@ function renderHtmlDocument({ title, description, activePage, pagePath, depth = 
     canonicalUrl = `${rawBase}/`;
   }
 
-  const avatarUrl = siteConfig.avatar ? (siteConfig.avatar.startsWith('http') ? siteConfig.avatar : `${rawBase}/${siteConfig.avatar.replace(/^\//, '')}`) : '';
+  // pré-visualização do link (WhatsApp, LinkedIn, Telegram): monograma BCA, 600x600 e ~30 KB
+  // (o WhatsApp ignora imagens pesadas; a foto não é usada aqui de propósito)
+  const ogImageUrl = `${rawBase}/assets/images/og-site.jpg`;
 
   const blogPostingLdJson = postMeta ? `\n  <script type="application/ld+json">\n  ${JSON.stringify({
     '@context': 'https://schema.org',
@@ -806,8 +808,16 @@ function renderHtmlDocument({ title, description, activePage, pagePath, depth = 
   <meta property="og:description" content="${pageDesc}">
   <meta property="og:type" content="${ogType}">
   <meta property="og:url" content="${canonicalUrl}">
-  <meta property="og:image" content="${avatarUrl}">
+  <meta property="og:site_name" content="${siteConfig.name}">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:image" content="${ogImageUrl}">
+  <meta property="og:image:secure_url" content="${ogImageUrl}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="600">
+  <meta property="og:image:height" content="600">
+  <meta property="og:image:alt" content="${siteConfig.initials || siteConfig.name}: ${siteConfig.name}, Economia FEARP-USP">
   <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="${ogImageUrl}">
 
   <!-- JSON-LD Structured Data for Academic Person -->
   <script type="application/ld+json">
