@@ -1,11 +1,11 @@
 {
- "gerado_em": "2026-12-15T15:54:54",
- "versao": "33dd740774",
+ "gerado_em": "2026-12-15T19:23:50",
+ "versao": "d4e4b846a4",
  "materias": [
   {
    "id": "MICRO",
    "nome": "Microeconomia",
-   "arquivo": "questoes_MICRO.json?v=79729afa95",
+   "arquivo": "questoes_MICRO.json?v=ad25f3e1d1",
    "total": 502,
    "tipoA": 422,
    "tipoB": 80,
@@ -50,17 +50,17 @@
     {
      "c": "1",
      "nome": "Demanda do Consumidor",
-     "n": 131,
+     "n": 127,
      "subs": [
       {
        "c": "1.1",
        "nome": "Teoria do Consumidor",
-       "n": 114
+       "n": 104
       },
       {
        "c": "1.2",
        "nome": "Curva de Demanda",
-       "n": 17
+       "n": 23
       }
      ]
     },
@@ -72,17 +72,17 @@
       {
        "c": "2.1",
        "nome": "Teoria da produção",
-       "n": 44
+       "n": 35
       },
       {
        "c": "2.2",
        "nome": "Custo",
-       "n": 32
+       "n": 36
       },
       {
        "c": "2.3",
        "nome": "Curva de Oferta da Firma e da Indústria de curto e longo prazos",
-       "n": 5
+       "n": 10
       }
      ]
     },
@@ -94,22 +94,22 @@
       {
        "c": "3.1",
        "nome": "Concorrência Perfeita",
-       "n": 38
+       "n": 30
       },
       {
        "c": "3.2",
        "nome": "Monopólio",
-       "n": 38
+       "n": 37
       },
       {
        "c": "3.3",
        "nome": "Concorrência Monopolística",
-       "n": 3
+       "n": 5
       },
       {
        "c": "3.4.1",
        "nome": "Modelos Clássicos",
-       "n": 40
+       "n": 41
       },
       {
        "c": "3.4.2",
@@ -119,44 +119,44 @@
       {
        "c": "3.5",
        "nome": "Formação de Preços e Fatores de Produção",
-       "n": 9
+       "n": 15
       }
      ]
     },
     {
      "c": "4",
      "nome": "Equilíbrio Geral e Teoria do Bem-estar",
-     "n": 89,
+     "n": 91,
      "subs": [
       {
        "c": "4.1",
        "nome": "Troca Pura",
-       "n": 18
+       "n": 31
       },
       {
        "c": "4.2",
        "nome": "Troca com Produção",
-       "n": 5
+       "n": 6
       },
       {
        "c": "4.3",
        "nome": "Caixa de Edgeworth",
-       "n": 32
+       "n": 9
       },
       {
        "c": "4.4",
        "nome": "Bens Públicos",
-       "n": 10
+       "n": 11
       },
       {
        "c": "4.5",
        "nome": "Externalidades",
-       "n": 23
+       "n": 26
       },
       {
        "c": "4.6",
        "nome": "Teoria da escolha coletiva, teorema de impossibilidade de Arrow, teoria do eleitor mediano",
-       "n": 1
+       "n": 8
       }
      ]
     },
@@ -168,12 +168,12 @@
       {
        "c": "5.1",
        "nome": "Seleção adversa",
-       "n": 9
+       "n": 8
       },
       {
        "c": "5.2",
        "nome": "Perigo Moral",
-       "n": 2
+       "n": 3
       },
       {
        "c": "5.3",
@@ -200,27 +200,27 @@
     {
      "c": "6",
      "nome": "Teoria dos Jogos",
-     "n": 46,
+     "n": 47,
      "subs": [
       {
        "c": "6.1",
        "nome": "Equilíbrio de Nash",
-       "n": 38
+       "n": 25
       },
       {
        "c": "6.2",
        "nome": "Equilíbrio de Nash em Estratégias Mistas",
-       "n": 2
+       "n": 3
       },
       {
        "c": "6.3",
        "nome": "Jogo Repetido",
-       "n": 2
+       "n": 6
       },
       {
        "c": "6.4",
        "nome": "Equilíbrio Perfeito em Subjogos",
-       "n": 1
+       "n": 10
       },
       {
        "c": "6.5",
@@ -237,12 +237,17 @@
     {
      "c": "7",
      "nome": "Escolha Intertemporal e Mercado de Ativos",
-     "n": 2,
+     "n": 3,
      "subs": [
       {
        "c": "7.2",
        "nome": "Valor presente e taxa de juros",
        "n": 2
+      },
+      {
+       "c": "7.3",
+       "nome": "Arbitragem e Valor Presente",
+       "n": 1
       }
      ]
     }
@@ -270,7 +275,7 @@
   {
    "id": "MACRO",
    "nome": "Macroeconomia",
-   "arquivo": "questoes_MACRO.json?v=c6a7824c58",
+   "arquivo": "questoes_MACRO.json?v=b0196d537c",
    "total": 497,
    "tipoA": 419,
    "tipoB": 78,
@@ -315,12 +320,12 @@
     {
      "c": "1",
      "nome": "Contabilidade Nacional",
-     "n": 60,
+     "n": 57,
      "subs": [
       {
        "c": "1.1",
        "nome": "Os conceitos de renda e produto",
-       "n": 31
+       "n": 26
       },
       {
        "c": "1.2",
@@ -329,57 +334,57 @@
       },
       {
        "c": "1.3",
-       "nome": "Taxa de inflação",
+       "nome": "Taxa de inflação: deflator do PIB e índices de preços ao consumidor",
        "n": 4
       },
       {
        "c": "1.4",
-       "nome": "Balanço de pagamentos",
+       "nome": "Balanço de pagamentos (sexta edição do Manual do Balanço de Pagamentos do Fundo Monetário Internacional – BPM6): a conta de transações correntes; a conta capital; a conta financeira",
        "n": 24
+      },
+      {
+       "c": "1.5",
+       "nome": "Contas Nacionais do Brasil",
+       "n": 2
       }
      ]
     },
     {
      "c": "2",
      "nome": "Economia Monetária",
-     "n": 73,
+     "n": 61,
      "subs": [
       {
        "c": "2.2",
        "nome": "Criação de moeda pelos bancos comerciais",
-       "n": 37
+       "n": 29
       },
       {
        "c": "2.3",
-       "nome": "Demanda por moeda",
-       "n": 18
+       "nome": "Demanda por moeda: motivos determinantes da retenção de ativos líquidos",
+       "n": 14
       },
       {
        "c": "2.4",
-       "nome": "Regimes de condução de política monetária",
-       "n": 13
+       "nome": "Regimes de condução de política monetária: metas de agregados monetários; metas de inflação; regra de taxa de juros",
+       "n": 10
       },
       {
        "c": "2.5",
-       "nome": "Instrumentos clássicos de política monetária",
-       "n": 1
-      },
-      {
-       "c": "2.8",
-       "nome": "Taxa de inflação ótima",
-       "n": 4
+       "nome": "Instrumentos clássicos de política monetária: operações de mercado aberto; depósito compulsório; taxa de redesconto",
+       "n": 8
       }
      ]
     },
     {
      "c": "3",
      "nome": "Mercado de Bens e Mercado Financeiro",
-     "n": 61,
+     "n": 64,
      "subs": [
       {
        "c": "3.1",
        "nome": "Equilíbrio no mercado de bens",
-       "n": 36
+       "n": 20
       },
       {
        "c": "3.2",
@@ -387,51 +392,41 @@
        "n": 2
       },
       {
-       "c": "3.4",
-       "nome": "Prêmio de risco",
-       "n": 1
-      },
-      {
        "c": "3.5",
-       "nome": "Modelo IS-LM",
-       "n": 22
+       "nome": "Modelo IS-LM: efeitos de políticas fiscal, monetária e choques financeiros",
+       "n": 42
       }
      ]
     },
     {
      "c": "4",
      "nome": "Mercado de Trabalho e Oferta e Demanda Agregadas",
-     "n": 63,
+     "n": 64,
      "subs": [
       {
        "c": "4.1",
        "nome": "Determinação de salários e preços",
-       "n": 3
-      },
-      {
-       "c": "4.2",
-       "nome": "Taxa natural de desemprego",
        "n": 2
       },
       {
        "c": "4.3",
        "nome": "Oferta e demanda agregadas",
-       "n": 22
+       "n": 29
       },
       {
        "c": "4.4",
-       "nome": "Curvas de Phillips",
-       "n": 32
+       "nome": "Curvas de Phillips: Original; Expectativas adaptativas; Expectativas racionais",
+       "n": 31
       },
       {
        "c": "4.5",
-       "nome": "Modelo IS-LM com Curva de Phillips",
-       "n": 2
+       "nome": "Modelo IS-LM com Curva de Phillips: dinâmica e equilíbrio de médio prazo",
+       "n": 1
       },
       {
        "c": "4.6",
        "nome": "Efeitos de choques de demanda e de oferta",
-       "n": 2
+       "n": 1
       }
      ]
     },
@@ -448,19 +443,19 @@
       {
        "c": "5.2",
        "nome": "Crescimento endógeno",
-       "n": 11
+       "n": 13
       },
       {
-       "c": "5.4",
-       "nome": "Instituições, progresso tecnológico e crescimento",
-       "n": 4
+       "c": "5.3",
+       "nome": "Decomposição (contabilidade) do crescimento",
+       "n": 2
       }
      ]
     },
     {
      "c": "6",
      "nome": "Expectativas, Consumo, Investimento e Desenvolvimentos da Teoria Macroeconômica",
-     "n": 68,
+     "n": 75,
      "subs": [
       {
        "c": "6.2",
@@ -470,84 +465,69 @@
       {
        "c": "6.3",
        "nome": "Teoria da Renda Permanente",
-       "n": 15
+       "n": 22
       },
       {
        "c": "6.4",
        "nome": "Ciclo de Vida",
-       "n": 17
-      },
-      {
-       "c": "6.5",
-       "nome": "Restrição de Crédito",
-       "n": 2
+       "n": 5
       },
       {
        "c": "6.6",
        "nome": "Papel das expectativas",
-       "n": 1
-      },
-      {
-       "c": "6.7",
-       "nome": "Síntese Neoclássica",
-       "n": 5
+       "n": 6
       },
       {
        "c": "6.8",
        "nome": "Crítica das Expectativas Racionais",
-       "n": 5
+       "n": 19
       },
       {
        "c": "6.9",
        "nome": "Teoria dos Ciclos Econômicos Reais",
-       "n": 6
+       "n": 8
       },
       {
        "c": "6.10",
        "nome": "Teoria Novo-Keynesiana",
-       "n": 9
+       "n": 7
       }
      ]
     },
     {
      "c": "7",
      "nome": "Economia Aberta",
-     "n": 87,
+     "n": 89,
      "subs": [
-      {
-       "c": "7.1",
-       "nome": "Abertura dos mercados de bens e dos mercados financeiros",
-       "n": 6
-      },
       {
        "c": "7.2",
        "nome": "Conceitos de taxa de câmbio real e nominal",
-       "n": 25
+       "n": 3
       },
       {
        "c": "7.3",
        "nome": "Teoria da Paridade do Poder de Compra",
-       "n": 6
+       "n": 9
       },
       {
        "c": "7.4",
        "nome": "Poupança, Investimento e Balanço de Transações Correntes",
-       "n": 2
+       "n": 7
       },
       {
        "c": "7.5",
        "nome": "Teoria da Paridade da Taxa de Juros",
-       "n": 8
+       "n": 11
       },
       {
        "c": "7.6",
        "nome": "Condição de Marshall-Lerner e Curva J",
-       "n": 1
+       "n": 2
       },
       {
        "c": "7.7",
        "nome": "Regimes cambiais",
-       "n": 3
+       "n": 6
       },
       {
        "c": "7.9",
@@ -557,29 +537,29 @@
       {
        "c": "7.10",
        "nome": "Efeitos de políticas fiscal, monetária, cambial e comercial",
-       "n": 3
+       "n": 18
       }
      ]
     },
     {
      "c": "8",
      "nome": "Política Fiscal",
-     "n": 28,
+     "n": 30,
      "subs": [
       {
        "c": "8.1",
-       "nome": "Restrição orçamentária do governo",
-       "n": 13
+       "nome": "Restrição orçamentária do governo: déficit, dívida, gastos e impostos",
+       "n": 9
       },
       {
        "c": "8.2",
        "nome": "Equivalência Ricardiana",
-       "n": 8
+       "n": 13
       },
       {
        "c": "8.4",
        "nome": "Dinâmica da Dívida Pública",
-       "n": 7
+       "n": 8
       }
      ]
     }
@@ -622,7 +602,7 @@
   {
    "id": "MAT",
    "nome": "Matemática",
-   "arquivo": "questoes_MAT.json?v=b4c5d4d6b2",
+   "arquivo": "questoes_MAT.json?v=04da0bb15e",
    "total": 494,
    "tipoA": 393,
    "tipoB": 101,
@@ -667,54 +647,49 @@
     {
      "c": "1",
      "nome": "Noção de Conjunto",
-     "n": 26,
+     "n": 25,
      "subs": [
       {
        "c": "1.1",
        "nome": "Relação de pertinência",
-       "n": 6
+       "n": 1
       },
       {
        "c": "1.2",
        "nome": "Relação de inclusão",
-       "n": 2
+       "n": 5
       },
       {
        "c": "1.3",
        "nome": "Operações de interseção, união e diferença",
-       "n": 16
+       "n": 18
       },
       {
-       "c": "1.4",
-       "nome": "Produto cartesiano",
-       "n": 2
+       "c": "1.5",
+       "nome": "Relações",
+       "n": 1
       }
      ]
     },
     {
      "c": "2",
      "nome": "Noções de Geometria Analítica",
-     "n": 25,
+     "n": 23,
      "subs": [
       {
        "c": "2.1",
        "nome": "Coordenadas no plano e no espaço; fórmulas de distância",
-       "n": 1
+       "n": 2
       },
       {
        "c": "2.2",
        "nome": "Vetores livres no plano e no espaço; produto escalar; produto vetorial; perpendicularidade",
-       "n": 7
+       "n": 3
       },
       {
        "c": "2.3",
        "nome": "Equações da reta no plano e no espaço; equações de planos",
-       "n": 11
-      },
-      {
-       "c": "2.4",
-       "nome": "Inequações lineares",
-       "n": 4
+       "n": 16
       },
       {
        "c": "2.5",
@@ -726,17 +701,17 @@
     {
      "c": "3",
      "nome": "Funções",
-     "n": 19,
+     "n": 18,
      "subs": [
       {
        "c": "3.1",
        "nome": "Funções injetoras, sobrejetoras e bijetoras",
-       "n": 13
+       "n": 14
       },
       {
        "c": "3.2",
        "nome": "Representação gráfica",
-       "n": 2
+       "n": 1
       },
       {
        "c": "3.3",
@@ -746,76 +721,81 @@
       {
        "c": "3.4",
        "nome": "Composição de funções",
-       "n": 3
+       "n": 2
       }
      ]
     },
     {
      "c": "4",
      "nome": "Álgebra Linear",
-     "n": 87,
+     "n": 85,
      "subs": [
       {
        "c": "4.1",
        "nome": "Operações com matrizes; matriz inversa, transposta e adjunta",
-       "n": 20
+       "n": 12
       },
       {
        "c": "4.2",
        "nome": "Resolução de sistemas lineares; determinantes; regra de Cramer",
-       "n": 13
+       "n": 19
       },
       {
        "c": "4.3",
        "nome": "Espaços vetoriais; subespaços; base e dimensão",
-       "n": 18
+       "n": 14
       },
       {
        "c": "4.4",
        "nome": "Produto interno; ortogonalidade; projeções",
-       "n": 6
+       "n": 5
       },
       {
        "c": "4.5",
        "nome": "Transformações lineares; núcleo e imagem; matriz de uma transformação linear",
-       "n": 9
+       "n": 14
       },
       {
        "c": "4.6",
        "nome": "Autovalores e autovetores; polinômios característicos; operadores diagonalizáveis",
-       "n": 19
+       "n": 16
       },
       {
        "c": "4.7",
        "nome": "Operadores auto-adjuntos; operadores ortogonais",
-       "n": 2
+       "n": 4
+      },
+      {
+       "c": "4.8",
+       "nome": "Formas bilineares",
+       "n": 1
       }
      ]
     },
     {
      "c": "5",
      "nome": "Funções de uma Variável Real",
-     "n": 84,
+     "n": 87,
      "subs": [
       {
        "c": "5.1",
        "nome": "Limites",
-       "n": 15
+       "n": 11
       },
       {
        "c": "5.2",
        "nome": "Funções contínuas",
-       "n": 4
+       "n": 6
       },
       {
        "c": "5.3",
        "nome": "Funções deriváveis",
-       "n": 15
+       "n": 37
       },
       {
        "c": "5.5",
-       "nome": "Regras de derivação",
-       "n": 2
+       "nome": "Regras de derivação: derivada da soma, do produto, do quociente, regra da cadeia e derivada da inversa",
+       "n": 8
       },
       {
        "c": "5.6",
@@ -825,12 +805,12 @@
       {
        "c": "5.7",
        "nome": "Derivadas sucessivas",
-       "n": 22
+       "n": 1
       },
       {
        "c": "5.9",
        "nome": "Função exponencial e logarítmica",
-       "n": 8
+       "n": 6
       },
       {
        "c": "5.10",
@@ -852,39 +832,49 @@
     {
      "c": "6",
      "nome": "Integrais",
-     "n": 39,
+     "n": 41,
      "subs": [
       {
        "c": "6.1",
        "nome": "Teorema fundamental do cálculo",
-       "n": 6
+       "n": 21
       },
       {
        "c": "6.2",
        "nome": "Primitivação por partes e por substituição",
-       "n": 11
+       "n": 9
       },
       {
        "c": "6.3",
        "nome": "Áreas planas",
-       "n": 8
+       "n": 3
       },
       {
        "c": "6.4",
        "nome": "Integrais impróprias",
-       "n": 14
+       "n": 8
       }
      ]
     },
     {
      "c": "7",
      "nome": "Sequências e Séries",
-     "n": 36,
+     "n": 37,
      "subs": [
       {
        "c": "7.1",
        "nome": "Convergência e divergência de sequências e séries",
-       "n": 36
+       "n": 33
+      },
+      {
+       "c": "7.2",
+       "nome": "Série geométrica",
+       "n": 3
+      },
+      {
+       "c": "7.4",
+       "nome": "Teste da razão",
+       "n": 1
       }
      ]
     },
@@ -894,23 +884,13 @@
      "n": 12,
      "subs": [
       {
-       "c": "8.1",
-       "nome": "Juros simples",
-       "n": 1
-      },
-      {
        "c": "8.2",
        "nome": "Juros compostos",
-       "n": 7
+       "n": 9
       },
       {
        "c": "8.4",
        "nome": "Séries de pagamento",
-       "n": 1
-      },
-      {
-       "c": "8.5",
-       "nome": "Fluxo de caixa",
        "n": 1
       },
       {
@@ -923,64 +903,69 @@
     {
      "c": "9",
      "nome": "Funções de Várias Variáveis Reais",
-     "n": 114,
+     "n": 115,
      "subs": [
       {
        "c": "9.1",
        "nome": "Derivadas parciais; diferencial total; gradiente; regra da cadeia",
-       "n": 29
+       "n": 23
       },
       {
        "c": "9.2",
        "nome": "Funções implícitas",
-       "n": 4
+       "n": 6
       },
       {
        "c": "9.3",
        "nome": "Teorema do envelope",
-       "n": 3
+       "n": 2
       },
       {
        "c": "9.4",
        "nome": "Funções homogêneas; teorema de Euler",
-       "n": 11
+       "n": 10
       },
       {
        "c": "9.5",
        "nome": "Condições de 1ª e 2ª ordens para máximos e mínimos de funções de várias variáveis reais",
-       "n": 20
+       "n": 17
       },
       {
        "c": "9.6",
-       "nome": "Condições de 1ª e 2ª ordens para otimização condicionada com restrições de igualdade e...",
-       "n": 33
+       "nome": "Condições de 1ª e 2ª ordens para otimização condicionada com restrições de igualdade e desigualdade",
+       "n": 43
       },
       {
        "c": "9.7",
        "nome": "Integrais duplas",
-       "n": 14
+       "n": 13
+      },
+      {
+       "c": "9.8",
+       "nome": "Mudança de variáveis em integrais duplas",
+       "n": 1
       }
      ]
     },
     {
      "c": "10",
      "nome": "Equações Diferenciais e em Diferenças",
-     "n": 52,
+     "n": 51,
      "subs": [
       {
        "c": "10.1",
        "nome": "Equações lineares de 1ª ordem",
-       "n": 33
+       "n": 16
       },
       {
        "c": "10.2",
        "nome": "Equações lineares de 2ª ordem com coeficientes constantes",
-       "n": 16
+       "n": 31
       },
       {
        "c": "10.3",
        "nome": "Sistema de duas equações lineares de 1ª ordem homogêneo com coeficientes constantes",
-       "n": 3
+       "n": 4
       }
      ]
     }
@@ -1026,7 +1011,7 @@
   {
    "id": "EST",
    "nome": "Estatística",
-   "arquivo": "questoes_EST.json?v=d80ef924c7",
+   "arquivo": "questoes_EST.json?v=4d0e654ea8",
    "total": 494,
    "tipoA": 389,
    "tipoB": 105,
@@ -1088,49 +1073,49 @@
     {
      "c": "2",
      "nome": "Probabilidade",
-     "n": 138,
+     "n": 136,
      "subs": [
       {
        "c": "2.1",
        "nome": "Definição e propriedades",
-       "n": 49
+       "n": 42
       },
       {
        "c": "2.2",
        "nome": "Variáveis aleatórias discretas e contínuas",
-       "n": 6
+       "n": 2
       },
       {
        "c": "2.3",
        "nome": "Função de probabilidade e densidade de probabilidade",
-       "n": 10
+       "n": 13
       },
       {
        "c": "2.4",
        "nome": "Distribuição conjunta; distribuições marginais; independência estatística",
-       "n": 34
+       "n": 25
       },
       {
        "c": "2.5",
        "nome": "Esperança matemática e variância de uma variável aleatória",
-       "n": 25
+       "n": 37
       },
       {
        "c": "2.6",
        "nome": "Covariância e coeficiente de correlação",
-       "n": 14
+       "n": 17
       }
      ]
     },
     {
      "c": "3",
      "nome": "Principais Distribuições",
-     "n": 51,
+     "n": 55,
      "subs": [
       {
        "c": "3.1",
        "nome": "Principais Distribuições",
-       "n": 51
+       "n": 55
       }
      ]
     },
@@ -1142,7 +1127,7 @@
       {
        "c": "4.1",
        "nome": "Teorema de Tchebycheff",
-       "n": 11
+       "n": 12
       },
       {
        "c": "4.2",
@@ -1152,39 +1137,39 @@
       {
        "c": "4.3",
        "nome": "Teorema Central do Limite",
-       "n": 8
+       "n": 7
       }
      ]
     },
     {
      "c": "5",
      "nome": "Inferência Estatística",
-     "n": 76,
+     "n": 75,
      "subs": [
       {
        "c": "5.1",
        "nome": "Estimação por ponto e por intervalo",
-       "n": 24
+       "n": 5
       },
       {
        "c": "5.2",
        "nome": "Propriedades desejáveis dos estimadores em pequenas e grandes amostras",
-       "n": 13
+       "n": 34
       },
       {
        "c": "5.3",
        "nome": "Intervalo de confiança e teste de hipóteses",
-       "n": 34
+       "n": 29
       },
       {
        "c": "5.4",
        "nome": "Tipos de erro",
-       "n": 4
+       "n": 5
       },
       {
        "c": "5.5",
        "nome": "Nível de significância",
-       "n": 1
+       "n": 2
       }
      ]
     },
@@ -1196,59 +1181,59 @@
       {
        "c": "6.1",
        "nome": "O modelo clássico de regressão linear e suas hipóteses básicas",
-       "n": 26
+       "n": 5
       },
       {
        "c": "6.2",
        "nome": "Estimadores de mínimos quadrados ordinários e suas propriedades",
-       "n": 40
+       "n": 52
       },
       {
        "c": "6.3",
        "nome": "Intervalos de confiança e teste de hipóteses",
-       "n": 17
+       "n": 11
       },
       {
        "c": "6.4",
-       "nome": "Violação das hipóteses básicas do modelo clássico de regressão linear",
-       "n": 17
+       "nome": "Violação das hipóteses básicas do modelo clássico de regressão linear: testes de diagnóstico e procedimentos de correção",
+       "n": 25
       },
       {
        "c": "6.5",
        "nome": "Regressão com variáveis \"dummy\"",
-       "n": 4
+       "n": 10
       },
       {
        "c": "6.6",
        "nome": "Modelos auto-regressivos e de defasagens distribuídas",
-       "n": 4
+       "n": 3
       },
       {
        "c": "6.7",
        "nome": "Modelos de equações simultâneas",
-       "n": 15
+       "n": 17
       }
      ]
     },
     {
      "c": "7",
      "nome": "Séries de Tempo",
-     "n": 51,
+     "n": 50,
      "subs": [
       {
        "c": "7.1",
        "nome": "Introdução a séries de tempo",
-       "n": 11
+       "n": 2
       },
       {
        "c": "7.2",
        "nome": "Modelos auto-regressivos, de médias móveis e mistos",
-       "n": 22
+       "n": 27
       },
       {
        "c": "7.3",
        "nome": "Tendência, passeio aleatório e raízes unitárias",
-       "n": 18
+       "n": 21
       }
      ]
     }
@@ -1297,7 +1282,7 @@
   {
    "id": "EB",
    "nome": "Economia Brasileira",
-   "arquivo": "questoes_EB.json?v=d18ed17adc",
+   "arquivo": "questoes_EB.json?v=8e973369e1",
    "total": 440,
    "tipoA": 440,
    "tipoB": 0,
@@ -1338,107 +1323,107 @@
     {
      "c": "1",
      "nome": "Economia Brasileira do Final do Império ao Fim da I República (1930)",
-     "n": 55,
+     "n": 50,
      "subs": [
       {
        "c": "1.1",
        "nome": "Economia brasileira do final do Império ao fim da I República (1930)",
-       "n": 55
+       "n": 50
       }
      ]
     },
     {
      "c": "2",
      "nome": "Economia Brasileira no Período de 1930 a 1945",
-     "n": 34,
+     "n": 35,
      "subs": [
       {
        "c": "2.1",
        "nome": "Industrialização",
-       "n": 21
+       "n": 11
       },
       {
        "c": "2.2",
        "nome": "Política econômica",
-       "n": 13
+       "n": 24
       }
      ]
     },
     {
      "c": "3",
      "nome": "Economia Brasileira entre 1946 e 1960",
-     "n": 77,
+     "n": 72,
      "subs": [
       {
        "c": "3.1",
        "nome": "Mudanças estruturais e política econômica",
-       "n": 53
+       "n": 49
       },
       {
        "c": "3.2",
        "nome": "Plano de Metas",
-       "n": 24
+       "n": 23
       }
      ]
     },
     {
      "c": "4",
      "nome": "Economia Brasileira no Período 1961-1967",
-     "n": 51,
+     "n": 49,
      "subs": [
       {
        "c": "4.1",
        "nome": "Desaceleração do crescimento econômico",
-       "n": 16
+       "n": 14
       },
       {
        "c": "4.2",
        "nome": "Reformas no sistema fiscal e financeiro",
-       "n": 7
+       "n": 8
       },
       {
        "c": "4.3",
        "nome": "Políticas anti-inflacionárias",
-       "n": 9
+       "n": 4
       },
       {
        "c": "4.4",
        "nome": "Política salarial",
-       "n": 3
+       "n": 1
       },
       {
        "c": "4.5",
        "nome": "Plano Trienal e PAEG",
-       "n": 16
+       "n": 22
       }
      ]
     },
     {
      "c": "5",
      "nome": "Economia Brasileira no Período 1968-1979",
-     "n": 56,
+     "n": 55,
      "subs": [
       {
        "c": "5.1",
        "nome": "Crescimento e política econômica no período 1968-1973",
-       "n": 24
+       "n": 26
       },
       {
        "c": "5.2",
        "nome": "A economia brasileira na década de 1970",
-       "n": 10
+       "n": 8
       },
       {
        "c": "5.3",
        "nome": "Mudanças estruturais e o II PND",
-       "n": 22
+       "n": 21
       }
      ]
     },
     {
      "c": "6",
      "nome": "Economia Brasileira na Década de 1980",
-     "n": 37,
+     "n": 40,
      "subs": [
       {
        "c": "6.1",
@@ -1448,7 +1433,7 @@
       {
        "c": "6.2",
        "nome": "A interrupção do financiamento externo e a política econômica",
-       "n": 24
+       "n": 27
       }
      ]
     },
@@ -1460,34 +1445,34 @@
       {
        "c": "7.1",
        "nome": "A inflação brasileira e o debate sobre suas causas",
-       "n": 6
+       "n": 7
       },
       {
        "c": "7.2",
        "nome": "Os planos de estabilização monetária nas décadas de 1980 e 1990",
-       "n": 24
+       "n": 22
       },
       {
        "c": "7.3",
        "nome": "O Plano Real",
-       "n": 18
+       "n": 19
       }
      ]
     },
     {
      "c": "8",
      "nome": "Abertura Comercial e Financeira",
-     "n": 29,
+     "n": 31,
      "subs": [
       {
        "c": "8.1",
        "nome": "Abertura comercial e financeira",
-       "n": 18
+       "n": 14
       },
       {
        "c": "8.2",
        "nome": "Impactos sobre a economia brasileira",
-       "n": 8
+       "n": 14
       },
       {
        "c": "8.3",
@@ -1499,7 +1484,7 @@
     {
      "c": "9",
      "nome": "Economia Brasileira no Século XXI",
-     "n": 10,
+     "n": 11,
      "subs": [
       {
        "c": "9.1",
@@ -1507,21 +1492,21 @@
        "n": 2
       },
       {
-       "c": "9.2",
-       "nome": "Políticas públicas",
-       "n": 1
-      },
-      {
        "c": "9.3",
        "nome": "Crescimento econômico",
-       "n": 7
+       "n": 8
+      },
+      {
+       "c": "9.4",
+       "nome": "Distribuição de renda",
+       "n": 1
       }
      ]
     },
     {
      "c": "10",
      "nome": "Tópicos Adicionais",
-     "n": 43,
+     "n": 49,
      "subs": [
       {
        "c": "10.1",
@@ -1541,12 +1526,12 @@
       {
        "c": "10.4",
        "nome": "Sistema financeiro",
-       "n": 5
+       "n": 3
       },
       {
        "c": "10.5",
        "nome": "Mercado de trabalho e emprego",
-       "n": 6
+       "n": 8
       },
       {
        "c": "10.6",
@@ -1555,13 +1540,13 @@
       },
       {
        "c": "10.7",
-       "nome": "Reformas institucionais",
-       "n": 6
+       "nome": "Reformas institucionais: trabalhista, previdenciária e tributária",
+       "n": 2
       },
       {
        "c": "10.8",
        "nome": "Pensamento econômico brasileiro",
-       "n": 11
+       "n": 21
       }
      ]
     }
