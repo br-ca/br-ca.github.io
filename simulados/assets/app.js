@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207f';
-import { Nuvem } from './nuvem.js?v=20261207f';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207f';
-import { brCode, qrSvg } from './pix.js?v=20261207f';
-import * as C from './caderno.js?v=20261207f';
+import * as N from './nucleo.js?v=20261207g';
+import { Nuvem } from './nuvem.js?v=20261207g';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207g';
+import { brCode, qrSvg } from './pix.js?v=20261207g';
+import * as C from './caderno.js?v=20261207g';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -983,7 +983,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207f').catch((e) => {
+      modTour = import('./tour.js?v=20261207g').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1022,6 +1022,7 @@ async function viewProva() {
   // prova feita no papel: o cartão-resposta (só a grade de respostas, sem os enunciados)
   let modoCartao = !!atual.impresso && atual.modo === 'cartao';
   if (!Array.isArray(atual.duvidas)) atual.duvidas = [];
+  if (!Array.isArray(atual.duvItens)) atual.duvItens = []; // itens V/F em dúvida ("id:item")
   if (!atual.tempos || typeof atual.tempos !== 'object') atual.tempos = {};
   // dica de uma linha no primeiro simulado (o resto fica no "?" do alto da página)
   const dica = !E.prefs.dicaProva && !N.lerHistorico().tentativas.length
@@ -1077,7 +1078,7 @@ async function viewProva() {
         </div>
       </div>
       ${dica}
-      <ol class="questoes" id="questoes">${qs.map((q, i) => htmlQuestaoProva(q, i, atual.respostas[q.id], atual.duvidas.includes(q.id))).join('')}</ol>
+      <ol class="questoes" id="questoes">${qs.map((q, i) => htmlQuestaoProva(q, i, atual.respostas[q.id], atual.duvidas.includes(q.id), atual.duvItens)).join('')}</ol>
       <div class="foco-nav nao-imprimir" id="foco-nav">
         <button type="button" class="btn btn-sec" id="foco-ant"><span aria-hidden="true">‹</span><span class="foco-rot"> Anterior</span></button>
         <button type="button" class="foco-meio" id="foco-meio" title="Ir para a próxima questão sem resposta"></button>
@@ -1287,7 +1288,20 @@ async function viewProva() {
     trocarModo('cartao');
   });
 
+  // um item V/F "em dúvida" (a bandeira ao lado do V e do F)
+  function alternarDuvItem(id, k) {
+    const chave = `${id}:${k}`;
+    const on = !atual.duvItens.includes(chave);
+    atual.duvItens = on ? [...atual.duvItens, chave] : atual.duvItens.filter((x) => x !== chave);
+    marcarDuvItem(lista.querySelector(`.questao[data-id="${CSS.escape(id)}"] .item[data-k="${k}"]`), on);
+    salvar();
+  }
   lista.addEventListener('click', (ev) => {
+    const di = ev.target.closest('.vf-duv');
+    if (di) {
+      alternarDuvItem(di.closest('.questao').dataset.id, Number(di.closest('.item').dataset.k));
+      return;
+    }
     const d = ev.target.closest('.q-duvida');
     if (d) {
       const id = d.closest('.questao').dataset.id;
@@ -1506,6 +1520,7 @@ async function viewProva() {
   // teclado (fora dos campos de resposta): ← → trocam de questão; 0 a 4 escolhem o item; V e F marcam
   // o item escolhido (ou o primeiro sem resposta) e passam ao seguinte; nas numéricas, um dígito começa a resposta
   let cursor = null; // { i: questão, k: item }
+  let ultimoVF = null; // item que a última tecla V ou F marcou: D logo depois põe esse item em dúvida
   const desenharCursor = () => {
     lista.querySelectorAll('.item.cursor').forEach((x) => x.classList.remove('cursor'));
     const it = cursor && lis[cursor.i].querySelector(`.item[data-k="${cursor.k}"]`);
@@ -1514,6 +1529,7 @@ async function viewProva() {
   // um toque ou clique tira o realce do teclado
   lista.addEventListener('pointerdown', () => {
     cursor = null;
+    ultimoVF = null;
     desenharCursor();
   });
   const naTela = (li) => {
@@ -1531,6 +1547,15 @@ async function viewProva() {
     const i = modoFoco ? iFoco : cursor && naTela(lis[cursor.i]) ? cursor.i : questaoVisivel();
     const q = qs[i];
     const tecla = ev.key.length === 1 ? ev.key.toUpperCase() : ev.key;
+    if (tecla === 'D') {
+      // D: o item que acabou de ser marcado (ou o escolhido com 0 a 4) fica em dúvida; sem item, a questão inteira
+      ev.preventDefault();
+      const alvo = ultimoVF && ultimoVF.i === i ? ultimoVF : cursor && cursor.i === i ? cursor : null;
+      if (q.t === 'A' && alvo) alternarDuvItem(q.id, alvo.k);
+      else lis[i].querySelector('.q-duvida').click();
+      return;
+    }
+    ultimoVF = null;
     if (tecla === 'ArrowRight' || tecla === 'ArrowLeft') {
       const j = i + (tecla === 'ArrowRight' ? 1 : -1);
       if (j < 0 || j >= n) return;
@@ -1560,6 +1585,7 @@ async function viewProva() {
         if (k === undefined) k = 0;
       }
       lis[i].querySelector(`.item[data-k="${k}"] .vf-btn[data-v="${tecla}"]`).click();
+      ultimoVF = { i, k };
       cursor = { i, k: Math.min(k + 1, q.g.length - 1) };
       desenharCursor();
     }
@@ -1571,7 +1597,11 @@ async function viewProva() {
     if (brancos.itens) partes.push(`${brancos.itens} ite${brancos.itens > 1 ? 'ns' : 'm'} V/F`);
     if (brancos.num) partes.push(`${brancos.num} ${brancos.num > 1 ? 'questões' : 'questão'} numérica${brancos.num > 1 ? 's' : ''}`);
     const dv = qs.map((q, k) => (atual.duvidas.includes(q.id) ? k + 1 : 0)).filter(Boolean);
+    // itens em dúvida e em que questões estão
+    const qdi = qs.map((q, k) => [k + 1, atual.duvItens.filter((s) => s.slice(0, -2) === q.id).length]).filter((x) => x[1]);
+    const ndi = qdi.reduce((s, x) => s + x[1], 0);
     const texto = (dv.length ? `Marcadas como em dúvida: ${dv.length > 1 ? 'questões' : 'questão'} ${juntarE(dv)}. ` : '') +
+      (ndi ? `${ndi} ite${ndi > 1 ? 'ns' : 'm'} em dúvida (${qdi.length > 1 ? 'questões' : 'questão'} ${juntarE(qdi.map((x) => x[0]))}). ` : '') +
       (partes.length
         ? `Ficaram em branco: ${partes.join(' e ')}. Em branco vale zero (não desconta). Depois de entregar não é possível alterar as respostas.`
         : 'Depois de entregar não é possível alterar as respostas.');
@@ -1689,7 +1719,7 @@ function htmlFolhaRespostas(qs) {
 const ICO_DUVIDA = `<svg class="ico-duvida" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 14.5V2.5"/><path
   class="ico-duvida-pano" d="M3.5 2.8h8.7l-2 3.2 2 3.2H3.5z"/></svg>`;
 
-function htmlQuestaoProva(q, i, resp, duvida = false) {
+function htmlQuestaoProva(q, i, resp, duvida = false, duvItens = []) {
   const cab = `<div class="q-cab"><span class="q-num">Questão ${i + 1}</span>
     <span class="q-fonte">ANPEC ${q.a} · questão ${q.n} · ${q.t === 'A' ? 'tipo A (V/F)' : 'tipo B (numérica)'}</span>
     <button type="button" class="q-duvida nao-imprimir${duvida ? ' on' : ''}" aria-pressed="${duvida}"
@@ -1699,10 +1729,12 @@ function htmlQuestaoProva(q, i, resp, duvida = false) {
     corpo += `<ol class="itens">${q.i
       .map((it, k) => {
         const r = resp ? resp[k] : '';
-        return `<li class="item" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
+        const dk = duvItens.includes(`${q.id}:${k}`);
+        return `<li class="item${dk ? ' duvida' : ''}" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
           <div class="vf" role="group" aria-label="Item ${k}">${['V', 'F']
             .map((v) => `<button type="button" class="vf-btn${r === v ? ' on' : ''}" data-v="${v}" aria-pressed="${r === v}" title="${v === 'V' ? 'Verdadeiro' : 'Falso'} (tecla ${v})">${v}</button>`)
-            .join('')}</div></li>`;
+            .join('')}<button type="button" class="vf-duv nao-imprimir${dk ? ' on' : ''}" aria-pressed="${dk}" aria-label="Item ${k} em dúvida"
+              title="Item em dúvida (tecla D logo depois do V ou F)">${ICO_DUVIDA}</button></div></li>`;
       })
       .join('')}</ol>`;
   } else {
@@ -1711,6 +1743,14 @@ function htmlQuestaoProva(q, i, resp, duvida = false) {
         aria-label="Resposta numérica da questão ${i + 1}" placeholder="__"></label></div>`;
   }
   return `<li class="questao" id="q-${i + 1}" data-id="${q.id}">${cab}${corpo}</li>`;
+}
+
+function marcarDuvItem(item, on) {
+  const b = item && item.querySelector('.vf-duv');
+  if (!b) return;
+  item.classList.toggle('duvida', on);
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', String(on));
 }
 
 /** Número do item dentro de um círculo, como no caderno de provas da ANPEC. */
@@ -1728,12 +1768,14 @@ function estadoQuestao(q, resp) {
 function atualizarContagem(atual, qs) {
   let resp = 0;
   const duvidas = atual.duvidas || [];
+  const duvItens = atual.duvItens || [];
   qs.forEach((q, i) => {
     const st = estadoQuestao(q, atual.respostas[q.id]);
     if (st !== 'vazia') resp++;
     const chip = document.querySelector(`.chip[data-i="${i}"]`);
     if (chip) {
-      const dv = duvidas.includes(q.id);
+      // o ponto de dúvida vale para a questão inteira ou para algum item dela
+      const dv = duvidas.includes(q.id) || duvItens.some((s) => s.slice(0, -2) === q.id);
       chip.classList.toggle('parcial', st === 'parcial');
       chip.classList.toggle('completa', st === 'completa');
       chip.classList.toggle('duvida', dv);
@@ -1826,6 +1868,7 @@ function vigiarOutrasAbas(atual, qs) {
     if (novo && novo.id === atual.id) {
       atual.respostas = novo.respostas || {};
       atual.duvidas = Array.isArray(novo.duvidas) ? novo.duvidas : [];
+      atual.duvItens = Array.isArray(novo.duvItens) ? novo.duvItens : [];
       // pausa, prazo e impressão feitos na outra aba
       atual.prazo = novo.prazo;
       atual.pausadoEm = novo.pausadoEm || null;
@@ -1879,6 +1922,7 @@ function aplicarRespostas(atual, qs) {
           b.classList.toggle('on', on);
           b.setAttribute('aria-pressed', String(on));
         });
+        marcarDuvItem(item, (atual.duvItens || []).includes(`${q.id}:${k}`));
       });
     } else {
       const inp = li.querySelector('.inp-b');
@@ -1987,6 +2031,7 @@ async function entregar(porTempo, idEsperado) {
     versaoBanco: atual.versaoBanco,
     ...(atual.papel ? { papel: true } : {}),
     ...((atual.duvidas || []).length ? { duvidas: atual.duvidas.filter((id) => qs.some((q) => q.id === id)) } : {}),
+    ...((atual.duvItens || []).length ? { duvItens: atual.duvItens.filter((s) => qs.some((q) => q.id === s.slice(0, -2))) } : {}),
     ...temposDaProva(atual, qs),
     resultado: {
       n: res.n,
@@ -2025,7 +2070,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207f').catch((e) => {
+    modLevar = import('./levar.js?v=20261207g').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2052,7 +2097,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261207f').catch((e) => {
+      modBusca = import('./busca.js?v=20261207g').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2158,6 +2203,7 @@ async function viewResultado(id) {
       ${doCaderno(t) ? '' : `<section class="card"><h2 class="card-sub">Comparado com antes</h2>${htmlComparacao(t)}</section>`}
       <div class="card"><h2 class="card-sub">Resultado por questão (RQ, de −1 a +1)</h2>${svgBarrasRQ(r.det)}</div>
       ${t.tempos ? `<section class="card card-tempo"><h2 class="card-sub">Tempo × resultado por questão</h2>${htmlTempoQuestoes(t)}</section>` : ''}
+      ${htmlDuvidasItens(t)}
       <section class="card comunidade" id="comunidade">${htmlComunidadeInicial()}</section>
     </div>
     ${E.usuario ? '' : `<p class="nota nao-imprimir aviso-backup">O histórico fica só neste navegador, que pode apagá-lo (limpeza de dados,
@@ -2168,7 +2214,7 @@ async function viewResultado(id) {
         <span class="legenda-corr"><span class="m m-C">✓</span> certo <span class="m m-E">✗</span> errado
         <span class="m m-B">–</span> em branco <span class="m m-A">A</span> anulado</span></div>
       <div class="seg filtro-corr nao-imprimir" id="filtro-corr" role="group" aria-label="Quais questões mostrar">${FILTROS_CORRECAO
-        .filter(([v]) => v !== 'duvida' || (t.duvidas || []).length)
+        .filter(([v]) => v !== 'duvida' || (t.duvidas || []).length || (t.duvItens || []).length)
         .map(([v, r]) => `<button type="button" data-filtro="${v}" aria-pressed="${v === 'todas'}">${r} <span class="filtro-n"></span></button>`)
         .join('')}</div>
       <p class="cad-vazio" id="corr-vazio" hidden>Nenhuma questão com esse filtro.</p>
@@ -2361,6 +2407,49 @@ function svgBarrasRQ(det) {
  * Tempo em cada questão (modo "Uma por vez") com a cor do resultado dela, e as questões-armadilha: muito tempo
  * para sair sem ponto. A linha tracejada é o tempo médio da prova por questão.
  */
+/**
+ * Itens marcados "em dúvida": quantos deram certo e errado, e se arriscar compensa. Pela regra da ANPEC
+ * (1 errado anula 1 certo), marcar um item na dúvida só vale a pena para quem acerta mais da metade deles.
+ */
+function htmlDuvidasItens(t) {
+  const aqui = N.placarDuvidas([t]);
+  if (!aqui.n) return '';
+  const todos = N.placarDuvidas(N.lerHistorico().tentativas);
+  const saldo = aqui.certos - aqui.errados;
+  const marcados = aqui.certos + aqui.errados;
+  const pct = (x) => `${Math.round((x / aqui.n) * 100)}%`;
+  const plural = (x, um, varios) => `${x} ${x === 1 ? um : varios}`;
+  let resumo;
+  if (!marcados) resumo = `Você deixou em branco ${aqui.n === 1 ? 'o item' : `os ${aqui.n} itens`} em dúvida: não ganhou nem perdeu pontos com ${aqui.n === 1 ? 'ele' : 'eles'}.`;
+  else {
+    resumo = `Saldo do palpite nos itens em dúvida: <strong class="${saldo > 0 ? 'dv-pos' : saldo < 0 ? 'dv-neg' : ''}">${saldo > 0 ? '+' : saldo < 0 ? '−' : ''}${plural(Math.abs(saldo), 'item', 'itens')}</strong>
+      (cada errado anula um certo).`;
+  }
+  // A conclusão vem de todos os simulados (num só, são poucos itens). Arriscar rende, em média, 2p − 1 item
+  // por item (1 errado anula 1 certo): só compensa se a taxa real de acerto p passa de 50%. Como a taxa
+  // observada varia muito com poucos itens, só se conclui quando o intervalo de 95% fica todo de um lado de 50%.
+  const resp = todos.certos + todos.errados;
+  const taxa = resp ? todos.certos / resp : 0;
+  const [lo, hi] = N.intervaloWilson(todos.certos, resp);
+  const p100 = (x) => `${Math.round(x * 100)}%`;
+  const obs = `Em todos os seus simulados, você acertou <strong>${p100(taxa)}</strong> dos itens que marcou em dúvida e respondeu (${todos.certos} de ${resp}).`;
+  const conclusao = resp < 10
+    ? `Ainda são poucos itens para tirar conclusões (${plural(resp, 'respondido', 'respondidos')} em dúvida no total). Continue marcando: com mais simulados, dá para ver se o seu palpite acerta mais da metade.`
+    : lo > 0.5
+      ? `${obs} Mesmo com a margem de erro (de ${p100(lo)} a ${p100(hi)}), fica acima da metade: até aqui, arriscar nesses itens tem rendido pontos.`
+      : hi < 0.5
+        ? `${obs} Mesmo com a margem de erro (de ${p100(lo)} a ${p100(hi)}), fica abaixo da metade: até aqui, o palpite tem tirado pontos. Na dúvida, deixe em branco.`
+        : `${obs} Ainda não dá para dizer se o seu palpite acerta mais ou menos da metade: com ${resp} itens, a taxa real pode estar entre ${p100(lo)} e ${p100(hi)}. Continue marcando a dúvida; a conclusão aparece quando houver itens suficientes.`;
+  const seg = (cls, x, rot) => (x ? `<i class="${cls}" style="width:${pct(x)}" title="${plural(x, 'item', 'itens')} ${rot}"></i>` : '');
+  return `<section class="card card-duvidas"><h2 class="card-sub">Itens em dúvida</h2>
+    <p class="dv-cont">${plural(aqui.n, 'item marcado', 'itens marcados')}: ${plural(aqui.certos, 'certo', 'certos')},
+      ${plural(aqui.errados, 'errado', 'errados')} e ${aqui.brancos} em branco.</p>
+    <div class="dv-barra" role="img" aria-label="${aqui.certos} certos, ${aqui.errados} errados, ${aqui.brancos} em branco">
+      ${seg('dv-c', aqui.certos, 'certos')}${seg('dv-e', aqui.errados, 'errados')}${seg('dv-b', aqui.brancos, 'em branco')}</div>
+    <p class="dv-resumo">${resumo}</p>
+    <p class="tq-alerta">${conclusao}</p></section>`;
+}
+
 function htmlTempoQuestoes(t) {
   const det = t.resultado.det.map((d, i) => ({ ...d, i, s: (t.tempos && t.tempos[d.id]) || 0 }));
   const com = det.filter((d) => d.s > 0);
@@ -2569,7 +2658,7 @@ const FILTROS_CORRECAO = [
   ['erro', 'Com erro', (m) => m.includes('E')],
   ['branco', 'Em branco', (m) => m.includes('B')],
   ['caderno', 'Na revisão', (m, id, t, cad) => cad.has(id)],
-  ['duvida', 'Em dúvida', (m, id, t) => (t.duvidas || []).includes(id)],
+  ['duvida', 'Em dúvida', (m, id, t) => (t.duvidas || []).includes(id) || (t.duvItens || []).some((s) => s.slice(0, -2) === id)],
 ];
 
 /** Liga os filtros da correção (o caderno é relido a cada clique: a pessoa pode ter guardado questões). */
@@ -2622,8 +2711,9 @@ function htmlQuestaoCorrecao(q, i, t) {
         const sua = resp[k] === 'V' || resp[k] === 'F' ? resp[k] : '–';
         const g = q.g[k];
         const icone = { C: '✓', E: '✗', B: '–', A: 'A' }[m];
+        const dk = (t.duvItens || []).includes(`${q.id}:${k}`);
         return `<li class="item corr-${m}" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
-          <div class="corr-box"><span class="m m-${m}" aria-label="${{ C: 'certo', E: 'errado', B: 'em branco', A: 'anulado' }[m]}">${icone}</span>
+          <div class="corr-box">${dk ? `<span class="tag-duvida">${ICO_DUVIDA}em dúvida</span>` : ''}<span class="m m-${m}" aria-label="${{ C: 'certo', E: 'errado', B: 'em branco', A: 'anulado' }[m]}">${icone}</span>
           <span class="corr-txt">você: <b>${sua}</b> · gabarito: <b>${rot[g]}</b></span>
           <span class="corr-pct" data-q="${q.id}" data-k="${k}"></span></div></li>`;
       })
@@ -4120,10 +4210,10 @@ function abrirAjuda() {
       Nas numéricas, responda de 00 a 99. Na ANPEC, cada item errado anula um certo, e em branco vale zero.</p>
       <p>Pause quando quiser; se você sair da página por mais de ${N.LIMITE_FORA_MS / 60000} minutos, o simulado pausa sozinho.
       Clique no relógio para esconder os números. <strong>Em dúvida</strong> marca uma questão para você voltar a ela antes de
-      entregar. Prefere o papel? Imprima a prova com folha de respostas. Para trocar de aparelho no meio da prova, use
+      entregar; a bandeira ao lado do V e do F marca só um item, e a correção mostra se o seu palpite nesses itens compensou. Prefere o papel? Imprima a prova com folha de respostas. Para trocar de aparelho no meio da prova, use
       <strong>Continuar em outro aparelho</strong>: um QR Code leva as respostas e o tempo que resta.</p>
-      <p class="ajuda-teclas">No teclado: <kbd>V</kbd> e <kbd>F</kbd> marcam o item, <kbd>0</kbd> a <kbd>4</kbd> escolhem o item e
-      <kbd>←</kbd> <kbd>→</kbd> trocam de questão.</p>`],
+      <p class="ajuda-teclas">No teclado: <kbd>V</kbd> e <kbd>F</kbd> marcam o item, <kbd>D</kbd> logo depois põe esse item em dúvida,
+      <kbd>0</kbd> a <kbd>4</kbd> escolhem o item e <kbd>←</kbd> <kbd>→</kbd> trocam de questão.</p>`],
     ['caderno', 'Revisão automática', `<p>Toda questão que você erra entra na <strong>Revisão</strong> e volta
       ${C.INTERVALOS.slice(0, -1).join(', ')} e ${fim} dias depois: acertou, o intervalo cresce; errou, ela volta no dia seguinte.
       Na correção, <strong>Guardar para revisão</strong> guarda qualquer outra, com o motivo e uma anotação.</p>`],

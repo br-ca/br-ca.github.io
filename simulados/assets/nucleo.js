@@ -175,6 +175,11 @@ export function sanearTentativa(t) {
     const dv = t.duvidas.filter((id) => typeof id === 'string' && questoes.includes(id));
     if (dv.length) limpa.duvidas = [...new Set(dv)];
   }
+  // itens V/F marcados "em dúvida" ("id:item")
+  if (Array.isArray(t.duvItens)) {
+    const di = t.duvItens.filter((s) => typeof s === 'string' && /:[0-9]$/.test(s) && questoes.includes(s.slice(0, -2)));
+    if (di.length) limpa.duvItens = [...new Set(di)].slice(0, 500);
+  }
   if (t.papel) limpa.papel = true; // resolvida no papel, respostas lançadas depois no cartão
   // segundos em cada questão (modo "Uma por vez")
   if (t.tempos && typeof t.tempos === 'object') {
@@ -405,6 +410,43 @@ export function questoesVistas(hist) {
     }
   }
   return vistos;
+}
+
+/**
+ * Como foram os itens marcados "em dúvida" nos simulados dados: { n, certos, errados, brancos } (anulados ficam de fora).
+ * Pela regra da ANPEC (1 errado anula 1 certo), arriscar nesses itens compensa quando certos > errados.
+ */
+export function placarDuvidas(tentativas) {
+  const r = { n: 0, certos: 0, errados: 0, brancos: 0 };
+  for (const t of tentativas || []) {
+    if (!Array.isArray(t.duvItens) || !t.resultado || !Array.isArray(t.resultado.det)) continue;
+    const marcas = {};
+    for (const d of t.resultado.det) marcas[d.id] = d.marcas;
+    for (const s of t.duvItens) {
+      const ms = marcas[s.slice(0, -2)];
+      const m = Array.isArray(ms) ? ms[Number(s.slice(-1))] : String(ms || '')[Number(s.slice(-1))];
+      if (m === 'C') r.certos++;
+      else if (m === 'E') r.errados++;
+      else if (m === 'B') r.brancos++;
+      else continue;
+      r.n++;
+    }
+  }
+  return r;
+}
+
+/**
+ * Intervalo de confiança de Wilson (95%) para uma proporção: k acertos em n. Funciona bem com amostras
+ * pequenas e proporções perto de 0 ou 1 (melhor que o intervalo normal simples).
+ */
+export function intervaloWilson(k, n, z = 1.96) {
+  if (!n) return [0, 1];
+  const p = k / n;
+  const z2 = z * z;
+  const den = 1 + z2 / n;
+  const centro = (p + z2 / (2 * n)) / den;
+  const meia = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / den;
+  return [Math.max(0, centro - meia), Math.min(1, centro + meia)];
 }
 
 /** Tema de um subtema do edital: '3.4.1' -> '3'. */

@@ -572,6 +572,18 @@ body[data-rota="prova"] .questao { scroll-margin-top: 150px; }
   transition: color 90ms ease, border-color 90ms ease, background-color 90ms ease, transform var(--rapido) var(--saida);
 }
 .vf-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: var(--solido); }
+/* bandeira de dúvida de um item: discreta até ser marcada; o número do item fica âmbar */
+.vf { align-items: center; }
+.vf-duv {
+  position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; margin-left: -2px; border-radius: 50%;
+  color: var(--muted); opacity: 0.75;
+  transition: color var(--rapido) ease, background-color var(--rapido) ease, opacity var(--rapido) ease;
+}
+.vf-duv .ico-duvida { width: 15px; height: 15px; }
+.vf-duv:hover { opacity: 1; color: var(--ink); background: var(--panel-2); }
+.vf-duv.on { opacity: 1; color: var(--aviso); background: var(--aviso-bg); }
+.vf-duv.on .ico-duvida-pano { fill: currentColor; }
+.item.duvida .item-lbl { border-color: var(--aviso); color: var(--aviso); }
 .resp-b { margin-top: 10px; padding: 12px 0 6px; border-top: 1px solid var(--line-2); font-size: 0.9375rem; color: var(--ink-2); }
 .resp-b label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-weight: 700; }
 .inp-b {
@@ -1291,6 +1303,8 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
 @media (pointer: coarse), (max-width: 600px) {
   .vf { gap: 14px; }
   .vf-btn { width: 46px; height: 46px; }
+  .vf-duv { width: 40px; height: 40px; margin-left: 0; }
+  .vf-duv::before { content: ''; position: absolute; inset: -4px; }
   .q-duvida { min-height: 44px; }
   .control-btn { height: 44px; min-width: 44px; }
   .pb-acoes .btn-peq { min-height: 44px; min-width: 44px; }
@@ -1496,6 +1510,18 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
 .tq-resumo { margin: 8px 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
 .tq-alerta { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--panel-2); font-size: 0.875rem; line-height: 1.5; }
 .q-tempo { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------- resultado: itens em dúvida */
+.dv-cont { margin: 0 0 10px; font-size: 0.9375rem; color: var(--ink-2); }
+.dv-barra { display: flex; gap: 2px; height: 10px; border-radius: var(--pill); overflow: hidden; background: var(--line-2); }
+.dv-barra i { display: block; height: 100%; }
+.dv-c { background: var(--ok); }
+.dv-e { background: var(--erro); }
+.dv-b { background: var(--muted); opacity: 0.45; }
+.dv-resumo { margin: 12px 0 0; font-size: 0.9375rem; line-height: 1.5; }
+.dv-pos { color: var(--ok); }
+.dv-neg { color: var(--erro); }
+.corr-box .tag-duvida { align-self: flex-end; }
 
 /* ------------------------------------------------- busca no banco */
 .busca-form { margin-bottom: 16px; }
