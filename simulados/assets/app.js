@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207g';
-import { Nuvem } from './nuvem.js?v=20261207g';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207g';
-import { brCode, qrSvg } from './pix.js?v=20261207g';
-import * as C from './caderno.js?v=20261207g';
+import * as N from './nucleo.js?v=20261207h';
+import { Nuvem } from './nuvem.js?v=20261207h';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207h';
+import { brCode, qrSvg } from './pix.js?v=20261207h';
+import * as C from './caderno.js?v=20261207h';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -203,7 +203,7 @@ function rotear() {
     return rotear();
   }
   const [rota, arg] = h.split('/');
-  marcarNav(['prova', 'resultado', 'levar', 'busca'].includes(rota) ? 'inicio' : rota === 'historico' ? 'desempenho' : rota || 'inicio');
+  marcarNav(['prova', 'resultado', 'levar', 'busca', 'desafio'].includes(rota) ? 'inicio' : rota === 'historico' ? 'desempenho' : rota || 'inicio');
   app.dataset.rota = rota || 'inicio';
   document.body.dataset.rota = rota || 'inicio';
   mostrarFaixaApoio(rota !== 'apoiar');
@@ -220,6 +220,8 @@ function rotear() {
       return viewLevar(decodificar(arg || ''));
     case 'busca':
       return viewBusca(decodificar(arg || ''));
+    case 'desafio':
+      return viewDesafio(decodificar(arg || ''));
     case 'caderno':
       return viewCaderno();
     case 'desempenho':
@@ -930,7 +932,7 @@ function ligarBotoesEntrar() {
   document.querySelectorAll('[data-entrar]').forEach((b) => b.addEventListener('click', abrirConta));
 }
 
-async function comecarSimulado(cfg, pool, { padrao = true, papel = false } = {}) {
+async function comecarSimulado(cfg, pool, { padrao = true, papel = false, desafio = null } = {}) {
   const ant = N.lerJSON(N.CHAVES.atual, null);
   if (ant) {
     const ok = await confirmar({
@@ -941,8 +943,8 @@ async function comecarSimulado(cfg, pool, { padrao = true, papel = false } = {})
     });
     if (!ok) return false;
   }
-  // a prova completa de um ano vem inteira e na ordem original; as outras, sorteadas
-  const qs = cfg.origem === 'oficial' ? pool : N.sortearQuestoes(pool, cfg.n, N.questoesVistas(N.lerHistorico()));
+  // a prova completa de um ano e o desafio vêm inteiros e na ordem dada; as outras, sorteadas
+  const qs = cfg.origem === 'oficial' || cfg.origem === 'desafio' ? pool : N.sortearQuestoes(pool, cfg.n, N.questoesVistas(N.lerHistorico()));
   if (!qs.length) {
     toast('Nenhuma questão disponível com esses filtros.', 'erro');
     return false;
@@ -959,6 +961,7 @@ async function comecarSimulado(cfg, pool, { padrao = true, papel = false } = {})
     versaoBanco: E.manifest.versao,
     // feita no papel: abre direto no cartão-resposta
     ...(papel ? { impresso: true, papel: true, modo: 'cartao' } : {}),
+    ...(desafio ? { desafio } : {}),
   };
   N.gravarJSON(N.CHAVES.atual, atual);
   // o simulado do caderno, de um tema, da prova completa ou o de teste não vira o padrão da página inicial
@@ -983,7 +986,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207g').catch((e) => {
+      modTour = import('./tour.js?v=20261207h').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2030,6 +2033,7 @@ async function entregar(porTempo, idEsperado) {
     porTempo: !!porTempo,
     versaoBanco: atual.versaoBanco,
     ...(atual.papel ? { papel: true } : {}),
+    ...(atual.desafio ? { desafio: atual.desafio } : {}),
     ...((atual.duvidas || []).length ? { duvidas: atual.duvidas.filter((id) => qs.some((q) => q.id === id)) } : {}),
     ...((atual.duvItens || []).length ? { duvItens: atual.duvItens.filter((s) => qs.some((q) => q.id === s.slice(0, -2))) } : {}),
     ...temposDaProva(atual, qs),
@@ -2070,7 +2074,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207g').catch((e) => {
+    modLevar = import('./levar.js?v=20261207h').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2097,7 +2101,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261207g').catch((e) => {
+      modBusca = import('./busca.js?v=20261207h').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2111,6 +2115,46 @@ async function viewBusca(texto) {
     console.warn(e);
     if (document.body.dataset.rota !== 'busca') return;
     app.innerHTML = `<div class="aviso aviso-erro">Não foi possível abrir a busca. Confira a conexão e recarregue a página.</div>`;
+  }
+}
+
+// Desafio entre amigos (desafio.js, baixado só quando alguém desafia, abre um desafio ou vê o placar):
+// as questões, os nomes e as respostas de cada pessoa vão no link; sem servidor.
+const DESAFIO_MAX_Q = 40;
+let modDesafio = null;
+function carregarDesafio() {
+  if (!modDesafio) {
+    modDesafio = import('./desafio.js?v=20261207h').catch((e) => {
+      modDesafio = null;
+      throw e;
+    });
+  }
+  return modDesafio;
+}
+
+function ctxDesafio() {
+  return { app, E, N, abrirModal, toast, copiarTexto, carregarBanco, comecarSimulado, rotuloItem, qrSvg, nomeTema, MIN_POR_Q, MAX_Q: DESAFIO_MAX_Q };
+}
+
+async function usarDesafio(fn, ...args) {
+  try {
+    await (await carregarDesafio())[fn](ctxDesafio(), ...args);
+  } catch (e) {
+    console.warn(e);
+    toast('Não foi possível abrir o desafio agora. Confira a conexão e tente de novo.', 'erro');
+  }
+}
+
+async function viewDesafio(texto) {
+  app.innerHTML = '<p class="carregando">Carregando o desafio…</p>';
+  try {
+    await (await carregarDesafio()).viewDesafio(ctxDesafio(), texto);
+  } catch (e) {
+    console.warn(e);
+    if (document.body.dataset.rota !== 'desafio') return;
+    app.innerHTML = `<section class="card levar"><h1 class="levar-tit">Não foi possível abrir o desafio</h1>
+      <p>Confira a conexão e recarregue a página.</p>
+      <div class="levar-acoes"><a class="btn" href="#/">Ir para os simulados</a></div></section>`;
   }
 }
 
@@ -2149,6 +2193,8 @@ async function viewResultado(id) {
     ? 'questões da sua Revisão'
     : c.origem === 'oficial'
       ? `prova completa de ${c.anoIni}`
+      : c.origem === 'desafio'
+      ? 'desafio entre amigos'
       : c.origem === 'busca'
         ? `questões da busca${c.busca ? ` "${c.busca}"` : ''}`
         : [
@@ -2191,10 +2237,12 @@ async function viewResultado(id) {
       </div>
       <div class="res-est">${doCaderno(t) ? htmlRevisaoCaderno(t) : htmlEstimativa(est, r.rp10)}</div>
     </section>
+    ${t.desafio ? '<section class="card desafio-card nao-imprimir" id="desafio-card" aria-labelledby="desafio-tit"><p class="carregando">Carregando o placar…</p></section>' : ''}
     <div class="acoes-res nao-imprimir">
       ${erradas.length && !doCaderno(t) ? `<button type="button" class="btn" id="btn-erros">Refazer os erros (${erradas.length})</button>` : ''}
       <button type="button" class="btn${erradas.length && !doCaderno(t) ? ' btn-sec' : ''}" id="btn-novo">${doCaderno(t) ? 'Voltar à Revisão' : 'Novo simulado'}</button>
       <button type="button" class="btn btn-sec" id="btn-pdf">Baixar PDF da correção</button>
+      ${t.desafio || r.n > DESAFIO_MAX_Q ? '' : '<button type="button" class="btn btn-sec" id="btn-desafio">Desafiar amigos</button>'}
       <button type="button" class="btn btn-sec" id="btn-insta">Imagem para os Stories</button>
       <button type="button" class="btn btn-sec" id="btn-salvar-sim">Salvar este simulado (.json)</button>
     </div>
@@ -2230,6 +2278,8 @@ async function viewResultado(id) {
     imprimirComoPdf(`simulado-anpec-${t.materia.toLowerCase()}-${dataArquivo(t.fim)}`);
   });
   document.getElementById('btn-insta').addEventListener('click', () => exportarImagem(t, est));
+  document.getElementById('btn-desafio')?.addEventListener('click', () => usarDesafio('abrirDesafiar', t));
+  if (t.desafio) usarDesafio('montarCard', t, document.getElementById('desafio-card'));
   document.getElementById('btn-salvar-sim').addEventListener('click', () => {
     baixarHistorico([t], `simulado-anpec-${t.materia.toLowerCase()}-${dataArquivo(t.fim)}-${horaArquivo(t.fim)}.json`);
     toast('Arquivo salvo. Para recuperar, use Desempenho → Importar arquivos.');
@@ -2244,7 +2294,7 @@ async function viewResultado(id) {
       return;
     }
     // a prova completa de um ano não vira o padrão: volta o padrão da prova
-    E.prefs.ultimaConfig = t.config && t.config.origem !== 'oficial' ? { ...t.config } : configPadrao(t.materia);
+    E.prefs.ultimaConfig = t.config && !['oficial', 'desafio'].includes(t.config.origem) ? { ...t.config } : configPadrao(t.materia);
     N.gravarPrefs(E.prefs);
     location.hash = '#/';
   });
@@ -3506,7 +3556,8 @@ function htmlItemSimulado(t) {
     <summary title="${N.fmtData(t.fim)}">
       <span class="sim-data">${dataSim(t.fim)}</span>
       <span class="sim-mat"><strong>${N.esc(N.MATERIAS[t.materia] || t.materia)}</strong>${doCaderno(t) ? ' <span class="tag-caderno">revisão</span>' : ''}${
-        t.config && t.config.origem === 'oficial' ? ` <span class="tag-caderno">prova de ${N.esc(String(t.config.anoIni))}</span>` : ''}
+        t.config && t.config.origem === 'oficial' ? ` <span class="tag-caderno">prova de ${N.esc(String(t.config.anoIni))}</span>` : ''}${
+        t.desafio ? ' <span class="tag-caderno">desafio</span>' : ''}
         <span class="sim-meta">${r.n} ${r.n === 1 ? 'questão' : 'questões'} · ${N.fmtDuracao(t.duracao_s)}</span></span>
       <span class="sim-nota">${N.fmtNum(r.rp10)}<small>/10</small></span>
     </summary>

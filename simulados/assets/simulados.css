@@ -988,6 +988,49 @@ kbd {
 .levar .levar-aviso { margin: 4px 0 12px; }
 .levar-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 
+/* ------------------------------------------ desafio entre amigos (desafio.js) */
+.levar.desafio { max-width: 680px; }
+.dp-campo { display: grid; gap: 6px; margin: 4px 0 14px; font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.dp-campo input { max-width: 320px; }
+.dp-modal .dp-campo { text-align: left; }
+.dp-modal .dp-campo input { max-width: none; }
+.dp-qr-vazio { display: grid; place-items: center; height: 100%; margin: 0; padding: 12px; font-size: 0.8125rem; text-align: center; color: #5d697e; }
+.desafio .dp-novos { margin: 4px 0 14px; }
+.dp-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dp-cab .card-sub { margin: 0; }
+.dp-cab .nota { margin: 2px 0 0; }
+.dp-so { margin: 0 0 12px; color: var(--ink-2); font-size: 0.9375rem; }
+.dp-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dp-p {
+  display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 14px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--panel);
+}
+.dp-p.dp-eu { border-color: var(--accent-line); background: var(--accent-soft); }
+.dp-pos { display: grid; font-size: 1.125rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.dp-pos small { font-size: 0.6875rem; font-weight: 600; }
+.dp-lider .dp-pos { color: var(--accent); }
+.dp-quem { display: grid; gap: 2px; min-width: 0; }
+.dp-nome { font-weight: 700; overflow-wrap: anywhere; }
+.dp-nome small { font-weight: 500; color: var(--muted); }
+.dp-det { font-size: 0.8125rem; color: var(--muted); }
+.dp-nota { font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dp-nota small { font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
+.dp-qq { margin-top: 14px; }
+.dp-qq summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.dp-qq .nota { margin: 8px 0; }
+.dp-qq-rolo { overflow-x: auto; border: 1px solid var(--line-2); border-radius: var(--r-sm); }
+.dp-qq-tab { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.dp-qq-tab th, .dp-qq-tab td { padding: 7px 10px; border-bottom: 1px solid var(--line-2); text-align: center; white-space: nowrap; }
+.dp-qq-tab thead th { font-size: 0.8125rem; color: var(--ink-2); background: var(--panel-2); }
+.dp-qq-tab thead th small { display: block; font-weight: 500; color: var(--muted); }
+.dp-qq-tab th[scope="row"] { text-align: left; font-weight: 500; color: var(--ink-2); max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.dp-qq-tab tbody tr:last-child > * { border-bottom: 0; }
+.dq-n { display: inline-block; min-width: 1.6em; font-weight: 700; color: var(--ink); }
+.dq-pos { color: var(--ok); }
+.dq-neg { color: var(--erro); }
+.dq-zero { color: var(--muted); }
+.dq-top { font-weight: 700; background: var(--ok-bg); }
+
 /* ------------------------------------------ início: prova completa de um ano */
 .oficial {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px;
@@ -1376,6 +1419,9 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .levar-modal { flex-direction: column; gap: 16px; text-align: center; }
   .levar { margin: 16px 0; padding: 20px; }
   .levar-acoes .btn { flex: 1; }
+  .dp-p { grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
+  .dp-cab { flex-direction: column; }
+  .dp-qq-tab th[scope="row"] { max-width: 150px; }
   /* barra de navegação da prova na largura toda, colada embaixo */
   .modo-foco .foco-nav {
     bottom: 0; gap: 6px; margin: 16px -16px 0; padding: 8px 16px calc(8px + env(safe-area-inset-bottom));

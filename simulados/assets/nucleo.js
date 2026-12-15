@@ -91,6 +91,7 @@ export function mesclarHistoricos(a, b) {
 // ---------------------------------------------------------------------------
 const RE_ID = /^[A-Za-z0-9_-]{1,64}$/; // simulado ('t' + base 36) e questão ('MICRO_1993_Q01')
 const RE_COD = /^[A-Za-z0-9._-]{1,24}$/; // código de tema
+export const RE_DESAFIO = /^[a-z0-9]{8}$/; // código de um desafio entre amigos
 const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
 const numero = (v, padrao = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : padrao);
 const numeroOuNulo = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -137,7 +138,7 @@ export function sanearTentativa(t) {
   if (c.soIneditas === true) config.soIneditas = true;
   if (typeof c.anoIni === 'number') config.anoIni = contagem(c.anoIni, 3000);
   if (typeof c.anoFim === 'number') config.anoFim = contagem(c.anoFim, 3000);
-  if (['caderno', 'tema', 'oficial', 'busca'].includes(c.origem)) config.origem = c.origem;
+  if (['caderno', 'tema', 'oficial', 'busca', 'desafio'].includes(c.origem)) config.origem = c.origem;
   if (typeof c.busca === 'string') config.busca = c.busca.slice(0, 80);
   const it = r.itens && typeof r.itens === 'object' ? r.itens : {};
   const nu = r.numericas && typeof r.numericas === 'object' ? r.numericas : {};
@@ -181,6 +182,7 @@ export function sanearTentativa(t) {
     if (di.length) limpa.duvItens = [...new Set(di)].slice(0, 500);
   }
   if (t.papel) limpa.papel = true; // resolvida no papel, respostas lançadas depois no cartão
+  if (typeof t.desafio === 'string' && RE_DESAFIO.test(t.desafio)) limpa.desafio = t.desafio; // desafio entre amigos (desafio.js)
   // segundos em cada questão (modo "Uma por vez")
   if (t.tempos && typeof t.tempos === 'object') {
     const tp = {};

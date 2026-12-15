@@ -5,10 +5,10 @@
 //   v=1 & m=MICRO & i=<id> & q=201003VF-FV.201007.201012 42 ... & t=<s restantes> & e=<s de prova> & d=<nºs em dúvida>
 //   Cada questão: ano e número (MICRO_2010_Q03 -> 201003) seguidos da resposta (V/F/- ou os dois dígitos).
 
-import { MATERIAS, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261207g';
+import { MATERIAS, RE_DESAFIO, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261207h';
 
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
-const ORIGENS = ['caderno', 'tema', 'oficial'];
+const ORIGENS = ['caderno', 'tema', 'oficial', 'desafio'];
 const RE_TEMA = /^[A-Za-z0-9]{1,12}$/;
 const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
 
@@ -38,6 +38,7 @@ export function codificarLevar(atual, agora = Date.now()) {
   const temas = Array.isArray(c.temas) ? c.temas.filter((x) => typeof x === 'string' && RE_TEMA.test(x)) : [];
   if (temas.length) p.push('x=' + temas.join('.'));
   if (atual.impresso) p.push('pp=1');
+  if (typeof atual.desafio === 'string' && RE_DESAFIO.test(atual.desafio)) p.push('dz=' + atual.desafio);
   return p.join('&');
 }
 
@@ -88,6 +89,7 @@ export function decodificarLevar(texto) {
     decorrido: inteiro(p.e, 7 * 24 * 3600) || 0, // segundos de prova até aqui (sem as pausas)
     focoI: inteiro(p.f, questoes.length - 1) || 0,
     impresso: p.pp === '1',
+    desafio: RE_DESAFIO.test(p.dz || '') ? p.dz : null,
   };
 }
 
@@ -108,6 +110,7 @@ export function atualDoLink(d, agora = Date.now()) {
   if (d.duvidas.length) a.duvidas = d.duvidas;
   if (d.focoI) a.focoI = Math.min(d.focoI, d.questoes.length - 1);
   if (d.impresso) a.impresso = true;
+  if (d.desafio) a.desafio = d.desafio;
   return a;
 }
 
