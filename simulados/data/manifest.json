@@ -1,6 +1,6 @@
 {
- "gerado_em": "2026-12-15T19:23:50",
- "versao": "d4e4b846a4",
+ "gerado_em": "2026-12-16T13:59:21",
+ "versao": "25d48e2cc3",
  "materias": [
   {
    "id": "MICRO",
@@ -1011,7 +1011,7 @@
   {
    "id": "EST",
    "nome": "Estatística",
-   "arquivo": "questoes_EST.json?v=4d0e654ea8",
+   "arquivo": "questoes_EST.json?v=4a1939f57a",
    "total": 494,
    "tipoA": 389,
    "tipoB": 105,
