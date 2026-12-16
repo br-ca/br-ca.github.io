@@ -1701,7 +1701,7 @@ function buildRedirects() {
 // --- 6.9 SITEMAP, ROBOTS, 404 ---
 function buildMetaFiles() {
   const rawBase = (siteConfig.site_url || '').replace(/\/$/, '') + (siteConfig.baseurl || '');
-  const urls = ['', 'research.html', 'teaching.html', 'projects.html', 'publications.html', 'blog.html', 'cv.html', ...compiledPosts.map(p => p.url)];
+  const urls = ['', 'research.html', 'teaching.html', 'projects.html', 'publications.html', 'blog.html', 'cv.html', 'simulados/', ...compiledPosts.map(p => p.url)];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url>\n    <loc>${rawBase}/${u}</loc>\n    <lastmod>${todayISO}</lastmod>\n  </url>`).join('\n')}

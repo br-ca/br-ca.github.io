@@ -447,6 +447,7 @@ body[data-rota="prova"] .questao { scroll-margin-top: 150px; }
 .pb-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pb-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .pb-mat { font-size: 1rem; font-weight: 700; line-height: 1.4; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-mat-curto { display: none; }
 .pb-sub { font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pb-acoes { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .pb-pausa svg { display: block; fill: currentColor; flex-shrink: 0; }
@@ -1352,6 +1353,12 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   /* barra da prova mais baixa: nome e contagem empilhados, e as questões rolam de lado */
   .pb-info { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.3; }
   .pb-mat { max-width: 100%; font-size: 0.875rem; }
+  /* no celular, o nome curto (que pode quebrar em duas linhas); o completo fica para os leitores de tela */
+  .pb-mat-longo {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .pb-mat-curto { display: block; white-space: normal; line-height: 1.25; overflow-wrap: normal; overflow: hidden; text-overflow: ellipsis; }
   .pb-sub { font-size: 0.8125rem; }
   .pb-painel { padding: 8px 10px 10px; }
   /* as questões em fileiras de 10, todas à vista (sem rolar de lado) */
@@ -1662,7 +1669,11 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
 .br-inedita { color: var(--accent); }
 .br-meta { margin: 2px 0 8px; font-size: 0.8125rem; color: var(--muted); }
 .br-trecho { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
+/* trecho com uma fórmula mais larga que a tela (marcado pela busca): rola de lado, em vez de a fórmula ser cortada */
+.br-trecho.br-larga { overflow-x: auto; overflow-y: hidden; padding: 4px 0 6px; }
 .br-trecho mark { background: var(--accent-soft); color: var(--ink); font-weight: 600; border-radius: 3px; padding: 0 2px; }
+.br-trecho .tex-d { margin: 4px 0; }
+.br-trecho .br-marca { background: var(--accent-soft); color: var(--ink); border-radius: 3px; }
 .br-acoes { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 0.875rem; }
 .br-questao { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-2); }
 .br-questao .itens { margin-top: 10px; }
@@ -1737,4 +1748,12 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .q-cab { break-after: avoid; }
   a { color: inherit; text-decoration: none; }
   .tex-d { overflow: visible; }
+}
+
+/* celulares estreitos (360 px): uns 10 px a mais para o nome da prova ao lado do relógio e do Entregar */
+@media (max-width: 400px) {
+  .pb-linha { gap: 8px; }
+  .pb-acoes { gap: 6px; }
+  .relogio { padding-left: 8px; padding-right: 8px; }
+  .pb-mat { font-size: 0.8125rem; }
 }

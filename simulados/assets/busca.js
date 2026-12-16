@@ -11,14 +11,47 @@ const indice = new Map(); // id -> texto normalizado (enunciado + itens)
 const ENTIDADES = { lt: '<', gt: '>', amp: '&', nbsp: ' ', ensp: ' ', emsp: ' ', quot: '"' };
 const RE_TRACO = /[‐-―−\-_/]/;
 
+const decodificar = (s) => s.replace(/&(\w+);/g, (m, e) => (e in ENTIDADES ? ENTIDADES[e] : m));
+
 /** Texto corrido de um trecho de HTML da questão (as fórmulas ficam como o código do TeX). */
 function textoPlano(html) {
-  return String(html || '')
-    .replace(/<br\s*\/?>|<\/(p|li|td|div)>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(\w+);/g, (m, e) => (e in ENTIDADES ? ENTIDADES[e] : m))
+  return decodificar(
+    String(html || '')
+      .replace(/<br\s*\/?>|<\/(p|li|td|div)>/gi, ' ')
+      .replace(/<[^>]+>/g, '')
+  )
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+// fórmula na questão: <span class="tex">código do TeX</span> (ou div.tex-d, em destaque), sem nada dentro
+const RE_TEX = /<(span|div) class="tex( tex-d)?">([^<]*)<\/\1>/g;
+
+/**
+ * Texto corrido da questão (enunciado e itens) e onde ficam as fórmulas nele:
+ * { txt, tex: [[início, fim, emDestaque]] }. As em destaque (align*, matrizes…) só o KaTeX "display" desenha.
+ */
+function planoComFormulas(q) {
+  const fontes = [];
+  // cada fórmula vira uma marca que o texto corrido não mexe; depois volta como o código do TeX
+  const html = [q.e, ...(q.i || []).map((x, k) => `(${k}) ${x}`)]
+    .join(' ')
+    .replace(RE_TEX, (m, tag, d, src) => `\uE000${fontes.push({ src, d: Boolean(d) }) - 1}\uE001`);
+  const sem = textoPlano(html);
+  let txt = '';
+  const tex = [];
+  let ult = 0;
+  for (const m of sem.matchAll(/\uE000(\d+)\uE001/g)) {
+    txt += sem.slice(ult, m.index);
+    const f = fontes[Number(m[1])];
+    const src = f ? decodificar(f.src).replace(/\s+/g, ' ').trim() : '';
+    if (src) {
+      tex.push([txt.length, txt.length + src.length, f.d]);
+      txt += src;
+    }
+    ult = m.index + m[0].length;
+  }
+  return { txt: txt + sem.slice(ult), tex };
 }
 
 /**
@@ -78,9 +111,13 @@ function contar(txt, t) {
   return n;
 }
 
-/** Trecho em volta do primeiro termo encontrado, com os termos destacados. */
+/**
+ * Trecho em volta do primeiro termo encontrado, com os termos destacados. As fórmulas entram inteiras
+ * (o corte nunca cai no meio de uma) e saem como span.tex, para o KaTeX desenhar; uma fórmula que
+ * contém um termo fica destacada inteira.
+ */
 function trecho(N, q, ts) {
-  const plano = textoPlano(q.e) + ' ' + (q.i || []).map((x, k) => `(${k}) ${textoPlano(x)}`).join(' ');
+  const { txt: plano, tex } = planoComFormulas(q);
   const { out, mapa } = normalizar(plano, true);
   const achados = [];
   for (const t of ts) {
@@ -88,18 +125,53 @@ function trecho(N, q, ts) {
       achados.push([mapa[p], mapa[p + t.length - 1] + 1]);
     }
   }
-  if (!achados.length) return N.esc(plano.slice(0, 220)) + (plano.length > 220 ? '…' : '');
   achados.sort((a, b) => a[0] - b[0]);
-  const ini = Math.max(0, achados[0][0] - 90);
-  const fim = Math.min(plano.length, ini + 260);
+  let ini = achados.length ? Math.max(0, achados[0][0] - 90) : 0;
+  let fim = Math.min(plano.length, ini + (achados.length ? 260 : 220));
+  const corta = (x) => tex.find(([a, b]) => a < x && x < b);
+  const espaco = (i) => /\s/.test(plano[i] || ' ');
+  // sem cortar palavras: o começo anda até o próximo espaço (sem passar do termo achado), o fim volta até o anterior
+  if (ini > 0 && !corta(ini) && !espaco(ini - 1)) {
+    const sp = plano.indexOf(' ', ini);
+    if (sp >= 0 && sp - ini <= 20 && (!achados.length || sp < achados[0][0])) ini = sp + 1;
+  }
+  if (fim < plano.length && !corta(fim) && !espaco(fim)) {
+    const sp = plano.lastIndexOf(' ', fim);
+    if (sp > ini && fim - sp <= 20 && (!achados.length || sp >= achados[0][1])) fim = sp;
+  }
+  let f = corta(ini);
+  if (f) ini = f[0];
+  f = corta(fim);
+  // fórmula cortada no fim: entra se for curta, se é a primeira coisa do trecho ou se tem o primeiro termo
+  // achado; senão o trecho para antes dela
+  const temAchado = (g) => achados.length > 0 && achados[0][0] < g[1] && achados[0][1] > g[0];
+  if (f) fim = f[1] - fim <= 80 || f[0] <= ini || temAchado(f) ? f[1] : f[0];
+  while (fim > ini && espaco(fim - 1)) fim--; // sem espaço antes das reticências
+  const marcar = (a, b) => {
+    let h = '';
+    let pos = a;
+    for (const [x, y] of achados) {
+      const x1 = Math.max(x, pos);
+      const y1 = Math.min(y, b);
+      if (y1 <= x1) continue;
+      h += N.esc(plano.slice(pos, x1)) + '<mark>' + N.esc(plano.slice(x1, y1)) + '</mark>';
+      pos = y1;
+    }
+    return h + N.esc(plano.slice(pos, b));
+  };
   let html = ini > 0 ? '…' : '';
   let pos = ini;
-  for (const [a, b] of achados) {
-    if (a < pos || b > fim) continue;
-    html += N.esc(plano.slice(pos, a)) + '<mark>' + N.esc(plano.slice(a, b)) + '</mark>';
+  for (const [a, b, d] of tex) {
+    if (b <= ini || a >= fim) continue;
+    html += marcar(pos, a);
+    const achou = achados.some(([x, y]) => x < b && y > a);
+    const src = N.esc(plano.slice(a, b));
+    // em destaque, como na questão (um bloco: o realce vai no próprio bloco, não num <mark> em volta)
+    if (d) html += `<span class="tex tex-d${achou ? ' br-marca' : ''}">${src}</span>`;
+    else html += achou ? `<mark><span class="tex">${src}</span></mark>` : `<span class="tex">${src}</span>`;
     pos = b;
   }
-  return html + N.esc(plano.slice(pos, fim)) + (fim < plano.length ? '…' : '');
+  return html + marcar(pos, fim) + (fim < plano.length ? '…' : '');
 }
 
 export async function viewBusca(ctx, texto) {
@@ -199,12 +271,36 @@ export async function viewBusca(ctx, texto) {
     </li>`;
   }
 
+  // fórmula mais larga que a tela (uma fração grande não quebra linha): o trecho dela rola de lado. Cada trecho
+  // é medido quando chega perto da tela, já desenhado; medir os 30 novos de uma vez refazia o layout da lista
+  // inteira (segundos, numa lista longa)
+  const vigia = window.IntersectionObserver ? new IntersectionObserver(medirLargos, { rootMargin: '200px 0px' }) : null;
+  function medirLargos(vistos) {
+    const largos = [];
+    for (const v of vistos) {
+      if (!v.isIntersecting) continue;
+      vigia.unobserve(v.target);
+      if (v.target.scrollWidth > v.target.clientWidth + 1) largos.push(v.target);
+    }
+    for (const p of largos) p.classList.add('br-larga'); // só depois de todas as medidas
+  }
+  function vigiarLargos(ps) {
+    if (!vigia) return;
+    const observar = () => ps.forEach((p) => vigia.observe(p));
+    // sem o KaTeX ainda, as fórmulas são desenhadas no load (o renderTex já esperou por ele antes)
+    if (window.katex) observar();
+    else window.addEventListener('load', observar, { once: true });
+  }
+
   function mostrarMais(ts) {
     const novas = achadas.slice(mostradas, mostradas + POR_PAGINA);
     const tmp = document.createElement('template');
     tmp.innerHTML = novas.map((q) => htmlItem(q, ts)).join('');
     ctx.ligarBotoesCaderno(tmp.content);
+    const trechos = [...tmp.content.querySelectorAll('.br-trecho')];
     elLista.append(tmp.content);
+    ctx.renderTex(elLista); // as fórmulas dos trechos (só as ainda não desenhadas)
+    vigiarLargos(trechos);
     mostradas += novas.length;
     elMais.hidden = mostradas >= achadas.length;
     elMais.textContent = `Mostrar mais (${N.fmtInt(achadas.length - mostradas)} restantes)`;
@@ -254,6 +350,7 @@ export async function viewBusca(ctx, texto) {
     const txt = elQ.value.trim();
     history.replaceState(null, '', '#/busca' + (txt ? '/' + encodeURIComponent(txt) : ''));
     const ts = termos(txt).filter((t) => t.length >= 2);
+    if (vigia) vigia.disconnect(); // os trechos da busca anterior saem da página
     elLista.innerHTML = '';
     elMais.hidden = true;
     achadas = [];

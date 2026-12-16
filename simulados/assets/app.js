@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207k';
-import { Nuvem } from './nuvem.js?v=20261207k';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207k';
-import { brCode, qrSvg } from './pix.js?v=20261207k';
-import * as C from './caderno.js?v=20261207k';
+import * as N from './nucleo.js?v=20261207l';
+import { Nuvem } from './nuvem.js?v=20261207l';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207l';
+import { brCode, qrSvg } from './pix.js?v=20261207l';
+import * as C from './caderno.js?v=20261207l';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -567,10 +567,11 @@ function viewInicio() {
   }
 
   // o que está escolhido, nos passos e no rodapé
-  function atualizarEscolhas(nTemas) {
+  // nReal: quantas questões o simulado vai ter de fato (menos que o pedido quando faltam questões)
+  function atualizarEscolhas(nTemas, nReal = pool.length ? Math.min(cfg.n, pool.length) : cfg.n) {
     const info = infoMat();
     const total = info.temas.length;
-    const tempo = cfg.cronometro ? N.fmtDuracao(cfg.n * MIN_POR_Q * 60) : 'sem limite';
+    const tempo = cfg.cronometro ? N.fmtDuracao(nReal * MIN_POR_Q * 60) : 'sem limite';
     const tipos = cfg.tipos === 'A' ? 'só V/F' : cfg.tipos === 'B' ? 'só numéricas' : '';
     const elConf = document.getElementById('cfg-conf');
     // no primeiro passo, o rodapé apresenta a prova escolhida; depois, resume o simulado
@@ -580,7 +581,7 @@ function viewInicio() {
     }
     elConf.innerHTML = [
       `<strong>${N.esc(info.nome)}</strong>`,
-      `${cfg.n} questões`,
+      `${nReal} ${nReal === 1 ? 'questão' : 'questões'}`,
       cfg.cronometro ? tempo : 'sem limite de tempo',
       nTemas === total ? 'todos os temas' : `${nTemas} tema${nTemas === 1 ? '' : 's'}`,
       // "Mercados: 1 de 6 subtemas"
@@ -599,6 +600,7 @@ function viewInicio() {
     elN.value = String(cfg.n);
     document.querySelectorAll('input[name="crono"]').forEach((r) => (r.checked = r.value === (cfg.cronometro ? '1' : '0')));
     document.getElementById('cfg-tempo').textContent = `(${N.fmtDuracao(cfg.n * MIN_POR_Q * 60)} para ${cfg.n} questões)`;
+    pool = []; // até as questões serem filtradas de novo, o resumo usa o número pedido
     const nTemas = lerTemas();
     atualizarEscolhas(nTemas);
     btn.disabled = true;
@@ -612,6 +614,7 @@ function viewInicio() {
     if (mat !== cfg.materia) return; // trocou de matéria durante o carregamento
     const vistosAgora = N.questoesVistas(N.lerHistorico());
     pool = N.filtrarBanco(banco, cfg, vistosAgora);
+    atualizarEscolhas(nTemas); // com menos questões que o pedido, o rodapé mostra o número e o tempo reais
     const ineditas = pool.filter((q) => !vistosAgora[q.id]).length;
     if (!pool.length) {
       elResumo.innerHTML = cfg.soIneditas
@@ -622,8 +625,11 @@ function viewInicio() {
     let txt = cfg.soIneditas
       ? `<strong>${N.fmtInt(pool.length)}</strong> questões inéditas para você atendem às escolhas.`
       : `<strong>${N.fmtInt(pool.length)}</strong> questões atendem às escolhas · <strong>${N.fmtInt(ineditas)}</strong> inéditas para você.`;
-    if (pool.length < cfg.n) txt += ` <span class="aviso-txt">O simulado terá ${pool.length} questões.</span>`;
-    else if (ineditas < cfg.n) txt += ' Faltam inéditas: entram as que você resolveu há mais tempo.';
+    if (pool.length < cfg.n) {
+      // o simulado fica menor, e o tempo também (o cronômetro conta MIN_POR_Q minutos por questão sorteada)
+      txt += ` <span class="aviso-txt">O simulado terá ${pool.length} ${pool.length === 1 ? 'questão' : 'questões'}${
+        cfg.cronometro ? ` (${N.fmtDuracao(pool.length * MIN_POR_Q * 60)})` : ''}.</span>`;
+    } else if (ineditas < cfg.n) txt += ' Faltam inéditas: entram as que você resolveu há mais tempo.';
     elResumo.innerHTML = txt;
     btn.disabled = false;
   }
@@ -988,7 +994,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207k').catch((e) => {
+      modTour = import('./tour.js?v=20261207l').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1043,7 +1049,7 @@ async function viewProva() {
     <div class="prova-barra" id="barra">
       <div class="pb-painel">
         <div class="pb-linha">
-          <div class="pb-info"><h1 class="pb-mat">${N.esc(nomeMat)}</h1>
+          <div class="pb-info"><h1 class="pb-mat"><span class="pb-mat-longo">${N.esc(nomeMat)}</span><span class="pb-mat-curto" aria-hidden="true">${N.esc(NOME_CURTO[atual.materia] || nomeMat)}</span></h1>
             <span class="pb-sub"><span id="pb-resp">0</span>/${n}<span class="pb-resp-rot"> respondidas</span></span></div>
           <div class="pb-acoes">
             <button type="button" class="relogio" id="relogio">${atual.prazo ? svgAnel(1) : ''}<span
@@ -1767,7 +1773,7 @@ function htmlQuestaoProva(q, i, resp, duvida = false, duvItens = []) {
       .join('')}</ol>`;
   } else {
     corpo += `<div class="resp-b"><label>Sua resposta (00 a 99)
-      <input class="inp-b" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="${N.esc(resp || '')}"
+      <input class="inp-b" type="text" inputmode="numeric" autocomplete="off" value="${N.esc(resp || '')}"
         aria-label="Resposta numérica da questão ${i + 1}" placeholder="__"></label></div>`;
   }
   return `<li class="questao" id="q-${i + 1}" data-id="${q.id}">${cab}${corpo}</li>`;
@@ -1785,6 +1791,9 @@ function marcarDuvItem(item, on) {
 function rotuloItem(k) {
   return `<span class="item-lbl"><span class="sr-only">Item </span>${k}</span>`;
 }
+
+// nome da prova no alto da tela no celular, onde cabem uns 85 px ao lado do relógio e do Entregar
+const NOME_CURTO = { MICRO: 'Micro', MACRO: 'Macro', MAT: 'Matemática', EST: 'Estatística', EB: 'Economia Brasileira' };
 
 // itens que a revisão mostra já respondidos ("id:item"), da prova aberta
 let fixosProva = new Set();
@@ -2006,7 +2015,7 @@ function htmlCartao(qs, atual) {
               .join('')}</div>`)
             .join('')
           : `<label class="cl-num"><span class="sr-only">Questão ${i + 1}, resposta numérica (00 a 99)</span><input class="cl-inp"
-              type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="__" value="${N.esc(r)}"></label>`;
+              type="text" inputmode="numeric" autocomplete="off" placeholder="__" value="${N.esc(r)}"></label>`;
       return `<li class="cl${estadoQuestao(q, r) === 'completa' ? ' completa' : ''}" data-i="${i}" data-id="${q.id}">
         <span class="cl-n">${i + 1}</span><span class="cl-fonte">${q.a} · Q${q.n}</span>
         <div class="cl-campos" role="group" aria-label="Questão ${i + 1}${q.t === 'B' ? ', numérica' : ''}">${campos}</div></li>`;
@@ -2113,7 +2122,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207k').catch((e) => {
+    modLevar = import('./levar.js?v=20261207l').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2140,7 +2149,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261207k').catch((e) => {
+      modBusca = import('./busca.js?v=20261207l').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2163,7 +2172,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261207k').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261207l').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2471,7 +2480,7 @@ function svgCurva(est, rp10) {
     <line x1="8" y1="${base}" x2="${W - 8}" y2="${base}" class="curva-eixo"/>
     <line x1="${px(est.media).toFixed(1)}" y1="12" x2="${px(est.media).toFixed(1)}" y2="${base}" class="curva-media"/>
     <line x1="${px(xr).toFixed(1)}" y1="3" x2="${px(xr).toFixed(1)}" y2="${base}" class="curva-voce"/>
-    <text x="${px(est.media).toFixed(1)}" y="${H - 2}" text-anchor="middle" class="curva-txt">média ${N.fmtNum(est.media, 1)}</text>
+    <text x="${px(est.media).toFixed(1)}" y="${H - 2}" text-anchor="middle" class="curva-txt">média ${N.fmtNum(est.media)}</text>
     <text x="${(px(xr) + (px(xr) > W / 2 ? -5 : 5)).toFixed(1)}" y="10" text-anchor="${px(xr) > W / 2 ? 'end' : 'start'}"
       class="curva-txt curva-txt-voce">você</text>
   </svg>`;
@@ -3501,8 +3510,8 @@ function htmlKpis(ts) {
     <div class="kpi"><strong>${ac.total ? N.fmtPct(ac.c / ac.total) : '—'}</strong><span>dos itens certos</span></div>
     <div class="kpi"><strong>${N.fmtInt(ts.length)}</strong><span>simulado${ts.length === 1 ? '' : 's'} · ${N.fmtInt(questoes)} questões</span></div>
     <div class="kpi" title="Tempo com o simulado aberto, sem as pausas (até ${MAX_HORAS_SIMULADO} h por simulado)"><strong>${fmtHoras(horas)}</strong><span>de estudo</span></div>
-    <div class="kpi"><strong>${N.fmtNum(media(recentes))}</strong><span>nota média dos últimos ${recentes.length}${
-      dif === null ? '' : ` <em class="${dif >= 0 ? 'pos' : 'neg'}" title="em relação aos ${anteriores.length} anteriores">${N.fmtSinal(dif)}</em>`}</span></div>
+    <div class="kpi"><strong>${N.fmtNum(media(recentes))}</strong><span>${recentes.length === 1 ? 'nota do último simulado' : `nota média dos últimos ${recentes.length}`}${
+      dif === null ? '' : ` <em class="${dif >= 0 ? 'pos' : 'neg'}" title="em relação ${anteriores.length === 1 ? 'ao anterior' : `aos ${anteriores.length} anteriores`}">${N.fmtSinal(dif)}</em>`}</span></div>
   </div>`;
 }
 
@@ -3913,11 +3922,16 @@ function ligarSeusDados() {
   const bs = document.getElementById('btn-sync');
   if (bs) bs.addEventListener('click', () => sincronizar(true).then(viewDesempenho));
   document.getElementById('btn-limpar').addEventListener('click', async () => {
+    // o simulado em andamento vai junto: "apagar o histórico" é começar do zero neste navegador
+    const andamento = N.lerJSON(N.CHAVES.atual, null);
+    const extra = andamento
+      ? ` O simulado em andamento (${N.MATERIAS[andamento.materia] || andamento.materia}, ${andamento.questoes.length} questões) também será descartado.`
+      : '';
     const ok = await confirmar({
       titulo: 'Apagar o histórico?',
-      texto: E.usuario
+      texto: (E.usuario
         ? 'Os simulados serão apagados deste navegador e da sua conta, e a Revisão, deste navegador. Não é possível desfazer.'
-        : 'Os simulados e a Revisão serão apagados deste navegador. Não é possível desfazer (exporte antes, se quiser guardar).',
+        : 'Os simulados e a Revisão serão apagados deste navegador. Não é possível desfazer (exporte antes, se quiser guardar).') + extra,
       sim: 'Apagar',
       nao: 'Cancelar',
       perigo: true,
@@ -3925,6 +3939,7 @@ function ligarSeusDados() {
     if (!ok) return;
     N.gravarHistorico({ versao: 1, tentativas: [] });
     C.gravarCaderno({ versao: 1, itens: {} });
+    localStorage.removeItem(N.CHAVES.atual);
     if (E.usuario) {
       try {
         await E.nuvem.enviarProgresso({ versao: 1, tentativas: [] });
