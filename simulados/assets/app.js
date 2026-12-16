@@ -1,15 +1,15 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207l';
-import { Nuvem } from './nuvem.js?v=20261207l';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207l';
-import { brCode, qrSvg } from './pix.js?v=20261207l';
-import * as C from './caderno.js?v=20261207l';
+import * as N from './nucleo.js?v=20261207m';
+import { Nuvem } from './nuvem.js?v=20261207m';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207m';
+import { brCode, qrSvg } from './pix.js?v=20261207m';
+import * as C from './caderno.js?v=20261207m';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
 const MIN_POR_Q = CFG.minutosPorQuestao || 9;
 const N_PADRAO = CFG.questoesPadrao || 10;
-const URL_APP = (CFG.appUrl || location.origin + location.pathname).replace(/^https?:\/\//, '').replace(/\/$/, '');
+const URL_APP = (CFG.appUrl || location.origin + N.BASE).replace(/^https?:\/\//, '').replace(/\/$/, '');
 const app = document.getElementById('app');
 
 const E = {
@@ -55,7 +55,8 @@ async function iniciar() {
     E.temas[m.id] = Object.fromEntries(m.temas.map((t) => [t.c, t.nome]));
   }
   tratarErroDeLogin();
-  window.addEventListener('hashchange', rotear);
+  window.addEventListener('popstate', rotear);
+  ligarLinksInternos();
   montarFaixaApoio();
   rotear();
 
@@ -69,7 +70,7 @@ async function iniciar() {
     }
     reenviarPendentes();
     // a página de resultado aberta direto (recarregada) foi desenhada antes da conexão: redesenha com as médias
-    if (/^#\/?resultado\//.test(location.hash)) rotear();
+    if (/^resultado\//.test(N.rotaAtual())) rotear();
   }
 }
 
@@ -197,12 +198,20 @@ function rotear() {
   pararVigia();
   pararTeclas();
   fecharModal();
-  const h = location.hash.replace(/^#\/?/, '');
+  const h = N.rotaAtual();
   if (/^(error|access_token)=/.test(h)) {
-    history.replaceState(null, '', location.pathname + location.search + '#/');
+    history.replaceState(null, '', N.BASE + location.search);
     return rotear();
   }
+  // endereço canônico: #/caderno (link antigo) vira /caderno/; #/prova aberto em /caderno/ volta à pasta do site
+  const canon = N.urlDaRota(h);
+  const [canonCaminho, canonHash = ''] = canon.split('#');
+  const busca = canonCaminho.includes('?') ? '' : location.search; // mantém ?code= do login
+  const alvo = canonCaminho + busca + (canonHash ? '#' + canonHash : '');
+  if (alvo !== location.pathname + location.search + location.hash) history.replaceState(null, '', alvo);
   const [rota, arg] = h.split('/');
+  const nomePag = N.TITULOS[rota === 'historico' ? 'desempenho' : rota];
+  document.title = nomePag ? `${nomePag} · ${N.TITULO_SITE}` : N.TITULO_SITE;
   marcarNav(['prova', 'resultado', 'levar', 'busca', 'desafio'].includes(rota) ? 'inicio' : rota === 'historico' ? 'desempenho' : rota || 'inicio');
   app.dataset.rota = rota || 'inicio';
   document.body.dataset.rota = rota || 'inicio';
@@ -230,8 +239,37 @@ function rotear() {
     case 'apoiar':
       return viewApoiar();
     default:
-      location.hash = '#/';
+      N.ir('', true);
   }
+}
+
+/**
+ * Links do próprio site (#/prova, caderno/...) trocam de página sem recarregar. Nas cópias em pasta
+ * (/simulados/caderno/) o <base href="../"> faz um #/prova apontar para /simulados/#/prova, outro
+ * documento: sem isto o navegador recarregaria o site inteiro.
+ */
+function ligarLinksInternos() {
+  document.addEventListener('click', (ev) => {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const a = ev.target.closest && ev.target.closest('a[href]');
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || !url.pathname.startsWith(N.BASE)) return;
+    const resto = url.pathname.slice(N.BASE.length);
+    const pag = resto.split('/')[0];
+    if (resto && !(N.PAGINAS.includes(pag) && resto === pag + '/')) return; // outro arquivo (assets, data...)
+    if (url.hash && !url.hash.startsWith('#/')) return; // âncora na própria página
+    ev.preventDefault();
+    const rota = rotaDoUrl(url);
+    if (N.urlDaRota(rota) !== N.urlDaRota(N.rotaAtual())) N.ir(rota); // a página atual: nada muda (como o # fazia)
+  });
+}
+
+function rotaDoUrl(url) {
+  if (url.hash.startsWith('#/')) return url.hash.slice(2);
+  const pag = url.pathname.slice(N.BASE.length).split('/')[0];
+  const q = pag === 'busca' ? url.searchParams.get('q') : '';
+  return q ? 'busca/' + encodeURIComponent(q) : pag;
 }
 
 // ===========================================================================
@@ -736,7 +774,7 @@ function viewInicio() {
   document.getElementById('form-busca').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const q = document.getElementById('cfg-busca').value.trim();
-    location.hash = '#/busca' + (q ? '/' + encodeURIComponent(q) : '');
+    N.ir('busca' + (q ? '/' + encodeURIComponent(q) : ''));
   });
   // cartão "Como funciona" da primeira visita
   const guia = document.getElementById('guia-inicio');
@@ -977,7 +1015,7 @@ async function comecarSimulado(cfg, pool, { padrao = true, papel = false, desafi
     E.prefs.ultimaConfig = { ...cfg };
     N.gravarPrefs(E.prefs);
   }
-  location.hash = '#/prova';
+  N.ir('#/prova');
   return true;
 }
 
@@ -994,7 +1032,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207l').catch((e) => {
+      modTour = import('./tour.js?v=20261207m').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1012,7 +1050,7 @@ async function iniciarTour(parte) {
 async function viewProva() {
   const atual = N.lerJSON(N.CHAVES.atual, null);
   if (!atual) {
-    location.hash = '#/';
+    N.ir('#/');
     return;
   }
   app.innerHTML = '<p class="carregando">Carregando questões…</p>';
@@ -1941,7 +1979,7 @@ function vigiarOutrasAbas(atual, qs) {
     fecharModal();
     if (!novo && N.lerHistorico().tentativas.some((t) => t.id === atual.id)) {
       toast('Este simulado foi entregue em outra aba.');
-      location.hash = '#/resultado/' + encodeURIComponent(atual.id);
+      N.ir('resultado/' + encodeURIComponent(atual.id));
       return;
     }
     toast(novo ? 'Outro simulado foi iniciado em outra aba.' : 'Este simulado foi descartado em outra aba.');
@@ -2049,7 +2087,7 @@ async function entregar(porTempo, idEsperado) {
   if (!atual || (idEsperado && atual.id !== idEsperado)) {
     // já entregue (ou trocado) em outra aba
     if (idEsperado && N.lerHistorico().tentativas.some((t) => t.id === idEsperado)) {
-      location.hash = '#/resultado/' + encodeURIComponent(idEsperado);
+      N.ir('resultado/' + encodeURIComponent(idEsperado));
     } else {
       toast('Este simulado não está mais em andamento neste navegador.', 'erro');
       rotear();
@@ -2102,7 +2140,7 @@ async function entregar(porTempo, idEsperado) {
   // registra nas estatísticas antes de exibir a comparação (no máximo 4 s de espera)
   await Promise.race([enviarTentativa(t), new Promise((ok) => setTimeout(ok, 4000))]);
   sincronizar();
-  location.hash = '#/resultado/' + encodeURIComponent(t.id);
+  N.ir('resultado/' + encodeURIComponent(t.id));
   if (porTempo) toast('Tempo esgotado — o simulado foi entregue automaticamente.');
 }
 
@@ -2122,7 +2160,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207l').catch((e) => {
+    modLevar = import('./levar.js?v=20261207m').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2149,7 +2187,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261207l').catch((e) => {
+      modBusca = import('./busca.js?v=20261207m').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2172,7 +2210,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261207l').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261207m').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2338,13 +2376,13 @@ async function viewResultado(id) {
   if (bErros) bErros.addEventListener('click', () => comecarDoCaderno(t.materia, erradas, false));
   document.getElementById('btn-novo').addEventListener('click', () => {
     if (doCaderno(t)) {
-      location.hash = '#/caderno';
+      N.ir('#/caderno');
       return;
     }
     // a prova completa de um ano não vira o padrão: volta o padrão da prova
     E.prefs.ultimaConfig = t.config && !['oficial', 'desafio'].includes(t.config.origem) ? { ...t.config } : configPadrao(t.materia);
     N.gravarPrefs(E.prefs);
-    location.hash = '#/';
+    N.ir('#/');
   });
   carregarComunidade(t, qs);
 }
@@ -2980,7 +3018,7 @@ async function exportarImagem(t, est) {
 }
 
 function linkPlataforma() {
-  return CFG.appUrl || location.origin + location.pathname;
+  return CFG.appUrl || location.origin + N.BASE;
 }
 
 async function copiarTexto(texto) {
@@ -3193,7 +3231,7 @@ async function viewCaderno() {
   } catch (e) {
     console.warn(e);
   }
-  if (location.hash.replace(/^#\/?/, '').split('/')[0] !== 'caderno') return; // saiu durante o carregamento
+  if (N.rotaAtual().split('/')[0] !== 'caderno') return; // saiu durante o carregamento
   // calculado de novo: ao carregar um banco, um gabarito corrigido pode mudar o histórico
   const lista = C.ordenar(C.montarCaderno(N.lerHistorico()));
   const dias = `${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias`;
@@ -4101,7 +4139,7 @@ function mostrarFaixaApoio(visivel) {
   const faixa = document.getElementById('faixa-apoio');
   if (!faixa) return;
   faixa.hidden = !visivel || !pixConfigurado();
-  const pagina = location.hash.replace(/^#\/?/, '');
+  const pagina = N.rotaAtual();
   if (faixa.hidden || pagina === faixaUltima) return; // a mesma página redesenhada não conta
   faixaUltima = pagina;
   faixaPaginas += 1;
@@ -4164,7 +4202,7 @@ function aoMudarUsuario(u) {
   b.title = u ? `Conectado como ${u.email || ''}` : 'Entrar para sincronizar o histórico';
   b.classList.toggle('logado', !!u);
   if (u && mudou) sincronizar().then(() => {
-    const h = location.hash.replace(/^#\/?/, '');
+    const h = N.rotaAtual();
     if (h === '' || /^(historico|desempenho)/.test(h)) rotear();
   });
 }

@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <!-- fixa a pasta do site: as rotas trocam o endereço (/caderno/) e os caminhos relativos (assets, data) não podem mudar junto -->
+  <base href="./">
   <!-- só carrega o que o site usa; o hash em script-src é o do script do tema no <body>: mude os dois juntos -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-nAxib3GqPJKYB4ltIPzS6KY+CU1eZL2OvcDlCQuV/s0='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://nmokmbcxkoaunpbksrzf.supabase.co https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -31,10 +33,10 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" integrity="sha256-3574TpfThVfeAhg+I4+N39EJiLN3QUkuEsMVe8hWAR4=" crossorigin="anonymous">
-  <link rel="stylesheet" href="assets/simulados.css?v=20261207l">
+  <link rel="stylesheet" href="assets/simulados.css?v=20261207m">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" integrity="sha256-1PDqJcTMt5hrIp1kJ3lLcGPPMgmwN2z1pkv8TdeRjJU=" crossorigin="anonymous"></script>
-  <script src="config.js?v=20261207l"></script>
-  <script type="module" src="assets/app.js?v=20261207l"></script>
+  <script src="config.js?v=20261207m"></script>
+  <script type="module" src="assets/app.js?v=20261207m"></script>
 </head>
 <body>
   <script>try { if (localStorage.getItem('site_theme') === 'dark') { document.body.classList.add('dark'); document.querySelector('meta[name="theme-color"]').content = '#11151d'; } } catch (e) {}</script>
@@ -43,7 +45,7 @@
     <header class="site-header" role="banner">
       <div class="site-header-inner">
         <div class="brand">
-          <a class="brand-link" href="#/" title="Início dos simulados" aria-label="Simulados ANPEC, início">
+          <a class="brand-link" href="./" title="Início dos simulados" aria-label="Simulados ANPEC, início">
             <svg class="brand-marca" viewBox="0 0 32 32" aria-hidden="true"><rect class="bm-fundo" x="1" y="1" width="30" height="30" rx="9"/><circle class="bm-cheia" cx="11" cy="16" r="5.2"/><circle class="bm-vazia" cx="21.5" cy="16" r="4.6"/></svg>
             <span class="brand-name notranslate" translate="no">Simulados ANPEC</span>
           </a>
@@ -51,10 +53,10 @@
 
         <nav class="nav-menu" id="nav-menu" aria-label="Navegação do simulado">
           <ul class="nav-list">
-            <li><a class="nav-link" data-rota="inicio" href="#/"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="3"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span>Simulados</span></a></li>
-            <li><a class="nav-link" data-rota="caderno" href="#/caderno"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span>Revisão</span></a></li>
-            <li><a class="nav-link" data-rota="desempenho" href="#/desempenho"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V13M10 20V8M15 20v-9M20 20V4"/></svg><span>Desempenho</span></a></li>
-            <li class="nav-apoiar"><a class="nav-link" data-rota="apoiar" href="#/apoiar"><span>Apoiar</span></a></li>
+            <li><a class="nav-link" data-rota="inicio" href="./"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="3"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span>Simulados</span></a></li>
+            <li><a class="nav-link" data-rota="caderno" href="caderno/"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span>Revisão</span></a></li>
+            <li><a class="nav-link" data-rota="desempenho" href="desempenho/"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V13M10 20V8M15 20v-9M20 20V4"/></svg><span>Desempenho</span></a></li>
+            <li class="nav-apoiar"><a class="nav-link" data-rota="apoiar" href="apoiar/"><span>Apoiar</span></a></li>
           </ul>
         </nav>
 

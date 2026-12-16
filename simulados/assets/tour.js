@@ -4,7 +4,11 @@
 // ctx (vem do app): { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar }
 //   testar(materia): começa o simulado de 5 questões (devolve false se não começou)
 
-const VERSAO = '20261207l';
+import { rotaAtual, ir } from './nucleo.js?v=20261207m';
+
+const VERSAO = '20261207m';
+/** A página aberta, no formato dos passos ('#/', '#/prova'...). */
+const aqui = () => '#/' + rotaAtual();
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOLGA = 6; // espaço entre o destaque e a borda do que ele destaca
 const RESPIRO = 28; // no computador: 12 px entre o balão e o alvo, 16 px até a borda da tela
@@ -216,9 +220,9 @@ function montar() {
   window.addEventListener('keydown', estado.teclas, true);
   // a pessoa saiu da página por conta própria (voltar do navegador, por exemplo): o tour termina
   estado.aoMudarRota = () => {
-    if (estado && !estado.navegando && location.hash !== estado.rota) encerrar(false);
+    if (estado && !estado.navegando && aqui() !== estado.rota) encerrar(false);
   };
-  window.addEventListener('hashchange', estado.aoMudarRota);
+  window.addEventListener('popstate', estado.aoMudarRota);
   // o destaque acompanha o alvo (rolagem, animações, fórmulas que terminam de desenhar); rolagem e
   // redimensionamento também avisam direto, para quando o navegador espaça os quadros (economia de bateria)
   const seguir = () => {
@@ -239,7 +243,7 @@ export function encerrar(focar = true) {
   cancelAnimationFrame(s.quadro);
   if (s.pararEspera) s.pararEspera();
   window.removeEventListener('keydown', s.teclas, true);
-  window.removeEventListener('hashchange', s.aoMudarRota);
+  window.removeEventListener('popstate', s.aoMudarRota);
   for (const ev of ['scroll', 'scrollend', 'resize']) window.removeEventListener(ev, s.aoRolar);
   if (s.raiz) {
     s.raiz.classList.add('saindo');
@@ -264,16 +268,16 @@ async function irPara(i, dir = 1) {
   s.i = i;
   s.carregando = true;
   s.raiz.classList.add('carregando');
-  if (p.rota && location.hash !== p.rota && !(p.rota === '#/' && (location.hash === '' || location.hash === '#'))) {
+  if (p.rota && aqui() !== p.rota) {
     // a prova que a pessoa escolheu no primeiro passo é a do simulado de teste no fim
     const sel = document.querySelector('#cfg-materia [aria-checked="true"]');
     if (sel) s.materia = sel.dataset.mat;
     s.navegando = true;
-    location.hash = p.rota;
+    ir(p.rota);
     await mudouRota();
     s.navegando = false;
   }
-  s.rota = location.hash || '#/';
+  s.rota = aqui();
   let el = null;
   if (!p.final) {
     el = await esperarAlvo(p);
@@ -325,14 +329,14 @@ function mostrarBalao() {
   s.raiz.classList.remove('rolando');
 }
 
-/** Espera o app trocar de página (o hashchange dele roda antes deste). */
+/** Espera o app trocar de página (o popstate dele roda antes deste). */
 function mudouRota() {
   return new Promise((ok) => {
     const f = () => {
-      window.removeEventListener('hashchange', f);
+      window.removeEventListener('popstate', f);
       ok();
     };
-    window.addEventListener('hashchange', f);
+    window.addEventListener('popstate', f);
     setTimeout(f, 400);
   });
 }
@@ -416,7 +420,7 @@ async function irParaProva(temAtual) {
   s.raiz.classList.add('carregando');
   let ok = true;
   const trocou = mudouRota();
-  if (temAtual) location.hash = '#/prova';
+  if (temAtual) ir('prova');
   else ok = await s.ctx.testar(s.materia);
   if (ok) await trocou;
   if (estado !== s) return;

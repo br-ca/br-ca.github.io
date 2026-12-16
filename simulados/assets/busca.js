@@ -2,6 +2,7 @@
 // com filtro de prova, tema/subtema e "só inéditas"; o resultado vira um simulado. Este arquivo só é
 // baixado quando alguém abre a busca. O índice (texto sem acentos de cada questão) é montado aos
 // pedaços, devolvendo a vez ao navegador a cada ~50 ms, para a página não travar.
+import { urlDaRota } from './nucleo.js?v=20261207m';
 
 const POR_PAGINA = 30;
 // escolhas mantidas enquanto a página fica aberta
@@ -348,7 +349,7 @@ export async function viewBusca(ctx, texto) {
   async function buscar() {
     const minha = ++vez;
     const txt = elQ.value.trim();
-    history.replaceState(null, '', '#/busca' + (txt ? '/' + encodeURIComponent(txt) : ''));
+    history.replaceState(null, '', urlDaRota('busca' + (txt ? '/' + encodeURIComponent(txt) : '')));
     const ts = termos(txt).filter((t) => t.length >= 2);
     if (vigia) vigia.disconnect(); // os trechos da busca anterior saem da página
     elLista.innerHTML = '';

@@ -16,6 +16,50 @@ export const CHAVES = {
 };
 
 // ---------------------------------------------------------------------------
+// Endereços. As páginas fixas têm caminho próprio (/simulados/caderno/, com uma cópia do index.html
+// na pasta); o resto continua depois do # (#/prova, #/resultado/..., #/desafio/...). Uma "rota" é o
+// texto sem o #/ (ex.: 'caderno', 'busca/termo', 'resultado/abc').
+// ---------------------------------------------------------------------------
+/** Pasta do site: '/simulados/' no ar, '/' no servidor local. */
+export const BASE = new URL('../', import.meta.url).pathname;
+/** Páginas com endereço próprio e o nome delas no título da aba (scripts/gerar_paginas.mjs usa o mesmo). */
+export const TITULOS = { caderno: 'Revisão', desempenho: 'Desempenho', busca: 'Busca no banco de questões', apoiar: 'Apoiar' };
+export const PAGINAS = Object.keys(TITULOS);
+export const TITULO_SITE = 'Simulados ANPEC | Bruno Castro Alves';
+
+/** A rota do endereço atual: o #/ manda (links antigos); sem ele, o caminho. */
+export function rotaAtual() {
+  const h = location.hash;
+  if (h.startsWith('#/')) return h.slice(2);
+  if (/^#(error|access_token)=/.test(h)) return h.slice(1);
+  const p = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : '';
+  const pag = p.split('/')[0];
+  if (!PAGINAS.includes(pag)) return '';
+  const q = pag === 'busca' ? new URLSearchParams(location.search).get('q') : '';
+  return q ? 'busca/' + encodeURIComponent(q) : pag;
+}
+
+/** O endereço (caminho + ?q + #) de uma rota; aceita '#/x', '/x' ou 'x'. */
+export function urlDaRota(rota) {
+  const r = String(rota || '').replace(/^#?\/?/, '');
+  const [pag, ...resto] = r.split('/');
+  if (!r) return BASE;
+  if (pag === 'historico') return BASE + 'desempenho/'; // endereço antigo
+  if (!PAGINAS.includes(pag)) return BASE + '#/' + r;
+  const arg = pag === 'busca' ? resto.join('/') : '';
+  return BASE + pag + '/' + (arg ? '?q=' + arg : '');
+}
+
+/**
+ * Vai para a rota (substituir: sem criar entrada no histórico do navegador). O endereço muda já e a
+ * página troca logo depois, como fazia o location.hash = ... (quem chamou termina antes).
+ */
+export function ir(rota, substituir = false) {
+  history[substituir ? 'replaceState' : 'pushState'](null, '', urlDaRota(rota));
+  setTimeout(() => window.dispatchEvent(new PopStateEvent('popstate')), 0);
+}
+
+// ---------------------------------------------------------------------------
 // localStorage
 // ---------------------------------------------------------------------------
 export function lerJSON(chave, padrao) {

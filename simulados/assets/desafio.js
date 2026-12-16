@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO } from './nucleo.js?v=20261207l';
+import { MATERIAS, RE_DESAFIO, BASE, ir } from './nucleo.js?v=20261207m';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
@@ -364,7 +364,7 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
       gravarDesafios(s2);
     }
     const cod = codificarDesafio(r);
-    link = cod ? `${location.origin}${location.pathname}#/desafio/${cod}` : '';
+    link = cod ? `${location.origin}${BASE}#/desafio/${cod}` : '';
     return link || null;
   };
   const exigirNome = () => {
@@ -567,7 +567,7 @@ export async function viewDesafio(ctx, texto) {
     s.lista[rec.id] = rec;
     gravarDesafios(s);
     // o endereço passa a ser só o código: recarregar a página não lê o link de novo
-    history.replaceState(null, '', `${location.pathname}${location.search}#/desafio/${rec.id}`);
+    history.replaceState(null, '', `${BASE}${location.search}#/desafio/${rec.id}`);
   }
   try {
     await ctx.carregarBanco(rec.materia);
@@ -628,7 +628,7 @@ export async function viewDesafio(ctx, texto) {
     </div>`);
   document.getElementById('dp-aceitar').addEventListener('click', () => {
     if (emAndamento) {
-      location.hash = '#/prova';
+      ir('prova');
       return;
     }
     const campo = document.getElementById('dp-nome');

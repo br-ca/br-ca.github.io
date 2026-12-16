@@ -5,7 +5,7 @@
 //   v=1 & m=MICRO & i=<id> & q=201003VF-FV.201007.201012 42 ... & t=<s restantes> & e=<s de prova> & d=<nºs em dúvida>
 //   Cada questão: ano e número (MICRO_2010_Q03 -> 201003) seguidos da resposta (V/F/- ou os dois dígitos).
 
-import { MATERIAS, RE_DESAFIO, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261207l';
+import { MATERIAS, RE_DESAFIO, BASE, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261207m';
 
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const ORIGENS = ['caderno', 'tema', 'oficial', 'desafio'];
@@ -139,7 +139,7 @@ export function abrirLevar(ctx, atual, aoFechar) {
   const { N } = ctx;
   const cod = codificarLevar(atual);
   if (!cod) return ctx.toast('Não foi possível montar o link deste simulado.', 'erro');
-  const link = `${location.origin}${location.pathname}#/levar/${cod}`;
+  const link = `${location.origin}${BASE}#/levar/${cod}`;
   const nome = N.MATERIAS[atual.materia];
   const acoes = [
     {
@@ -254,7 +254,7 @@ export async function viewLevar(ctx, texto) {
   document.getElementById('btn-levar-ok').addEventListener('click', () => {
     N.gravarJSON(N.CHAVES.atual, { ...atualDoLink(dados), versaoBanco: E.manifest.versao });
     // o endereço deixa de carregar o simulado: voltar ou recarregar a página não o traz de novo
-    history.replaceState(null, '', location.pathname + location.search + '#/prova');
+    history.replaceState(null, '', BASE + location.search + '#/prova');
     ctx.rotear();
   });
 }
