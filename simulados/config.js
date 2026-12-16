@@ -25,6 +25,12 @@ window.SIMULADOS_CONFIG = {
     campos: { questao: '199491194', tipo: '176574159', item: '1729805564', mensagem: '375711826', versao: '206768865' },
   },
 
+  // Contato para pedidos sobre dados pessoais (LGPD) e dúvidas: o link de um formulário do Google.
+  // Aparece na Política de Privacidade e nos Termos de Uso.
+  contato: {
+    formulario: '',
+  },
+
   // Pix para contribuições voluntárias. Com a chave vazia, a faixa de apoio some das páginas e a página
   // "Apoiar" avisa que o Pix não foi configurado.
   // nome: até 25 caracteres; cidade: até 15 (sem acentos, como no cadastro da chave). Os dois são opcionais:

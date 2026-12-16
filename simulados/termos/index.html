@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- fixa a pasta do site: as rotas trocam o endereço (/caderno/) e os caminhos relativos (assets, data) não podem mudar junto -->
+  <base href="../">
+  <!-- só carrega o que o site usa; o hash em script-src é o do script do tema no <body>: mude os dois juntos -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-nAxib3GqPJKYB4ltIPzS6KY+CU1eZL2OvcDlCQuV/s0='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://nmokmbcxkoaunpbksrzf.supabase.co https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Termos de Uso · Simulados ANPEC | Bruno Castro Alves</title>
+  <meta name="description" content="Simulados gratuitos do Exame ANPEC com questões reais de Microeconomia, Macroeconomia, Matemática, Estatística e Economia Brasileira, corrigidos pelas regras oficiais, com cronômetro e posição estimada.">
+  <meta name="author" content="Bruno Castro Alves">
+  <link rel="canonical" href="https://br-ca.github.io/simulados/termos/">
+  <meta property="og:title" content="Simulados ANPEC">
+  <meta property="og:description" content="Questões reais do Exame ANPEC, correção oficial, cronômetro e posição estimada. Gratuito e sem cadastro.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://br-ca.github.io/simulados/termos/">
+  <meta property="og:site_name" content="Simulados ANPEC">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:image" content="https://br-ca.github.io/simulados/assets/og-simulados.jpg?v=3">
+  <meta property="og:image:secure_url" content="https://br-ca.github.io/simulados/assets/og-simulados.jpg?v=3">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Simulados ANPEC: mais de 2 mil questões reais da ANPEC, com correção oficial. Grátis, sem cadastro, com revisão automática.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://br-ca.github.io/simulados/assets/og-simulados.jpg?v=3">
+  <meta name="theme-color" content="#f5f7fa">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" integrity="sha256-3574TpfThVfeAhg+I4+N39EJiLN3QUkuEsMVe8hWAR4=" crossorigin="anonymous">
+  <link rel="stylesheet" href="assets/simulados.css?v=20261207o">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" integrity="sha256-1PDqJcTMt5hrIp1kJ3lLcGPPMgmwN2z1pkv8TdeRjJU=" crossorigin="anonymous"></script>
+  <script src="config.js?v=20261207o"></script>
+  <script type="module" src="assets/app.js?v=20261207o"></script>
+</head>
+<body>
+  <script>try { if (localStorage.getItem('site_theme') === 'dark') { document.body.classList.add('dark'); document.querySelector('meta[name="theme-color"]').content = '#11151d'; } } catch (e) {}</script>
+  <a class="skip-link" href="#app">Ir para o conteúdo principal</a>
+  <div class="site-wrapper">
+    <header class="site-header" role="banner">
+      <div class="site-header-inner">
+        <div class="brand">
+          <a class="brand-link" href="./" title="Início dos simulados" aria-label="Simulados ANPEC, início">
+            <svg class="brand-marca" viewBox="0 0 32 32" aria-hidden="true"><rect class="bm-fundo" x="1" y="1" width="30" height="30" rx="9"/><circle class="bm-cheia" cx="11" cy="16" r="5.2"/><circle class="bm-vazia" cx="21.5" cy="16" r="4.6"/></svg>
+            <span class="brand-name notranslate" translate="no">Simulados ANPEC</span>
+          </a>
+        </div>
+
+        <nav class="nav-menu" id="nav-menu" aria-label="Navegação do simulado">
+          <ul class="nav-list">
+            <li><a class="nav-link" data-rota="inicio" href="./"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="3"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span>Simulados</span></a></li>
+            <li><a class="nav-link" data-rota="caderno" href="caderno/"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span>Revisão</span></a></li>
+            <li><a class="nav-link" data-rota="desempenho" href="desempenho/"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V13M10 20V8M15 20v-9M20 20V4"/></svg><span>Desempenho</span></a></li>
+            <li class="nav-apoiar"><a class="nav-link" data-rota="apoiar" href="apoiar/"><span>Apoiar</span></a></li>
+          </ul>
+        </nav>
+
+        <div class="header-controls">
+          <button class="control-btn" id="btn-conta" type="button" hidden>Entrar</button>
+          <button class="control-btn btn-ajuda" id="btn-ajuda" type="button" aria-haspopup="dialog" aria-label="Ajuda: como funciona" title="Como funciona">
+            <svg class="ico-ajuda" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6"/><path d="M7.9 7.9a2.15 2.15 0 1 1 3 1.97c-.55.25-.9.75-.9 1.35v.35"/><circle class="ico-ponto" cx="10" cy="13.9" r=".55"/></svg>
+            <span class="btn-ajuda-txt" aria-hidden="true">Ajuda</span>
+          </button>
+          <button class="control-btn theme-toggle" id="theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema">
+            <svg class="icon icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg class="icon icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <aside class="faixa-apoio" id="faixa-apoio" aria-label="Apoie o projeto" hidden></aside>
+
+    <main class="site-main" id="app" tabindex="-1">
+      <p class="carregando">Carregando…</p>
+      <noscript><div class="aviso aviso-erro">Os simulados precisam de JavaScript ativado.</div></noscript>
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
+      <div class="site-footer-inner">
+        <div class="footer-institutional">
+          <span class="footer-name">Simulados ANPEC</span>
+          <span>Projeto gratuito de <a href="https://br-ca.github.io/" class="notranslate" translate="no">Bruno Castro Alves</a>, doutorando em Economia (FEARP-USP).</span>
+          <span>Plataforma independente, sem vínculo com a ANPEC.</span>
+        </div>
+        <div class="footer-links-bar notranslate" translate="no">
+          <a href="https://br-ca.github.io/">Site</a>
+          <a href="dicas/">Dicas</a>
+          <a href="apoiar/">Apoiar</a>
+          <a href="https://github.com/br-ca" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://www.instagram.com/brun0_castr0/" target="_blank" rel="noreferrer">Instagram</a>
+        </div>
+      </div>
+      <div class="site-footer-inner footer-nota">
+        <span>Questões do Exame Nacional de Seleção ANPEC, reproduzidas para fins educacionais. Sem login, seu
+          histórico fica só neste navegador.</span>
+        <span>&copy; 2026 <span class="notranslate" translate="no">Bruno Castro Alves</span>. <a href="privacidade/">Privacidade</a> · <a href="termos/">Termos de uso</a></span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

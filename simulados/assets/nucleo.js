@@ -23,7 +23,12 @@ export const CHAVES = {
 /** Pasta do site: '/simulados/' no ar, '/' no servidor local. */
 export const BASE = new URL('../', import.meta.url).pathname;
 /** Páginas com endereço próprio e o nome delas no título da aba (scripts/gerar_paginas.mjs usa o mesmo). */
-export const TITULOS = { caderno: 'Revisão', desempenho: 'Desempenho', busca: 'Busca no banco de questões', apoiar: 'Apoiar' };
+export const TITULOS = {
+  caderno: 'Revisão', desempenho: 'Desempenho', busca: 'Busca no banco de questões', apoiar: 'Apoiar', dicas: 'Dicas',
+  privacidade: 'Política de Privacidade', termos: 'Termos de Uso',
+};
+/** Páginas que levam um valor no endereço: /busca/?q=termo, /dicas/?d=destaque. */
+export const PARAMS = { busca: 'q', dicas: 'd' };
 export const PAGINAS = Object.keys(TITULOS);
 export const TITULO_SITE = 'Simulados ANPEC | Bruno Castro Alves';
 
@@ -35,8 +40,8 @@ export function rotaAtual() {
   const p = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : '';
   const pag = p.split('/')[0];
   if (!PAGINAS.includes(pag)) return '';
-  const q = pag === 'busca' ? new URLSearchParams(location.search).get('q') : '';
-  return q ? 'busca/' + encodeURIComponent(q) : pag;
+  const v = PARAMS[pag] ? new URLSearchParams(location.search).get(PARAMS[pag]) : '';
+  return v ? pag + '/' + encodeURIComponent(v) : pag;
 }
 
 /** O endereço (caminho + ?q + #) de uma rota; aceita '#/x', '/x' ou 'x'. */
@@ -46,8 +51,8 @@ export function urlDaRota(rota) {
   if (!r) return BASE;
   if (pag === 'historico') return BASE + 'desempenho/'; // endereço antigo
   if (!PAGINAS.includes(pag)) return BASE + '#/' + r;
-  const arg = pag === 'busca' ? resto.join('/') : '';
-  return BASE + pag + '/' + (arg ? '?q=' + arg : '');
+  const arg = PARAMS[pag] ? resto.join('/') : '';
+  return BASE + pag + '/' + (arg ? '?' + PARAMS[pag] + '=' + arg : '');
 }
 
 /**

@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261207m';
-import { Nuvem } from './nuvem.js?v=20261207m';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207m';
-import { brCode, qrSvg } from './pix.js?v=20261207m';
-import * as C from './caderno.js?v=20261207m';
+import * as N from './nucleo.js?v=20261207o';
+import { Nuvem } from './nuvem.js?v=20261207o';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261207o';
+import { brCode, qrSvg } from './pix.js?v=20261207o';
+import * as C from './caderno.js?v=20261207o';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -215,7 +215,7 @@ function rotear() {
   marcarNav(['prova', 'resultado', 'levar', 'busca', 'desafio'].includes(rota) ? 'inicio' : rota === 'historico' ? 'desempenho' : rota || 'inicio');
   app.dataset.rota = rota || 'inicio';
   document.body.dataset.rota = rota || 'inicio';
-  mostrarFaixaApoio(rota !== 'apoiar');
+  mostrarFaixaApoio(!['apoiar', 'privacidade', 'termos'].includes(rota));
   window.scrollTo(0, 0);
   animarEntrada();
   switch (rota || '') {
@@ -238,6 +238,11 @@ function rotear() {
       return viewDesempenho();
     case 'apoiar':
       return viewApoiar();
+    case 'dicas':
+      return viewDicasRota(decodificar(arg || ''));
+    case 'privacidade':
+    case 'termos':
+      return viewLegal(rota);
     default:
       N.ir('', true);
   }
@@ -268,8 +273,8 @@ function ligarLinksInternos() {
 function rotaDoUrl(url) {
   if (url.hash.startsWith('#/')) return url.hash.slice(2);
   const pag = url.pathname.slice(N.BASE.length).split('/')[0];
-  const q = pag === 'busca' ? url.searchParams.get('q') : '';
-  return q ? 'busca/' + encodeURIComponent(q) : pag;
+  const v = N.PARAMS[pag] ? url.searchParams.get(N.PARAMS[pag]) : '';
+  return v ? pag + '/' + encodeURIComponent(v) : pag;
 }
 
 // ===========================================================================
@@ -392,6 +397,89 @@ const PASSOS = [
   { id: 'questoes', rotulo: 'Questões' },
 ];
 
+// ===========================================================================
+// Dicas (destaques no formato de stories: assets/dicas.js, baixado depois da página aparecer)
+// ===========================================================================
+let dicasDados = null;
+let modDicas = null;
+
+function carregarDicas() {
+  if (!dicasDados) {
+    dicasDados = buscarJSON('data/dicas.json', true).catch((e) => {
+      dicasDados = null;
+      throw e;
+    });
+  }
+  return dicasDados;
+}
+
+function carregarModDicas() {
+  if (!modDicas) {
+    modDicas = import('./dicas.js?v=20261207o').catch((e) => {
+      modDicas = null;
+      throw e;
+    });
+  }
+  return modDicas;
+}
+
+const ctxDicas = () => ({ app, praticar: praticarDica });
+
+/** "Treine o que mais cai": um simulado com os temas e anos do destaque. */
+async function praticarDica(a) {
+  const banco = await carregarBanco(a.materia);
+  const ult = E.prefs.ultimaConfig || {};
+  const base = configPadrao(a.materia);
+  const cfg = {
+    ...base, temas: a.temas, anoIni: Math.max(base.anoIni, a.anoIni), anoFim: Math.min(base.anoFim, a.anoFim),
+    cronometro: ult.cronometro !== false, origem: 'tema',
+  };
+  const pool = N.filtrarBanco(banco, cfg);
+  if (!pool.length) return toast('Não há questões desses temas no banco.', 'erro');
+  comecarSimulado({ ...cfg, n: Math.min(cfg.n, pool.length) }, pool);
+}
+
+/** Os círculos da página inicial: entram quando os dados chegam (o espaço já está reservado). */
+async function mostrarDestaquesInicio() {
+  const vaga = document.getElementById('dq-home');
+  if (!vaga) return;
+  try {
+    const [dados, M] = await Promise.all([carregarDicas(), carregarModDicas()]);
+    if (!vaga.isConnected) return;
+    if (!dados.destaques.length) throw new Error('sem dicas');
+    vaga.classList.remove('dq-vaga');
+    vaga.innerHTML = M.htmlCirculos(dados.destaques);
+    vaga.addEventListener('click', (ev) => {
+      const b = ev.target.closest('.dq');
+      if (b) M.abrir(ctxDicas(), dados.destaques, Number(b.dataset.i), b);
+    });
+  } catch {
+    const s = document.getElementById('destaques');
+    if (s && s.isConnected) s.hidden = true;
+  }
+}
+
+async function viewDicasRota(slug) {
+  app.innerHTML = '<p class="mudo carregando">Carregando as dicas…</p>';
+  try {
+    const [dados, M] = await Promise.all([carregarDicas(), carregarModDicas()]);
+    if (N.rotaAtual().split('/')[0] !== 'dicas') return; // saiu durante o carregamento
+    await M.viewDicas(ctxDicas(), dados, slug);
+  } catch (e) {
+    app.innerHTML = `<div class="aviso aviso-erro"><strong>Não foi possível carregar as dicas.</strong> <p>${N.esc(e.message)}</p></div>`;
+  }
+}
+
+async function viewLegal(qual) {
+  try {
+    const L = await import('./legal.js?v=20261207o');
+    if (N.rotaAtual().split('/')[0] !== qual) return;
+    app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
+  } catch (e) {
+    app.innerHTML = `<div class="aviso aviso-erro"><strong>Não foi possível carregar a página.</strong> <p>${N.esc(e.message)}</p></div>`;
+  }
+}
+
 function viewInicio() {
   const hist = N.lerHistorico();
   const atual = N.lerJSON(N.CHAVES.atual, null);
@@ -403,6 +491,7 @@ function viewInicio() {
   // com um simulado em andamento, continuar é o caminho principal; montar outro fica logo abaixo
   // (no celular, recolhido atrás de um botão, para a primeira tela não ficar cheia)
   app.innerHTML = `
+    <div class="inicio-cab">
     <section class="inicio-topo${atual ? ' com-andamento' : ''}">
       <h1 class="page-title">${atual ? 'Simulados' : 'Novo simulado'}</h1>
       ${atual ? htmlEmAndamento(atual) : ''}
@@ -417,6 +506,11 @@ function viewInicio() {
           .join('')}
       </ul>
     </section>
+    <section class="destaques" id="destaques" aria-labelledby="dq-cab">
+      <h2 class="dq-cab" id="dq-cab">Dicas <a href="dicas/">ver todas</a></h2>
+      <div class="dq-vaga" id="dq-home"></div>
+    </section>
+    </div>
     ${!atual && !hist.tentativas.length && !guiaVisto('inicio') ? htmlGuiaInicio() : ''}
     ${atual ? `<div class="novo-cab"><h2 class="novo-tit">Novo simulado</h2>
       <button type="button" class="btn btn-sec btn-montar" id="btn-montar" aria-expanded="false" aria-controls="config">Montar novo simulado</button></div>` : ''}
@@ -506,6 +600,7 @@ function viewInicio() {
     </section>
     ${loginAtivo() && !E.usuario ? '<p class="nota">Quer continuar em outro aparelho? <button type="button" class="link-btn" data-entrar>Entre com seu e-mail</button> para sincronizar o histórico.</p>' : ''}
   `;
+  mostrarDestaquesInicio();
 
   const elMat = document.getElementById('cfg-materia');
   const elTemas = document.getElementById('cfg-temas');
@@ -1032,7 +1127,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261207m').catch((e) => {
+      modTour = import('./tour.js?v=20261207o').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2160,7 +2255,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261207m').catch((e) => {
+    modLevar = import('./levar.js?v=20261207o').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2187,7 +2282,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261207m').catch((e) => {
+      modBusca = import('./busca.js?v=20261207o').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2210,7 +2305,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261207m').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261207o').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -3784,6 +3879,8 @@ function htmlSeusDados(hist, temCaderno) {
       </div>
       <label class="opcao dados-contribuir"><input type="checkbox" id="pref-contribuir" ${E.prefs.contribuir ? 'checked' : ''}>
         Enviar meus resultados de forma anônima para as médias da comunidade</label>
+      <p class="mudo dados-codigo">Código anônimo deste navegador: <code>${N.esc(E.prefs.cliente || '')}</code>.
+        Para pedir a exclusão dos resultados já enviados, informe-o pelo contato da <a href="privacidade/">Política de Privacidade</a>.</p>
     </div>
     ${logado}
   </section>`;

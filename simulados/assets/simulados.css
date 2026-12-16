@@ -196,6 +196,7 @@ body.dark .theme-toggle .icon-moon { display: none; }
   justify-content: center; flex-wrap: wrap; gap: 2px 12px; font-size: 0.875rem; line-height: 1.45;
   color: var(--ink-2); text-align: center;
 }
+.faixa-txt strong, .faixa-tela-qr { text-wrap: balance; } /* quebrando, nenhuma palavra fica sozinha na linha */
 .faixa-qr, .faixa-impressao, .faixa-tela-qr, .faixa-recolher { display: none; }
 /* no computador e no tablet, a faixa traz o QR Code Pix (o espaço dele já fica reservado: nada pula quando ele chega).
    Mesma condição de TELA_COM_QR no app.js. */
@@ -333,6 +334,44 @@ body.dark .theme-toggle .icon-moon { display: none; }
 .atrativos li { display: inline-flex; align-items: center; gap: 7px; }
 .atrativos svg { color: var(--accent); flex-shrink: 0; }
 .inicio-topo .link-btn { font-size: 0.9375rem; }
+
+/* Dicas: destaques (círculos que abrem os stories; o visualizador fica em dicas.css) */
+.destaques { margin: -8px 0 24px; }
+.destaques[hidden] { display: none; }
+.dq-cab { display: flex; align-items: baseline; gap: 12px; margin: 0 0 8px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.dq-cab a { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--accent); }
+.dq-vaga { min-height: 96px; }
+.dq-lista {
+  list-style: none; margin: 0 -6px; padding: 6px 6px 8px; display: flex; gap: 14px; /* o anel (sombra) não é cortado pela rolagem */
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+}
+.dq-lista::-webkit-scrollbar { display: none; }
+.dq-lista li { flex: none; scroll-snap-align: start; }
+.dq {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 72px;
+  padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.dq-aro {
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--panel); color: var(--accent);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4.5px var(--accent);
+  transition: transform var(--rapido) var(--saida), box-shadow var(--medio) var(--saida);
+}
+.dq.visto .dq-aro { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--line); }
+.dq:active .dq-aro { transform: scale(0.94); }
+.dq:focus-visible { outline: none; }
+.dq:focus-visible .dq-aro { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4.5px var(--accent), var(--anel); }
+.dq-sigla { font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.01em; color: var(--accent); }
+.dq-ico { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dq-rot { font-size: 0.75rem; line-height: 1.2; text-align: center; color: var(--ink-2, var(--ink)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* no computador os círculos ficam ao lado da abertura: o "Montar o simulado" sobe */
+@media (min-width: 900px) {
+  .inicio-cab { display: flex; align-items: flex-start; gap: 40px; margin-bottom: 24px; }
+  .inicio-cab .inicio-topo { flex: 1; min-width: 0; margin-bottom: 0; }
+  .inicio-cab .destaques { flex: none; margin: 4px 0 0; }
+  .inicio-cab .dq-vaga { min-height: 90px; }
+}
 
 /* simulado em andamento: o primeiro caminho quando existe, logo abaixo do título */
 .andamento {
@@ -1112,6 +1151,8 @@ kbd {
   background: color-mix(in srgb, var(--panel) 84%, transparent); border: 1px solid var(--line); border-radius: 14px;
   box-shadow: var(--sombra-2); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
 }
+/* o campo que recebe o foco (Tab) não fica escondido atrás da barra, nem do cabeçalho da prova */
+html:has(.modo-foco) { scroll-padding-bottom: 96px; scroll-padding-top: 150px; }
 .foco-nav .btn { min-width: 120px; }
 .foco-meio {
   flex: 1; min-width: 0; padding: 8px 6px; border-radius: var(--r-sm); font-size: 0.875rem; color: var(--ink-2);
@@ -1336,8 +1377,8 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .cad-busca { flex-basis: 100%; }
   .cad-filtros select { flex: 1 1 calc(50% - 4px); min-width: 0; }
   .cad-filtros #cad-fil-est { flex-basis: 100%; }
-  .oficial-acoes { width: 100%; }
-  .oficial-acoes .btn { flex: 1; }
+  .oficial-acoes { width: 100%; flex-wrap: wrap; }
+  .oficial-acoes .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
   .guia-blocos { grid-template-columns: 1fr; gap: 8px; }
   .guia-bloco { padding: 12px 14px 14px; }
   .guia-fig { height: 28px; margin-bottom: 6px; }
@@ -1757,3 +1798,17 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .relogio { padding-left: 8px; padding-right: 8px; }
   .pb-mat { font-size: 0.8125rem; }
 }
+/* Política de Privacidade e Termos de Uso */
+.legal { padding: 22px 26px; line-height: 1.6; max-width: 760px; }
+.legal h2 { font-size: 1.125rem; margin: 28px 0 8px; }
+.legal h3 { font-size: 1rem; margin: 18px 0 6px; }
+.legal p { margin: 0 0 12px; }
+.legal ul { margin: 0 0 12px; padding-left: 1.2em; }
+.legal li { margin: 0 0 6px; }
+.legal-resumo { margin: 18px 0 8px; padding: 14px 18px; border-radius: var(--r); background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.legal-resumo h2 { margin-top: 0; }
+.legal-rodape { margin-top: 24px !important; color: var(--muted); }
+.dados-codigo { margin: 10px 0 0; font-size: 0.8125rem; }
+.dados-codigo code { font-size: 0.75rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .legal { padding: 18px 16px; } }
+.legal-url { white-space: nowrap; }
