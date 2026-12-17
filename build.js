@@ -79,6 +79,15 @@ function imageSize(absPath) {
     if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47 && buf.readUInt32BE(4) === 0x0d0a1a0a) {
       return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
     }
+    if (buf.length > 30 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') {
+      const kind = buf.toString('latin1', 12, 16);
+      if (kind === 'VP8 ') return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+      if (kind === 'VP8L') {
+        const b = buf.readUInt32LE(21);
+        return { w: (b & 0x3fff) + 1, h: ((b >> 14) & 0x3fff) + 1 };
+      }
+      if (kind === 'VP8X') return { w: buf.readUIntLE(24, 3) + 1, h: buf.readUIntLE(27, 3) + 1 };
+    }
     if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
       let off = 2;
       while (off + 9 < buf.length && buf[off] === 0xff) {
@@ -501,6 +510,17 @@ fs.writeFileSync(path.join(ROOT_DIR, '_config.yml'), generatedConfigYml);
 // VALIDATION STEP: Fail on placeholders, bad dates or broken paths
 // ========================================================
 const todayISO = new Date().toISOString().slice(0, 10);
+
+// Descrição (meta description / Open Graph) própria de cada página; até ~160 caracteres.
+// A Home usa bio_short e os posts usam o resumo do próprio post.
+const PAGE_DESCRIPTIONS = {
+  'research.html': 'Agenda de pesquisa de Bruno Castro Alves: macroeconomia quantitativa, economia regional e ciência de dados aplicada à economia.',
+  'publications.html': 'Artigos em periódicos, trabalhos em anais e working papers de Bruno Castro Alves, com DOI, links e citações em BibTeX, ABNT e APA.',
+  'teaching.html': 'Materiais didáticos e atividades de monitoria de Bruno Castro Alves em Macroeconomia I, II e III e Introdução à Economia.',
+  'projects.html': 'Projetos de pesquisa, código e ferramentas de Bruno Castro Alves. Página em construção.',
+  'blog.html': 'Textos acadêmicos de Bruno Castro Alves sobre macroeconomia quantitativa e métodos numéricos, com códigos e materiais reproduzíveis.',
+  'cv.html': 'Currículo de Bruno Castro Alves: formação, artigos, atuação acadêmica, projetos e habilidades, com versão em PDF para download.'
+};
 function runDataValidation() {
   const forbidden = [
     'seu' + '-usuario',
@@ -821,7 +841,7 @@ function renderModals() {
 function renderHtmlDocument({ title, description, activePage, pagePath, depth = 0, mainClass = '', ogType = 'website', postMeta = null, robots = '', content }) {
   const prefix = prefixFor(depth);
   const pageTitle = title ? `${title} | ${siteConfig.name}` : `${siteConfig.name} — ${siteConfig.title}`;
-  const pageDesc = String(description || siteConfig.bio_short || '').replace(/\s+/g, ' ').trim().replace(/"/g, '&quot;');
+  const pageDesc = String(description || PAGE_DESCRIPTIONS[pagePath] || siteConfig.bio_short || '').replace(/\s+/g, ' ').trim().replace(/"/g, '&quot;');
 
   const rawBase = (siteConfig.site_url || '').replace(/\/$/, '') + (siteConfig.baseurl || '');
   let canonicalUrl = rawBase;
@@ -853,13 +873,13 @@ function renderHtmlDocument({ title, description, activePage, pagePath, depth = 
     keywords: Array.isArray(postMeta.tags) ? postMeta.tags : []
   }, null, 2).split('\n').join('\n  ')}\n  </script>` : '';
 
-  // KaTeX (CDN) só é carregado nas páginas que têm fórmulas ($...$ ou $$...$$).
-  // Nas demais ele só custaria uma folha de estilo bloqueante e ~350 KB de script de terceiros.
+  // KaTeX 0.16.8 é servido pelo próprio site (assets/vendor/katex, licença MIT incluída), sem depender
+  // de CDN de terceiros. Só é carregado nas páginas que têm fórmulas ($...$ ou $$...$$).
   const needsMath = content.includes('$');
   const mathAssets = needsMath ? `
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" crossorigin="anonymous">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>` : '';
+  <link rel="stylesheet" href="${prefix}assets/vendor/katex/katex.min.css">
+  <script defer src="${prefix}assets/vendor/katex/katex.min.js"></script>
+  <script defer src="${prefix}assets/vendor/katex/auto-render.min.js"></script>` : '';
 
   const html = `<!doctype html>
 <html lang="pt-BR">
@@ -1072,7 +1092,7 @@ function buildHome() {
 
   fs.writeFileSync(path.join(ROOT_DIR, 'index.html'), renderHtmlDocument({
     title: 'Início',
-    description: siteConfig.bio,
+    description: siteConfig.bio_short,
     activePage: 'home',
     pagePath: 'index.html',
     content
@@ -1768,9 +1788,35 @@ function buildRedirects() {
 function buildMetaFiles() {
   const rawBase = (siteConfig.site_url || '').replace(/\/$/, '') + (siteConfig.baseurl || '');
   const urls = ['', 'research.html', 'teaching.html', 'projects.html', 'publications.html', 'blog.html', 'cv.html', 'simulados/', ...compiledPosts.map(p => p.url)];
+  // lastmod = data da última mudança real de conteúdo: guarda-se um hash de cada página em
+  // config/lastmod.json e a data só avança quando o hash muda (os ?v= dos assets são ignorados).
+  const lastmodFile = path.join(CONFIG_DIR, 'lastmod.json');
+  let lastmodDb = {};
+  try { lastmodDb = JSON.parse(fs.readFileSync(lastmodFile, 'utf8')); } catch { lastmodDb = {}; }
+  const crypto = require('crypto');
+  function hashPath(rel) {
+    const abs = path.join(ROOT_DIR, rel || 'index.html');
+    const files = [];
+    (function walk(p) {
+      if (!fs.existsSync(p)) return;
+      if (fs.statSync(p).isDirectory()) fs.readdirSync(p).sort().forEach((n) => walk(path.join(p, n)));
+      else files.push(p);
+    })(rel.endsWith('/') ? abs.replace(/index\.html$/, '') : abs);
+    const h = crypto.createHash('sha256');
+    files.forEach((f) => h.update(f.slice(ROOT_DIR.length)).update(fs.readFileSync(f).toString('latin1').replace(/\?v=[0-9a-f]{6,}/g, '')));
+    return h.digest('hex').slice(0, 16);
+  }
+  const lastmodOf = {};
+  urls.forEach((u) => {
+    const hash = hashPath(u === '' ? 'index.html' : u);
+    const prev = lastmodDb[u || '/'];
+    lastmodDb[u || '/'] = prev && prev.hash === hash ? prev : { hash, date: todayISO };
+    lastmodOf[u] = lastmodDb[u || '/'].date;
+  });
+  fs.writeFileSync(lastmodFile, JSON.stringify(lastmodDb, null, 2) + '\n');
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(u => `  <url>\n    <loc>${rawBase}/${u}</loc>\n    <lastmod>${todayISO}</lastmod>\n  </url>`).join('\n')}
+${urls.map(u => `  <url>\n    <loc>${rawBase}/${u}</loc>\n    <lastmod>${lastmodOf[u]}</lastmod>\n  </url>`).join('\n')}
 </urlset>`;
 
   fs.writeFileSync(path.join(ROOT_DIR, 'sitemap.xml'), sitemap);

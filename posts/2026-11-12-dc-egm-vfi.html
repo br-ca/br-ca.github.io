@@ -74,9 +74,9 @@
 
   <link rel="icon" href="../assets/images/favicon.svg?v=c1efd10e" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/site.css?v=dd3bbdbf">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" crossorigin="anonymous">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css?v=91a6f5c4">
+  <script defer src="../assets/vendor/katex/katex.min.js?v=1e6a8632"></script>
+  <script defer src="../assets/vendor/katex/auto-render.min.js?v=ee714a68"></script>
 </head>
 <body>
   <script>try{if(localStorage.getItem('site_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
@@ -283,17 +283,17 @@
 </ol>
 
 <div style="text-align: center; margin: 1.5rem 0;">
-  <img src="../assets/images/dc_egm_vfi/figura1_funcoes_valor_envelope.png?v=0a61668e" alt="Funções Valor Condicionais e Envelope Superior" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="3078" height="1251">
+  <img src="../assets/images/dc_egm_vfi/figura1_funcoes_valor_envelope-1600.webp?v=118da9db" alt="Funções Valor Condicionais e Envelope Superior" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="1600" height="650">
   <p class="post-figure-caption"><em>Figura 1: Funções valor condicionais (<span class="math-inline notranslate" translate="no">$N, I, F$</span>) e envelope superior em equilíbrio geral (<span class="math-inline notranslate" translate="no">$N_a = 400$</span>, <span class="math-inline notranslate" translate="no">$z_2 = 0{,}569$</span>), exibindo quinas nos pontos de indiferença ocupacional.</em></p>
 </div>
 
 <div style="text-align: center; margin: 1.5rem 0;">
-  <img src="../assets/images/dc_egm_vfi/figura3_grades_endogenas.png?v=3161090e" alt="Grades Endógenas e Dobras no DC-EGM" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="3595" height="1432">
+  <img src="../assets/images/dc_egm_vfi/figura3_grades_endogenas-1600.webp?v=d6990ec0" alt="Grades Endógenas e Dobras no DC-EGM" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="1600" height="637">
   <p class="post-figure-caption"><em>Figura 2: Diagnóstico das grades endógenas sob custos fixos de transição (<span class="math-inline notranslate" translate="no">$\bar\chi = 0{,}05$</span>, <span class="math-inline notranslate" translate="no">$s_\varepsilon = 0$</span>), comparando equilíbrio parcial (<span class="math-inline notranslate" translate="no">$N_a = 800$</span> e <span class="math-inline notranslate" translate="no">$N_a = 1600$</span>, com dobras) e equilíbrio geral (<span class="math-inline notranslate" translate="no">$N_a = 400$</span>, estritamente monotônica).</em></p>
 </div>
 
 <div style="text-align: center; margin: 2rem 0;">
-  <img src="../assets/images/dc_egm_vfi/figura14_upper_envelope_dobras.png?v=3a1c474c" alt="Anatomia do Upper Envelope na Dobra Interior" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="3417" height="1455">
+  <img src="../assets/images/dc_egm_vfi/figura14_upper_envelope_dobras-1600.webp?v=56050f46" alt="Anatomia do Upper Envelope na Dobra Interior" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="1600" height="681">
   <p class="post-figure-caption"><em>Figura 3: Anatomia do algoritmo Upper Envelope na dobra interior em equilíbrio parcial (<span class="math-inline notranslate" translate="no">$z_2, d=I, N_a=1600$</span>), destacando a sobreposição de ramos, o cruzamento em <span class="math-inline notranslate" translate="no">$a^* = 74{,}5093$</span> e o salto ótimo no consumo.</em></p>
 </div>
 
@@ -315,12 +315,12 @@
 <p>O desempenho inferior do DC-EGM em <span class="math-inline notranslate" translate="no">$N_a = 400$</span> não deve ser interpretado como característica geral do método: sob escolhas determinísticas (<span class="math-inline notranslate" translate="no">$s_\varepsilon = 0$</span>) e grade mais grossa, ocorre <strong>ciclagem residual de um nó isolado de fronteira ocupacional</strong>, levando o algoritmo ao limite de 1.500 iterações sem cumprir o critério estrito de <span class="math-inline notranslate" translate="no">$10^{-7}$</span>. Com o refinamento para <span class="math-inline notranslate" translate="no">$N_a \ge 800$</span>, a solução iterativa estabiliza-se em 376 iterações e o ganho da inversão analítica da Equação de Euler torna-se evidente. Cabe observar, contudo, que os <em>speedups</em> medidos (<code class="notranslate" translate="no">4,19x</code> e <code class="notranslate" translate="no">7,65x</code>) representam resultados empíricos finitos dessa implementação específica contra a VFI vetorizada de força bruta — como estado (<span class="math-inline notranslate" translate="no">$a$</span>) e controle (<span class="math-inline notranslate" translate="no">$a'$</span>) são refinados simultaneamente com <span class="math-inline notranslate" translate="no">$N_a$</span>, a comparação finita não constitui prova assintótica isolada da complexidade da busca contínua.</p>
 
 <div style="text-align: center; margin: 2rem 0;">
-  <img src="../assets/images/dc_egm_vfi/figura12_mapa_escolhas_ocupacionais.png?v=b85d8019" alt="Mapa Espacial de Ocupação Ótima e Histerese" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="3365" height="1500">
+  <img src="../assets/images/dc_egm_vfi/figura12_mapa_escolhas_ocupacionais-1600.webp?v=3f2658a7" alt="Mapa Espacial de Ocupação Ótima e Histerese" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="1600" height="713">
   <p class="post-figure-caption"><em>Figura 4: Mapa espacial de escolha ocupacional ótima <span class="math-inline notranslate" translate="no">$d^*(a, z, d^-)$</span> e regiões de histerese em equilíbrio parcial (<span class="math-inline notranslate" translate="no">$N_a = 1600$</span>, concordância de 99,97% com a VFI).</em></p>
 </div>
 
 <div style="text-align: center; margin: 2rem 0;">
-  <img src="../assets/images/dc_egm_vfi/figura11_politicas_consumo_poupanca.png?v=5679f59d" alt="Políticas de Consumo e Poupança Líquida" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="3107" height="1540">
+  <img src="../assets/images/dc_egm_vfi/figura11_politicas_consumo_poupanca-1600.webp?v=b2c57eb0" alt="Políticas de Consumo e Poupança Líquida" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="1600" height="793">
   <p class="post-figure-caption"><em>Figura 5: Políticas ótimas de consumo <span class="math-inline notranslate" translate="no">$c^*(a)$</span> e poupança líquida <span class="math-inline notranslate" translate="no">$a'(a)-a$</span> em equilíbrio parcial convergido (<span class="math-inline notranslate" translate="no">$N_a = 1600$</span>, <span class="math-inline notranslate" translate="no">$\bar\chi = 0{,}05$</span>), evidenciando suavização precaucional, salto discreto na troca ocupacional (<span class="math-inline notranslate" translate="no">$a \approx 60{,}5$</span>) e restrição de liquidez.</em></p>
 </div>
 
@@ -331,7 +331,7 @@
 <blockquote><p><strong>Ressalva metodológica:</strong> Esses valores de erro de Euler pertencem exclusivamente ao benchmark preliminar sem custos de transição (<span class="math-inline notranslate" translate="no">$\bar\chi = 0$</span>) e não devem ser interpretados como medida direta de acurácia do modelo canônico (<span class="math-inline notranslate" translate="no">$\bar\chi = 0{,}05$</span>). Na presença de escolhas discretas e não-concavidades locais, a precisão numérica exige avaliação diferenciada nas vizinhanças de restrições de liquidez e limiares de transição ocupacional.</p></blockquote>
 
 <div style="text-align: center; margin: 2rem 0;">
-  <img src="../assets/images/dc_egm_vfi/figura16_fronteira_tempo_precisao_historico.png?v=1e0fde73" alt="Fronteira Tempo vs Precisão no Benchmark Histórico" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="3265" height="1648">
+  <img src="../assets/images/dc_egm_vfi/figura16_fronteira_tempo_precisao_historico-1600.webp?v=14fc0fee" alt="Fronteira Tempo vs Precisão no Benchmark Histórico" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="1600" height="808">
   <p class="post-figure-caption"><em>Figura 6: Benchmark histórico complementar (<span class="math-inline notranslate" translate="no">$\bar\chi = 0$</span>, modelo preliminar, <span class="math-inline notranslate" translate="no">$N_a = 400$</span>): fronteira tempo de execução versus erro médio de Euler entre 9 implementações.</em></p>
 </div>
 
@@ -364,12 +364,12 @@
 <p><strong>Discrepâncias de políticas e interpretação econômica em EG (<span class="math-inline notranslate" translate="no">$N_a = 400$</span>) vs. EP (<span class="math-inline notranslate" translate="no">$N_a = 1600$</span>):</strong> Economicamente, a taxa real de juros ligeiramente inferior obtida no DC-EGM (<span class="math-inline notranslate" translate="no">$2{,}7966\%$</span> contra <span class="math-inline notranslate" translate="no">$2{,}8144\%$</span> na VFI) associa-se a um estoque agregado de capital <span class="math-inline notranslate" translate="no">$0{,}310\%$</span> maior (<span class="math-inline notranslate" translate="no">$K^* = 6{,}5349$</span> vs. <span class="math-inline notranslate" translate="no">$6{,}5147$</span>) e a uma menor concentração de riqueza na base e no Gini (<span class="math-inline notranslate" translate="no">$0{,}4948$</span> vs. <span class="math-inline notranslate" translate="no">$0{,}5115$</span>), enquanto salário real e trabalho efetivo variam abaixo de <span class="math-inline notranslate" translate="no">$0{,}10\%$</span>. No plano numérico, as diferenças em norma do supremo entre as soluções finais dos dois métodos no EG atingem <span class="math-inline notranslate" translate="no">$\|\Delta V\|_\infty = 0{,}2419$</span>, <span class="math-inline notranslate" translate="no">$\|\Delta c\|_\infty = 0{,}1606$</span> e <span class="math-inline notranslate" translate="no">$\|\Delta a'\|_\infty = 0{,}1611$</span> (exibidas na aba <em>Políticas (EG)</em> do laboratório abaixo). Esses valores medem divergência entre métodos — não erros de convergência — e superam as diferenças registradas em EP com <span class="math-inline notranslate" translate="no">$N_a = 1600$</span> (<span class="math-inline notranslate" translate="no">$\|\Delta V\|_\infty = 0{,}0156$</span>; <span class="math-inline notranslate" translate="no">$\|\Delta c\|_\infty = 0{,}0525$</span>) porque o EG combina malha quatro vezes mais grossa (<span class="math-inline notranslate" translate="no">$\Delta a \approx 0{,}20$</span> contra <span class="math-inline notranslate" translate="no">$0{,}05$</span>) com preços competitivos finais distintos em <span class="math-inline notranslate" translate="no">$1{,}8\text{ pb}$</span>, enquanto o experimento multigrade em EP compara os dois métodos exatamente aos mesmos preços (<span class="math-inline notranslate" translate="no">$r = 4{,}1667\%$</span>).</p>
 
 <div style="text-align: center; margin: 1.5rem 0;">
-  <img src="../assets/images/dc_egm_vfi/figura4_comparacao_vfi_dcegm.png?v=08aa69a1" alt="Comparação das Políticas de Poupança" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="2900" height="1417">
+  <img src="../assets/images/dc_egm_vfi/figura4_comparacao_vfi_dcegm-1600.webp?v=5ce51c8f" alt="Comparação das Políticas de Poupança" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="1600" height="782">
   <p class="post-figure-caption"><em>Figura 7: Comparação entre VFI e DC-EGM na função valor <span class="math-inline notranslate" translate="no">$V(a,z,d^-)$</span> e na política de poupança <span class="math-inline notranslate" translate="no">$a'(a,z,d^-)$</span> em equilíbrio geral (<span class="math-inline notranslate" translate="no">$N_a = 400$</span>, malha uniforme <span class="math-inline notranslate" translate="no">$a \in [0, 80]$</span>).</em></p>
 </div>
 
 <div style="text-align: center; margin: 1.5rem 0;">
-  <img src="../assets/images/dc_egm_vfi/figura6_distribuicao_estacionaria.png?v=f6fd102e" alt="Distribuição Estacionária de Riqueza" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="2871" height="1417">
+  <img src="../assets/images/dc_egm_vfi/figura6_distribuicao_estacionaria-1600.webp?v=f54e6ae0" alt="Distribuição Estacionária de Riqueza" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" loading="lazy" decoding="async" width="1600" height="790">
   <p class="post-figure-caption"><em>Figura 8: Densidade marginal estacionária de ativos <span class="math-inline notranslate" translate="no">$\mu_a(a)$</span> e distribuição acumulada (CDF) em equilíbrio geral (<span class="math-inline notranslate" translate="no">$N_a = 400$</span>), evidenciando a concentração de massa na restrição <span class="math-inline notranslate" translate="no">$a = 0$</span> (5,03% no DC-EGM vs. 14,09% na VFI).</em></p>
 </div>
 
@@ -639,7 +639,7 @@
     <!-- Hidden mount target for Google Translate Element -->
     <div id="google_translate_element" class="notranslate" translate="no" aria-hidden="true"></div>
   
-  <script src="../assets/js/main.js?v=3147e7fb" data-search-index="../search-index.json?v=ff502828" defer></script>
+  <script src="../assets/js/main.js?v=802690aa" data-search-index="../search-index.json?v=ff502828" defer></script>
   <script src="../assets/js/dcegm-viewer.js?v=56cf3732" data-json-url="../materials/dc_egm_vfi/dc_egm_vfi_interactive.json?v=7f55739f" defer></script>
   <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
 </body>
