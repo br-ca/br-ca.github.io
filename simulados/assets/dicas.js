@@ -3,13 +3,14 @@
 // (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
 // 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
 // esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261216d';
+import { esc } from './nucleo.js?v=20261216e';
 
-const VERSAO = '20261216d';
+const VERSAO = '20261216e';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
 // Movimento pleno (cubo 3D entre destaques, entrada com deslocamento, raio-X e pulso em loop): ligado por padrão
 // para todos, mesmo que o aparelho peça movimento reduzido (decisão do dono do site). Quem quiser desliga na
-// página inicial; desligado, ficam só o fade de entrada e a contagem dos números (o visualizador ganha .reduz).
+// página inicial; desligado, as telas aparecem prontas, sem movimento algum além da barra de tempo (o
+// visualizador ganha .reduz).
 const CHAVE_MOVIMENTO = 'anpec_sim_v1_movimento'; // '0' = a pessoa desligou as animações
 function lerMovimento() {
   try {
@@ -311,6 +312,7 @@ function duracao(s) {
  *  prende no meio: a contagem segue até o valor, e um relógio de reserva escreve o valor final mesmo se a aba
  *  parar de desenhar (aba em segundo plano). */
 function animarNumeros(raiz) {
+  if (!MOVIMENTO) return; // sem animações: os números já vêm escritos com o valor final
   const sai = (t) => 1 - Math.pow(1 - t, 3);
   raiz.querySelectorAll('.conta').forEach((el) => {
     const v = Number(el.dataset.v);

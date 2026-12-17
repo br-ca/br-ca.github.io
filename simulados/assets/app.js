@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261216d';
-import { Nuvem } from './nuvem.js?v=20261216d';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261216d';
-import { brCode, qrSvg } from './pix.js?v=20261216d';
-import * as C from './caderno.js?v=20261216d';
+import * as N from './nucleo.js?v=20261216e';
+import { Nuvem } from './nuvem.js?v=20261216e';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261216e';
+import { brCode, qrSvg } from './pix.js?v=20261216e';
+import * as C from './caderno.js?v=20261216e';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -415,7 +415,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261216d').catch((e) => {
+    modDicas = import('./dicas.js?v=20261216e').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -479,7 +479,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261216d');
+    const L = await import('./legal.js?v=20261216e');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -516,7 +516,7 @@ function viewInicio() {
     <section class="destaques" id="destaques" aria-labelledby="dq-cab">
       <div class="dq-topo">
         <h2 class="dq-cab" id="dq-cab">Dicas <a href="dicas/">ver todas</a></h2>
-        <label class="dq-anim" id="dq-anim" hidden title="Desliga o giro entre destaques e o raio-X"><input type="checkbox" id="dq-anim-chk"> Animações</label>
+        <label class="dq-anim" id="dq-anim" hidden title="Desliga todas as animações das Dicas (giro entre destaques, raio-X, entrada dos blocos)"><input type="checkbox" id="dq-anim-chk"> Animações</label>
       </div>
       <div class="dq-vaga" id="dq-home"></div>
     </section>
@@ -1137,7 +1137,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261216d').catch((e) => {
+      modTour = import('./tour.js?v=20261216e').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2265,7 +2265,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261216d').catch((e) => {
+    modLevar = import('./levar.js?v=20261216e').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2292,7 +2292,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261216d').catch((e) => {
+      modBusca = import('./busca.js?v=20261216e').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2315,7 +2315,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261216d').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261216e').catch((e) => {
       modDesafio = null;
       throw e;
     });
