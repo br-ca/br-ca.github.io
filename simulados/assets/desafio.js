@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261217i';
+import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261217j';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
@@ -101,6 +101,29 @@ function blocoDe(d, p) {
   return [p.pid, limparNome(p.nome) || 'Sem nome', Math.max(0, Math.round(p.dur || 0)), d.questoes.map((id) => respTexto((p.resp || {})[id])).join('.')].join('|');
 }
 
+/**
+ * A mesma tentativa entrou no placar mais de uma vez quando a pessoa abriu o resultado em outro aparelho
+ * (antes de o código no placar ir junto pela conta). Mesmas respostas em todas as questões e mesmo tempo,
+ * ao segundo, é a mesma pessoa: fica uma entrada só, de preferência a deste aparelho. Devolve se tirou alguma.
+ */
+const assinatura = (d, p) => blocoDe(d, p).split('|').slice(2).join('|'); // tempo e respostas, sem quem
+const repetida = (d, p) => /[VF0-9]/.test(assinatura(d, p).split('|')[1] || '') && d.pessoas.some((x) => x.pid !== p.pid && assinatura(d, x) === assinatura(d, p));
+function juntarRepetidas(d, euPid) {
+  const sem = (p) => assinatura(d, p);
+  const ordem = [...d.pessoas].sort((a, b) => (b.pid === euPid) - (a.pid === euPid));
+  const vistas = new Set();
+  const ficam = new Set();
+  for (const p of ordem) {
+    const k = sem(p);
+    if (vistas.has(k) && /[VF0-9]/.test(k.split('|')[1] || '')) continue; // em branco não junta
+    vistas.add(k);
+    ficam.add(p);
+  }
+  if (ficam.size === d.pessoas.length) return false;
+  d.pessoas = d.pessoas.filter((p) => ficam.has(p));
+  return true;
+}
+
 function lerBloco(bloco, questoes) {
   const [pid, nome, dur, rs] = String(bloco || '').split('|');
   if (!RE_PID.test(pid || '')) return null;
@@ -154,6 +177,7 @@ async function buscarOnline(ctx, id, euPid) {
     if (!p || p.pid === euPid || p.nome === 'Sem nome') continue;
     const i = rec.pessoas.findIndex((x) => x.pid === p.pid);
     if (i < 0) {
+      if (repetida(rec, p)) continue; // a mesma tentativa, mandada de outro aparelho da mesma pessoa
       rec.pessoas.push(p);
       novos.push(p.nome);
       mudou = true;
@@ -213,6 +237,9 @@ export function lerDesafios() {
     gravarDesafios(s);
   }
   s.eu.nome = limparNome(s.eu.nome);
+  let juntou = false;
+  for (const d of Object.values(s.lista)) if (d && Array.isArray(d.pessoas) && Array.isArray(d.questoes) && juntarRepetidas(d, s.eu.pid)) juntou = true;
+  if (juntou) gravarDesafios(s);
   return s;
 }
 
@@ -233,7 +260,7 @@ function gravarDesafios(s) {
 export function mesclar(rec, pessoas, euPid) {
   const novos = [];
   for (const p of pessoas) {
-    if (rec.pessoas.some((x) => x.pid === p.pid)) continue;
+    if (rec.pessoas.some((x) => x.pid === p.pid) || repetida(rec, p)) continue;
     rec.pessoas.push(p);
     if (p.pid !== euPid) novos.push(p.nome);
   }
