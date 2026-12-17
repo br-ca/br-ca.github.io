@@ -13,21 +13,38 @@ const ESCOPO = 'https://www.googleapis.com/auth/drive.appdata';
 const API = 'https://www.googleapis.com/drive/v3';
 const ENVIO = 'https://www.googleapis.com/upload/drive/v3';
 const ARQUIVO = 'simulados_anpec.json';
-const CHAVE = 'anpec_sim_v1_drive'; // { email, nome, token, validade, arquivo }
+const CHAVE = 'anpec_sim_v1_drive'; // { email, nome, arquivo } — quem entrou, sem o acesso
+// O acesso (token, ~1 h) fica só nesta aba (sessionStorage): some ao fechar a aba e não fica guardado no
+// navegador, ao alcance de outras páginas do mesmo endereço. Recarregar a aba não pede para entrar de novo.
+const CHAVE_ACESSO = 'anpec_sim_v1_drive_acesso'; // { token, validade }
 
-const ler = () => {
+const lerDe = (armazem, k) => {
   try {
-    return JSON.parse(localStorage.getItem(CHAVE)) || null;
+    return JSON.parse(armazem.getItem(k)) || null;
   } catch {
     return null;
   }
 };
-const gravar = (v) => {
-  try {
-    if (v) localStorage.setItem(CHAVE, JSON.stringify(v));
-    else localStorage.removeItem(CHAVE);
-  } catch {}
+const ler = () => {
+  const v = lerDe(localStorage, CHAVE);
+  if (!v) return null;
+  if ('token' in v || 'validade' in v) gravar(v); // guardado por uma versão antiga: tira o acesso do navegador
+  const a = lerDe(sessionStorage, CHAVE_ACESSO) || {};
+  return { ...v, token: a.token || null, validade: a.validade || 0 };
 };
+function gravar(v) {
+  try {
+    if (v) {
+      const { token, validade, ...resto } = v;
+      localStorage.setItem(CHAVE, JSON.stringify(resto));
+      if (token) sessionStorage.setItem(CHAVE_ACESSO, JSON.stringify({ token, validade }));
+      else sessionStorage.removeItem(CHAVE_ACESSO);
+    } else {
+      localStorage.removeItem(CHAVE);
+      sessionStorage.removeItem(CHAVE_ACESSO);
+    }
+  } catch {}
+}
 
 /** Alguém já entrou com Google neste navegador? (sem baixar este módulo: o app lê a mesma chave) */
 export const CHAVE_DRIVE = CHAVE;

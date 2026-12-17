@@ -3,9 +3,9 @@
 // (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
 // 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
 // esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261217j';
+import { esc } from './nucleo.js?v=20261217k';
 
-const VERSAO = '20261217j';
+const VERSAO = '20261217k';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
 // Movimento pleno (cubo 3D entre destaques, entrada com deslocamento, raio-X e pulso em loop): ligado por padrão
 // para todos, mesmo que o aparelho peça movimento reduzido (decisão do dono do site). Quem quiser desliga na
@@ -63,7 +63,7 @@ function marcarVisto(d) {
   try {
     localStorage.setItem(CHAVE_VISTOS, JSON.stringify(v));
   } catch {}
-  document.querySelectorAll(`.dq[data-dica="${d.slug}"]`).forEach((b) => b.classList.add('visto'));
+  document.querySelectorAll(`.dq[data-dica="${CSS.escape(d.slug)}"]`).forEach((b) => b.classList.add('visto'));
 }
 
 function carregarCss() {
@@ -265,7 +265,7 @@ function telaDatas(s) {
   let antes = '';
   return `<div class="st-c dt-c">
     <h2 class="${an(0)}">${esc(s.titulo)}</h2>
-    ${s.sub || s.parte ? `<p class="st-sub ${an(0)}">${s.sub || ''}${s.parte ? `${s.sub ? ' · ' : ''}parte ${esc(s.parte)}` : ''}</p>` : ''}
+    ${s.sub || s.parte ? `<p class="st-sub ${an(0)}">${esc(s.sub || '')}${s.parte ? `${s.sub ? ' · ' : ''}parte ${esc(s.parte)}` : ''}</p>` : ''}
     <ol class="dt-lista">${s.itens
       .map((t, j) => {
         const chave = `${t.topo}${t.dia}${t.mes}`;
@@ -760,7 +760,7 @@ function htmlTexto(d, s) {
       const d = t.faixa || (t.topo === 'até' ? `até ${t.dia} ${t.mes}` : `${t.dia} ${t.mes}`);
       return [d, t.hora].filter(Boolean).map(esc).join(', ');
     };
-    return `<h3>${esc(s.titulo)}</h3>${s.sub ? `<p>${s.sub}</p>` : ''}<ul>${s.itens
+    return `<h3>${esc(s.titulo)}</h3>${s.sub ? `<p>${esc(s.sub)}</p>` : ''}<ul>${s.itens
       .map((t) => `<li><b>${quando(t)}</b>: ${t.texto}</li>`)
       .join('')}</ul>`;
   }

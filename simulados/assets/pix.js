@@ -89,7 +89,7 @@ export async function qrSvg(texto, tamanho = 220, { rotulo = 'QR Code Pix', nive
   }
   return (
     `<svg class="qr" viewBox="0 0 ${total} ${total}" width="${tamanho}" height="${tamanho}" ` +
-    `role="img" aria-label="${rotulo}" shape-rendering="crispEdges">` +
+    `role="img" aria-label="${String(rotulo).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}" shape-rendering="crispEdges">` +
     `<rect width="${total}" height="${total}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`
   );
 }
