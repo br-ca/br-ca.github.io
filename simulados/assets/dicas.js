@@ -3,30 +3,14 @@
 // (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
 // 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
 // esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261216b';
+import { esc } from './nucleo.js?v=20261216c';
 
-const VERSAO = '20261216b';
+const VERSAO = '20261216c';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
-const CHAVE_MOVIMENTO = 'anpec_sim_v1_movimento'; // '1' = a pessoa ligou as animações completas (página Dicas)
-const APARELHO_REDUZ = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function lerMovimentoPleno() {
-  try {
-    return localStorage.getItem(CHAVE_MOVIMENTO) === '1';
-  } catch {
-    return false;
-  }
-}
-// Movimento pleno (cubo 3D, entrada com deslocamento, raio-X e pulso em loop). Se o aparelho pede movimento
-// reduzido, só vale depois que a pessoa liga as animações completas na página Dicas; senão ficam o fade de entrada
-// e a contagem dos números (o visualizador ganha a classe .reduz: ver dicas.css).
-let MOVIMENTO = !APARELHO_REDUZ || lerMovimentoPleno();
-function definirMovimentoPleno(sim) {
-  try {
-    if (sim) localStorage.setItem(CHAVE_MOVIMENTO, '1');
-    else localStorage.removeItem(CHAVE_MOVIMENTO);
-  } catch {}
-  MOVIMENTO = !APARELHO_REDUZ || sim;
-}
+// Movimento pleno sempre ligado (cubo 3D entre destaques, entrada com deslocamento, raio-X e pulso em loop), mesmo
+// que o aparelho peça movimento reduzido: decisão do dono do site. Os ramos `if (!MOVIMENTO)` abaixo seguem
+// no código, inativos.
+const MOVIMENTO = true;
 
 const ICONES = {
   livro: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>',
@@ -307,7 +291,7 @@ function duracao(s) {
   return Math.min(16000, Math.max(6000, 3000 + palavras * 260));
 }
 
-/** Os números contam do zero (contar não desloca nada na tela: vale também com movimento reduzido). Pausar não os
+/** Os números contam do zero. Pausar não os
  *  prende no meio: a contagem segue até o valor, e um relógio de reserva escreve o valor final mesmo se a aba
  *  parar de desenhar (aba em segundo plano). */
 function animarNumeros(raiz) {
@@ -361,7 +345,7 @@ export async function abrir(ctx, destaques, i, origem = document.activeElement) 
   await carregarCss();
   if (pedido !== pedidos) return; // dois toques seguidos: só o último abre (senão sobrava um visualizador preso)
   const raiz = document.createElement('div');
-  raiz.className = MOVIMENTO ? 'st-raiz' : 'st-raiz reduz';
+  raiz.className = 'st-raiz';
   raiz.innerHTML = `
     <div class="st-fundo"></div>
     <button type="button" class="st-lado st-lado-ant" aria-label="Tela anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
@@ -386,7 +370,7 @@ export async function abrir(ctx, destaques, i, origem = document.activeElement) 
     barras: raiz.querySelector('.st-barras'),
   });
   ligar(a);
-  raiz.classList.add('entrando'); // com movimento reduzido o CSS deixa só o fade
+  raiz.classList.add('entrando');
   requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.remove('entrando')));
   mostrarDestaque(a, i, 0);
   a.palco.focus({ preventScroll: true });
@@ -787,20 +771,12 @@ export async function viewDicas(ctx, dados, abrirSlug) {
   await carregarCss();
   const ds = dados.destaques;
   const vistos = lerVistos();
-  // só aparece quando o aparelho pede movimento reduzido: é o único caso em que há algo a ligar
-  const aviso = APARELHO_REDUZ
-    ? `<aside class="card dq-mov" aria-label="Animações">
-        <p>Seu aparelho pede menos movimento, então o giro entre destaques e o raio-X ficam desligados.</p>
-        <label class="dq-mov-chave"><input type="checkbox" id="dq-mov"${lerMovimentoPleno() ? ' checked' : ''}> Ativar as animações completas</label>
-      </aside>`
-    : '';
   // um cartão por destaque: o círculo abre as telas; "Ler em texto" mostra o mesmo conteúdo sem tempo correndo
   app.innerHTML = `
     <section class="hero hero-sm">
       <h1 class="page-title">Dicas</h1>
       <p class="lead">Toque num círculo para ver as telas, ou leia tudo em texto.</p>
     </section>
-    ${aviso}
     <div class="dq-cartoes">${ds
       .map(
         (d, i) => `<article class="card dq-item" id="dica-${esc(d.slug)}" aria-labelledby="dq-t-${i}">
@@ -812,8 +788,6 @@ export async function viewDicas(ctx, dados, abrirSlug) {
       </article>`
       )
       .join('')}</div>`;
-  const chave = app.querySelector('#dq-mov');
-  if (chave) chave.addEventListener('change', () => definirMovimentoPleno(chave.checked));
   app.querySelector('.dq-cartoes').addEventListener('click', (ev) => {
     const b = ev.target.closest('.dq');
     if (b) abrir(ctx, ds, Number(b.dataset.i), b);
