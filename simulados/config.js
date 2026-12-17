@@ -22,7 +22,7 @@ window.SIMULADOS_CONFIG = {
   // Credenciais), com origem autorizada https://br-ca.github.io. Ele é público. Vazio = sem login.
   // Com o ID preenchido, o login com Google substitui o login por e-mail do Supabase.
   google: {
-    clientId: '',
+    clientId: '702394859341-at97rp2d8qss774vs57i83n9n17hshrl.apps.googleusercontent.com',
   },
 
   // "Reportar erro": envia para um Google Form (as respostas caem numa planilha sua). Com o formulário
