@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO, BASE, ir } from './nucleo.js?v=20261217d';
+import { MATERIAS, RE_DESAFIO, BASE, ir } from './nucleo.js?v=20261217e';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
@@ -60,9 +60,7 @@ export function codificarDesafio(d) {
     cod.push(m[2] + m[3]);
   }
   const partes = ['v=1', 'd=' + d.id, 'm=' + d.materia, 'q=' + cod.join('.'), 'c=' + (d.cronometro ? 1 : 0)];
-  const pessoas = pessoasDoLink(d.pessoas || []).map((p) =>
-    [p.pid, limparNome(p.nome) || 'Sem nome', Math.max(0, Math.round(p.dur || 0)), d.questoes.map((id) => respTexto((p.resp || {})[id])).join('.')].join('|')
-  );
+  const pessoas = pessoasDoLink(d.pessoas || []).map((p) => blocoDe(d, p));
   if (pessoas.length) partes.push('p=' + paraB64(pessoas.join('~')));
   return partes.join('&');
 }
@@ -91,17 +89,109 @@ export function decodificarDesafio(texto) {
       return null;
     }
     for (const bloco of txt.split('~').slice(0, MAX_PESSOAS)) {
-      const [pid, nome, dur, rs] = bloco.split('|');
-      if (!RE_PID.test(pid || '') || pessoas.some((x) => x.pid === pid)) continue;
-      const lista = String(rs || '').split('.');
-      const resp = {};
-      questoes.forEach((id, i) => {
-        if (/^[VF0-9-]{1,12}$/.test(lista[i] || '')) resp[id] = lista[i];
-      });
-      pessoas.push({ pid, nome: limparNome(nome) || 'Sem nome', dur: /^\d{1,7}$/.test(dur || '') ? Number(dur) : 0, resp });
+      const pessoa = lerBloco(bloco, questoes);
+      if (pessoa && !pessoas.some((x) => x.pid === pessoa.pid)) pessoas.push(pessoa);
     }
   }
   return { id: p.d, materia: p.m, questoes, cronometro: p.c === '1', pessoas };
+}
+
+/** Uma pessoa do placar como texto: "pid|nome|segundos|resp.resp...", igual no link e no placar online. */
+function blocoDe(d, p) {
+  return [p.pid, limparNome(p.nome) || 'Sem nome', Math.max(0, Math.round(p.dur || 0)), d.questoes.map((id) => respTexto((p.resp || {})[id])).join('.')].join('|');
+}
+
+function lerBloco(bloco, questoes) {
+  const [pid, nome, dur, rs] = String(bloco || '').split('|');
+  if (!RE_PID.test(pid || '')) return null;
+  const lista = String(rs || '').split('.');
+  const resp = {};
+  questoes.forEach((id, i) => {
+    if (/^[VF0-9-]{1,12}$/.test(lista[i] || '')) resp[id] = lista[i];
+  });
+  return { pid, nome: limparNome(nome) || 'Sem nome', dur: /^\d{1,7}$/.test(dur || '') ? Number(dur) : 0, resp };
+}
+
+// ---------------------------------------------------------------------------
+// Placar online (planilha do Google, config.js → planilha.url): quem termina manda o próprio resultado, e o
+// placar aberto busca o dos outros a cada 30 s. Sem a planilha, tudo continua só pelo link.
+// ---------------------------------------------------------------------------
+const A_CADA = 30000;
+const RODAPE_ONLINE = 'O placar se atualiza sozinho: a nota de quem terminar o desafio aparece aqui em até meio minuto.';
+
+async function enviarOnline(ctx, id, pid) {
+  if (!ctx.online) return;
+  const s = lerDesafios();
+  const rec = s.lista[id];
+  const p = rec && rec.pessoas.find((x) => x.pid === pid);
+  if (!p) return;
+  const bloco = blocoDe(rec, p);
+  if (rec.online === bloco) return; // já está lá assim
+  try {
+    await (await ctx.planilha()).enviarPlacar(id, bloco);
+    const s2 = lerDesafios();
+    if (s2.lista[id]) {
+      s2.lista[id].online = bloco;
+      gravarDesafios(s2);
+    }
+  } catch (e) {
+    console.warn('Placar online: não foi possível enviar o resultado.', e);
+  }
+}
+
+/** Traz do placar online quem fez o desafio. Devolve { novos: [nomes] } se algo mudou; null se nada mudou. */
+async function buscarOnline(ctx, id, euPid) {
+  const blocos = await (await ctx.planilha()).placar(id);
+  const s = lerDesafios();
+  const rec = s.lista[id];
+  if (!rec) return null;
+  const novos = [];
+  let mudou = false;
+  for (const b of blocos.slice(0, 60)) {
+    const p = lerBloco(b, rec.questoes);
+    if (!p || p.pid === euPid) continue;
+    const i = rec.pessoas.findIndex((x) => x.pid === p.pid);
+    if (i < 0) {
+      rec.pessoas.push(p);
+      novos.push(p.nome);
+      mudou = true;
+    } else if (blocoDe(rec, rec.pessoas[i]) !== blocoDe(rec, p)) {
+      rec.pessoas[i] = { ...rec.pessoas[i], ...p };
+      mudou = true;
+    }
+  }
+  if (mudou) gravarDesafios(s);
+  return mudou ? { novos } : null;
+}
+
+/** Enquanto `box` estiver na página: busca agora e a cada 30 s (com a aba à vista); `aoMudar` redesenha. */
+function vigiarOnline(ctx, box, id, euPid, aoMudar) {
+  if (!ctx.online || !box || box.dataset.vigia) return;
+  box.dataset.vigia = '1';
+  let ocupado = false;
+  const parar = () => {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', aoVoltar);
+  };
+  const rodar = async () => {
+    if (!box.isConnected) return parar();
+    if (document.hidden || ocupado) return;
+    ocupado = true;
+    try {
+      const r = await buscarOnline(ctx, id, euPid);
+      if (r && box.isConnected) aoMudar(r);
+    } catch (e) {
+      console.warn('Placar online indisponível agora.', e);
+    } finally {
+      ocupado = false;
+    }
+  };
+  const aoVoltar = () => {
+    if (!document.hidden) rodar();
+  };
+  const timer = setInterval(rodar, A_CADA);
+  document.addEventListener('visibilitychange', aoVoltar);
+  rodar();
 }
 
 // ---------------------------------------------------------------------------
@@ -347,6 +437,7 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
   const nomeMat = N.MATERIAS[rec.materia];
   const n = rec.questoes.length;
   let link = '';
+  let envioNome = 0;
   const montar = () => {
     const s = lerDesafios();
     const nome = limparNome(m.el.querySelector('#dp-nome-m').value);
@@ -362,6 +453,8 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
       const s2 = lerDesafios();
       s2.lista[r.id] = r;
       gravarDesafios(s2);
+      clearTimeout(envioNome);
+      envioNome = setTimeout(() => enviarOnline(ctx, r.id, s.eu.pid), 1500);
     }
     const cod = codificarDesafio(r);
     link = cod ? `${location.origin}${BASE}#/desafio/${cod}` : '';
@@ -419,10 +512,14 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
           <p>${novo
             ? `Quem abrir o link faz as mesmas ${n} ${n === 1 ? 'questão' : 'questões'}, na mesma ordem e com o mesmo tempo. A sua nota fica escondida até a pessoa terminar.`
             : 'Mande para quem te desafiou ou no grupo onde o desafio começou: quem já fez e abrir o link vê a sua nota no placar. Quem ainda não fez recebe o desafio, com as notas escondidas até terminar.'}</p>
-          <p class="nota">${novo
-            ? 'As notas dos seus amigos não chegam sozinhas: quando alguém terminar, peça para a pessoa te mandar o placar (botão Compartilhar o placar) e abra o link.'
-            : 'O placar não se atualiza sozinho: cada pessoa só vê a sua nota depois de abrir este link no aparelho dela.'}
-            O link leva as questões, os nomes e as respostas de quem já fez, sem passar por servidor nenhum.
+          <p class="nota">${ctx.online
+            ? `${novo ? 'Quando alguém terminar, a nota aparece sozinha no seu placar.' : 'Quem já fez vê as notas novas sozinho, no placar online.'}
+            O placar online (uma planilha do Google do responsável pelo site) guarda o nome no placar, o tempo e o que cada um marcou,
+            e só mostra o desafio para quem tem o link.`
+            : `${novo
+              ? 'As notas dos seus amigos não chegam sozinhas: quando alguém terminar, peça para a pessoa te mandar o placar (botão Compartilhar o placar) e abra o link.'
+              : 'O placar não se atualiza sozinho: cada pessoa só vê a sua nota depois de abrir este link no aparelho dela.'}
+            O link leva as questões, os nomes e as respostas de quem já fez, sem passar por servidor nenhum.`}
             O placar mostra o que cada um marcou, mas só para quem já terminou o desafio.</p>
         </div>
       </div>`,
@@ -496,8 +593,10 @@ export function montarCard(ctx, t, box) {
   const outros = rec.pessoas.filter((p) => p.pid !== s.eu.pid);
   const criei = rec.pessoas[0] && rec.pessoas[0].pid === s.eu.pid;
   const novo = criei && !outros.length;
-  // quem foi desafiado precisa devolver o placar, senão a nota não chega a ninguém
-  const devolver = !criei && outros.length && !rec.enviadoEm;
+  // sem placar online, quem foi desafiado precisa devolver o placar, senão a nota não chega a ninguém
+  const devolver = !ctx.online && !criei && outros.length && !rec.enviadoEm;
+  enviarOnline(ctx, rec.id, s.eu.pid);
+  vigiarOnline(ctx, box, rec.id, s.eu.pid, () => montarCard(ctx, t, box));
   const nomes = outros.map((p) => p.nome);
   let aviso = '';
   if (devolver) {
@@ -508,13 +607,17 @@ export function montarCard(ctx, t, box) {
         <button type="button" class="btn" data-dp-enviar>Enviar o placar</button>
       </div>`;
   } else if (novo) {
-    aviso = `<p class="dp-so">Por enquanto, só você. As notas dos seus amigos não chegam sozinhas: aparecem aqui quando alguém
+    aviso = ctx.online
+      ? `<p class="dp-so">Por enquanto, só você. Mande o desafio: as notas de quem aceitar aparecem aqui sozinhas, assim que a pessoa terminar.</p>`
+      : `<p class="dp-so">Por enquanto, só você. As notas dos seus amigos não chegam sozinhas: aparecem aqui quando alguém
       que fez o desafio te manda o placar e você abre o link. Atualizar a página não traz resultados novos.</p>`;
   }
-  const rodape = outros.length
-    ? `<p class="nota dp-rodape">${rec.enviadoEm && !criei ? `Você mandou o placar ${quando(rec.enviadoEm)}; se mais alguém fizer o desafio depois, mande de novo. ` : ''}O placar
+  const rodape = ctx.online
+    ? outros.length ? `<p class="nota dp-rodape">${RODAPE_ONLINE}</p>` : ''
+    : outros.length
+      ? `<p class="nota dp-rodape">${rec.enviadoEm && !criei ? `Você mandou o placar ${quando(rec.enviadoEm)}; se mais alguém fizer o desafio depois, mande de novo. ` : ''}O placar
         não se atualiza sozinho: notas novas só chegam quando alguém te manda o link do placar.</p>`
-    : '';
+      : '';
   box.innerHTML = `<div class="dp-cab"><div><h2 class="card-sub" id="desafio-tit">Desafio entre amigos</h2>
       <p class="nota">${outros.length ? `Você e ${outros.length === 1 ? 'mais 1 pessoa' : `mais ${outros.length} pessoas`} · ${N_q(rec)}` : N_q(rec)}</p></div>
       ${devolver ? '' : `<button type="button" class="btn btn-sec btn-peq" data-dp-enviar>${novo ? 'Desafiar mais amigos' : 'Compartilhar o placar'}</button>`}</div>
@@ -542,7 +645,7 @@ const N_q = (rec) => `${rec.questoes.length} ${rec.questoes.length === 1 ? 'ques
 // ---------------------------------------------------------------------------
 // Página aberta pelo link (ou QR Code) do desafio
 // ---------------------------------------------------------------------------
-export async function viewDesafio(ctx, texto) {
+export async function viewDesafio(ctx, texto, chegaram = []) {
   const { app, E, N } = ctx;
   const pagina = (corpo) => {
     app.innerHTML = `<section class="card levar desafio" aria-labelledby="desafio-tit">${corpo}</section>`;
@@ -552,7 +655,7 @@ export async function viewDesafio(ctx, texto) {
       <div class="levar-acoes"><a class="btn" href="#/">Ir para os simulados</a></div>`);
   const s = lerDesafios();
   let rec;
-  let novos = [];
+  let novos = [...chegaram];
   if (RE_DESAFIO.test(texto)) {
     rec = s.lista[texto];
     if (!rec) return falha('Desafio não encontrado', 'Este desafio não está guardado neste navegador. Abra de novo o link que você recebeu.');
@@ -583,6 +686,20 @@ export async function viewDesafio(ctx, texto) {
   const minha = N.lerHistorico().tentativas.find((t) => t.desafio === rec.id);
   if (minha) registrarTentativa(s, minha);
   const fiz = !!minha || rec.pessoas.some((p) => p.pid === s.eu.pid);
+  // placar online: traz já quem fez (no convite, os nomes; as notas seguem escondidas até terminar)
+  if (ctx.online) {
+    try {
+      const r = await Promise.race([buscarOnline(ctx, rec.id, s.eu.pid), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
+      if (r) {
+        rec = lerDesafios().lista[rec.id] || rec;
+        novos = [...novos, ...r.novos.filter((x) => !novos.includes(x))];
+      }
+    } catch (e) {
+      console.warn('Placar online indisponível agora.', e);
+    }
+    if (document.body.dataset.rota !== 'desafio') return;
+    if (minha) enviarOnline(ctx, rec.id, s.eu.pid);
+  }
 
   if (fiz) {
     const k = rec.pessoas.length;
@@ -591,12 +708,16 @@ export async function viewDesafio(ctx, texto) {
       <p class="levar-det">${n} ${n === 1 ? 'questão' : 'questões'} · ${tempoDoDesafio(ctx, rec, n)} · ${k} ${k === 1 ? 'pessoa' : 'pessoas'}</p>
       ${novos.length ? `<p class="aviso dp-novos">${novos.length === 1 ? 'Entrou no placar' : 'Entraram no placar'}: ${N.esc(lista(novos))}.</p>` : ''}
       ${htmlPlacar(ctx, rec, s.eu.pid)}
-      ${k > 1 ? '<p class="nota dp-rodape">O placar não se atualiza sozinho: notas novas só chegam quando alguém te manda o link do placar.</p>' : ''}
+      ${ctx.online
+        ? `<p class="nota dp-rodape">${RODAPE_ONLINE}</p>`
+        : k > 1 ? '<p class="nota dp-rodape">O placar não se atualiza sozinho: notas novas só chegam quando alguém te manda o link do placar.</p>' : ''}
       <div class="levar-acoes">
-        <button type="button" class="btn" id="dp-enviar">Compartilhar o placar</button>
+        <button type="button" class="btn" id="dp-enviar">${ctx.online ? 'Chamar mais gente' : 'Compartilhar o placar'}</button>
         ${minha ? `<a class="btn btn-sec" href="#/resultado/${encodeURIComponent(minha.id)}">Ver a minha correção</a>` : ''}
       </div>`);
     ligarPlacar(ctx, app);
+    // a página inteira se refaz quando chega alguém novo (a seção antiga sai, e a vigia dela para)
+    vigiarOnline(ctx, app.querySelector('.desafio'), rec.id, s.eu.pid, (r) => viewDesafio(ctx, rec.id, r.novos));
     document.getElementById('dp-enviar').addEventListener('click', () => abrirCompartilhar(ctx, lerDesafios().lista[rec.id] || rec, { novo: false }));
     return;
   }
@@ -621,7 +742,8 @@ export async function viewDesafio(ctx, texto) {
     ${emAndamento
       ? '<p class="aviso levar-aviso">Você já começou este desafio neste navegador.</p>'
       : `<label class="dp-campo"><span>Seu nome no placar</span>
-          <input type="text" id="dp-nome" maxlength="24" autocomplete="nickname" spellcheck="false" value="${N.esc(s.eu.nome)}" placeholder="Nome ou apelido"></label>`}
+          <input type="text" id="dp-nome" maxlength="24" autocomplete="nickname" spellcheck="false" value="${N.esc(s.eu.nome)}" placeholder="Nome ou apelido"></label>
+        ${ctx.online ? '<p class="nota">Ao terminar, seu nome no placar, seu tempo e o que você marcou vão para o placar online deste desafio, que só quem tem o link vê.</p>' : ''}`}
     <div class="levar-acoes">
       <button type="button" class="btn" id="dp-aceitar">${emAndamento ? 'Continuar o desafio' : 'Aceitar o desafio'}</button>
       <a class="btn btn-sec" href="#/">Agora não</a>

@@ -222,8 +222,9 @@ export function sanearTentativa(t) {
       numericas: { c: contagem(nu.c), total: contagem(nu.total) },
       det,
     },
-    enviada: !!t.enviada,
+    enviada: !!t.enviada, // para as médias no Supabase
   };
+  if (t.enviadaP) limpa.enviadaP = true; // para as médias na planilha do Google
   if (typeof t.versaoBanco === 'number' || (typeof t.versaoBanco === 'string' && /^[\w.:-]{1,40}$/.test(t.versaoBanco))) {
     limpa.versaoBanco = t.versaoBanco;
   }

@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261217d';
-import { Nuvem } from './nuvem.js?v=20261217d';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217d';
-import { brCode, qrSvg } from './pix.js?v=20261217d';
-import * as C from './caderno.js?v=20261217d';
+import * as N from './nucleo.js?v=20261217e';
+import { Nuvem } from './nuvem.js?v=20261217e';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217e';
+import { brCode, qrSvg } from './pix.js?v=20261217e';
+import * as C from './caderno.js?v=20261217e';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -64,6 +64,11 @@ async function iniciar() {
   rotear();
   if (googleAtivo()) iniciarContaGoogle().catch((e) => console.warn('Login com Google indisponível:', e));
 
+  if (planilhaAtiva()) {
+    reenviarPendentes();
+    // com a planilha, o Supabase só serve para o login por e-mail: sem ele, nem é baixado
+    if (!(CFG.supabase && CFG.supabase.login === true) || googleAtivo()) return;
+  }
   E.nuvem = await Nuvem.criar(CFG.supabase);
   if (E.nuvem.ativa) {
     if (loginAtivo() && !googleAtivo()) {
@@ -451,7 +456,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261217d').catch((e) => {
+    modDicas = import('./dicas.js?v=20261217e').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -513,7 +518,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261217d');
+    const L = await import('./legal.js?v=20261217e');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -1172,7 +1177,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261217d').catch((e) => {
+      modTour = import('./tour.js?v=20261217e').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2300,7 +2305,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261217d').catch((e) => {
+    modLevar = import('./levar.js?v=20261217e').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2327,7 +2332,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261217d').catch((e) => {
+      modBusca = import('./busca.js?v=20261217e').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2350,7 +2355,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261217d').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261217e').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2359,7 +2364,8 @@ function carregarDesafio() {
 }
 
 function ctxDesafio() {
-  return { app, E, N, abrirModal, toast, copiarTexto, carregarBanco, comecarSimulado, rotuloItem, qrSvg, nomeTema, renderTex, MIN_POR_Q, MAX_Q: DESAFIO_MAX_Q };
+  return { app, E, N, abrirModal, toast, copiarTexto, carregarBanco, comecarSimulado, rotuloItem, qrSvg, nomeTema, renderTex, MIN_POR_Q, MAX_Q: DESAFIO_MAX_Q,
+    online: planilhaAtiva(), planilha };
 }
 
 async function usarDesafio(fn, ...args) {
@@ -3038,23 +3044,24 @@ function htmlQuestaoCorrecao(q, i, t) {
 }
 
 function htmlComunidadeInicial() {
-  if (!E.nuvem.ativa) {
+  if (!mediasAtivas()) {
     return `<h2 class="card-sub">Comparação com outros estudantes</h2>
       <p class="mudo">A comparação com a média dos estudantes aparece quando a plataforma está conectada ao banco de
-      estatísticas (Supabase).</p>`;
+      estatísticas.</p>`;
   }
   return '<h2 class="card-sub">Comparação com outros estudantes</h2><p class="mudo">Carregando médias…</p>';
 }
 
 async function carregarComunidade(t, qs) {
   const box = document.getElementById('comunidade');
-  if (!box || !E.nuvem.ativa) return;
+  if (!box || !mediasAtivas()) return;
   try {
-    const [stq, stm] = await Promise.all([E.nuvem.estatisticasQuestoes(t.questoes), E.nuvem.estatisticasMaterias()]);
+    const fonte = await fonteMedias();
+    const [stq, stm] = await Promise.all([fonte.estatisticasQuestoes(t.questoes), fonte.estatisticasMaterias()]);
     const minhas = Object.fromEntries(t.resultado.det.map((d) => [d.id, d]));
     // o servidor só agrega simulados com ao menos metade das questões respondidas (schema.sql)
     const respondidas = t.resultado.det.filter((d) => /[CE]/.test(d.marcas)).length;
-    const tirarMinha = !!t.enviada && respondidas * 2 >= t.resultado.det.length;
+    const tirarMinha = !!t[marcaEnvio()] && respondidas * 2 >= t.resultado.det.length;
     let somaMedia = 0, cobertas = 0, nTotal = 0;
     for (const s of stq) {
       const mine = minhas[s.questao_id];
@@ -4438,7 +4445,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261217d');
+  if (!modDrive) modDrive = import('./drive.js?v=20261217e');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4624,15 +4631,43 @@ function doCaderno(t) {
   return !!(t && t.config && t.config.origem === 'caderno');
 }
 
+// ---- planilha do Google (config.js → planilha.url): médias da comunidade e placar dos desafios.
+// Com ela configurada, as médias vêm dela; sem ela, do Supabase. planilha.js só é baixado quando precisa.
+function planilhaAtiva() {
+  return !!(CFG.planilha && typeof CFG.planilha.url === 'string' && /^https:\/\/script\.google\.com\//.test(CFG.planilha.url.trim()));
+}
+let modPlanilha = null;
+function planilha() {
+  if (!planilhaAtiva()) return Promise.resolve(null);
+  if (!modPlanilha) {
+    modPlanilha = import('./planilha.js?v=20261217e')
+      .then((m) => new m.Planilha(CFG.planilha.url.trim()))
+      .catch((e) => {
+        modPlanilha = null;
+        throw e;
+      });
+  }
+  return modPlanilha;
+}
+function mediasAtivas() {
+  return planilhaAtiva() || E.nuvem.ativa;
+}
+async function fonteMedias() {
+  return planilhaAtiva() ? planilha() : E.nuvem.ativa ? E.nuvem : null;
+}
+// "já enviado" vale para a fonte atual: o que foi para o Supabase ainda não está na planilha
+const marcaEnvio = () => (planilhaAtiva() ? 'enviadaP' : 'enviada');
+
 async function enviarTentativa(t) {
-  if (!E.nuvem.ativa || !E.prefs.contribuir || t.enviada || doCaderno(t)) return;
+  const marca = marcaEnvio();
+  if (!mediasAtivas() || !E.prefs.contribuir || t[marca] || doCaderno(t)) return;
   try {
-    await E.nuvem.registrarTentativa(t, E.prefs.cliente);
-    t.enviada = true;
+    await (await fonteMedias()).registrarTentativa(t, E.prefs.cliente);
+    t[marca] = true;
     const h = N.lerHistorico();
     const x = h.tentativas.find((y) => y.id === t.id);
     if (x) {
-      x.enviada = true;
+      x[marca] = true;
       x.atualizada = Date.now();
       N.gravarHistorico(h);
     }
@@ -4643,8 +4678,9 @@ async function enviarTentativa(t) {
 
 function reenviarPendentes() {
   if (!E.prefs.contribuir) return;
+  const marca = marcaEnvio();
   N.lerHistorico()
-    .tentativas.filter((t) => !t.enviada && !doCaderno(t))
+    .tentativas.filter((t) => !t[marca] && !doCaderno(t))
     .slice(0, 10)
     .forEach((t) => enviarTentativa(t));
 }
@@ -4781,7 +4817,9 @@ function htmlGuiaInicio() {
       .map(([id, t, d]) => `<li class="guia-bloco"><span class="guia-fig" aria-hidden="true">${FIG_GUIA[id]}</span><strong>${t}</strong><span>${d}</span></li>`)
       .join('')}</ul>
     <div class="guia-pe">
-      <p class="guia-rodape">Sem login: seu histórico fica neste navegador. Faça um backup em Desempenho de vez em quando.</p>
+      <p class="guia-rodape">${googleAtivo()
+        ? 'Sem cadastro: seu histórico fica neste navegador. Para não perder e usar em outro aparelho, entre com Google (opcional).'
+        : 'Sem login: seu histórico fica neste navegador. Faça um backup em Desempenho de vez em quando.'}</p>
       <div class="guia-acoes"><button type="button" class="btn btn-sec" data-guia-ok>Entendi</button>
         <button type="button" class="btn" data-guia-tour>Fazer o tour</button></div>
     </div>

@@ -25,6 +25,13 @@ window.SIMULADOS_CONFIG = {
     clientId: '702394859341-at97rp2d8qss774vs57i83n9n17hshrl.apps.googleusercontent.com',
   },
 
+  // Planilha do Google (Apps Script, veja a pasta apps-script do projeto): placar online dos desafios entre
+  // amigos e médias da comunidade. Cole aqui o endereço do App da Web, o que termina em /exec. Com ele, as médias
+  // vêm da planilha (e não do Supabase). Vazio = desafios só pelo link e médias pelo Supabase.
+  planilha: {
+    url: 'https://script.google.com/macros/s/AKfycbwz8ZU_xh3l_KsjOfxpdtajdWubiUMBzEy04eSHrluyKLcperKo5Iu5BTkjFcvorhIH/exec',
+  },
+
   // "Reportar erro": envia para um Google Form (as respostas caem numa planilha sua). Com o formulário
   // configurado ele tem prioridade; vazio, o reporte vai para a tabela reportes do Supabase.
   // url: link do formulário (o "viewform" serve); campos: o número "entry.NNN" de cada pergunta
@@ -37,7 +44,7 @@ window.SIMULADOS_CONFIG = {
   // Contato para pedidos sobre dados pessoais (LGPD) e dúvidas: o link de um formulário do Google.
   // Aparece na Política de Privacidade e nos Termos de Uso.
   contato: {
-    formulario: '',
+    formulario: 'https://forms.gle/LbgXrqwTUuxQDtax8',
   },
 
   // Pix para contribuições voluntárias. Com a chave vazia, a faixa de apoio some das páginas e a página

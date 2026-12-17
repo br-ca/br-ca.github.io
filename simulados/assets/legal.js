@@ -19,6 +19,11 @@ const pagina = (titulo, corpo) => `
 export function htmlPrivacidade(cfg) {
   // os trechos sobre o login com Google só aparecem quando ele está ligado (config.js → google.clientId)
   const google = !!(cfg.google && typeof cfg.google.clientId === 'string' && cfg.google.clientId.trim());
+  // placar online dos desafios e médias da comunidade numa planilha do Google (config.js → planilha.url)
+  const planilha = !!(cfg.planilha && typeof cfg.planilha.url === 'string' && cfg.planilha.url.trim());
+  const ondeMedias = planilha
+    ? 'numa planilha do Google do responsável (Google Planilhas e Apps Script, com servidores do Google)'
+    : 'no Supabase, serviço de banco de dados com servidores em São Paulo';
   return pagina(
     'Política de Privacidade',
     `
@@ -34,7 +39,7 @@ export function htmlPrivacidade(cfg) {
           ? '. Se você entrar com Google (opcional), uma cópia vai para uma pasta oculta do app no seu próprio Google Drive, à qual só você e o site, no seu navegador, têm acesso'
           : ''}.</li>
         <li>Só saem do seu navegador os resultados anônimos, se você escolher contribuir para as médias da
-          comunidade, e os avisos de erro que você mesmo enviar.</li>
+          comunidade, os avisos de erro que você mesmo enviar${planilha ? ' e, nos desafios entre amigos, o seu nome no placar e o seu resultado' : ''}.</li>
         <li>Não usamos cookies, publicidade nem ferramentas de análise de visitas.</li>
       </ul>
     </div>
@@ -67,7 +72,7 @@ export function htmlPrivacidade(cfg) {
         refazer essas contas se um gabarito for corrigido. O código do navegador serve para limitar envios repetidos.</li>
       <li><strong>Base legal:</strong> o seu consentimento (art. 7º, I, da LGPD). Você pode desmarcar a opção a
         qualquer momento em Desempenho, na seção Seus dados; a partir daí nada mais é enviado.</li>
-      <li><strong>Onde fica:</strong> no Supabase, serviço de banco de dados com servidores em São Paulo.</li>
+      <li><strong>Onde fica:</strong> ${ondeMedias}.</li>
     </ul>
     <h3>Avisos de erro nas questões</h3>
     <p>Ao usar "Reportar erro", são enviados o código da questão, o item, o tipo de erro, a sua mensagem e a versão
@@ -80,6 +85,18 @@ export function htmlPrivacidade(cfg) {
     <h3>Links de desafio e de simulado compartilhado</h3>
     <p>Nesses links, as questões e as respostas ficam dentro do próprio endereço, depois do sinal #. Essa parte não é
     enviada a nenhum servidor: só quem recebe o link vê o conteúdo.</p>
+    ${planilha
+      ? `<h3>Placar online dos desafios entre amigos</h3>
+    <p>Para o placar de um desafio se atualizar sozinho, quem termina o desafio envia o nome que escolheu para o placar
+    (pode ser um apelido), o tempo de prova, o que marcou em cada questão e um código aleatório. Isso fica numa planilha
+    do Google do responsável, ligado ao código do desafio, e aparece para quem tem o link dele. Não vão e-mail nem
+    outros dados.</p>
+    <ul>
+      <li><strong>Para quê:</strong> mostrar o placar a quem participa do desafio.</li>
+      <li><strong>Base legal:</strong> o seu consentimento (art. 7º, I), dado ao aceitar o desafio, com o aviso na tela.</li>
+      <li><strong>Exclusão:</strong> peça ${contato(cfg)}, informando o link do desafio e o seu nome no placar.</li>
+    </ul>`
+      : ''}
     <h3>Apoio via Pix</h3>
     <p>O QR Code é gerado no seu navegador, e o pagamento acontece no aplicativo do seu banco. O responsável recebe
     apenas o que o Pix informa a qualquer recebedor, como o nome de quem pagou e o valor, e usa isso só para registrar
@@ -108,7 +125,9 @@ export function htmlPrivacidade(cfg) {
       <li><strong>GitHub Pages</strong> (GitHub, Inc., Estados Unidos): hospedagem do site;</li>
       <li><strong>Google Fonts</strong> (Google, Estados Unidos): a fonte do texto;</li>
       <li><strong>jsDelivr</strong>: a biblioteca que desenha as fórmulas matemáticas (KaTeX);</li>
-      <li><strong>Supabase</strong>: as médias da comunidade (leitura e, se você optar, envio);</li>
+      ${planilha
+        ? '<li><strong>Google Apps Script</strong>: as médias da comunidade e o placar dos desafios;</li>'
+        : '<li><strong>Supabase</strong>: as médias da comunidade (leitura e, se você optar, envio);</li>'}
       <li><strong>Google Forms</strong>: apenas quando você reporta um erro.</li>
       ${google ? '<li><strong>Google (login e Google Drive)</strong>: apenas se você entrar com Google.</li>' : ''}
     </ul>
@@ -127,6 +146,7 @@ export function htmlPrivacidade(cfg) {
       ${google ? '<li><strong>No seu Google Drive:</strong> até você apagar ou remover o acesso do app.</li>' : ''}
       <li><strong>Médias da comunidade:</strong> enquanto o projeto existir, porque alimentam estatísticas agregadas.
         Podem ser excluídos a pedido (veja o item 7).</li>
+      ${planilha ? '<li><strong>Placar dos desafios:</strong> enquanto o projeto existir, ou até você pedir a exclusão.</li>' : ''}
       <li><strong>Avisos de erro:</strong> enquanto servirem de registro das correções feitas no banco de questões.</li>
     </ul>
 
@@ -141,7 +161,7 @@ export function htmlPrivacidade(cfg) {
 
     <h2>8. Segurança</h2>
     <p>O site usa conexão segura (HTTPS). O banco de dados só aceita, de quem visita, o envio de resultados e de
-    avisos de erro e a leitura de médias agregadas: ninguém consegue ler os envios individuais de outra pessoa.</p>
+    avisos de erro e a leitura de médias agregadas: ninguém consegue ler os envios individuais de outra pessoa${planilha ? ', exceto o placar de um desafio, que aparece para quem tem o link dele' : ''}.</p>
 
     <h2>9. Público</h2>
     <p>O site é feito para candidatos ao Exame ANPEC, em geral estudantes de graduação ou graduados. Não coletamos de
