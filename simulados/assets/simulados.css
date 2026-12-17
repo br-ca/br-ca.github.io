@@ -338,12 +338,13 @@ body.dark .theme-toggle .icon-moon { display: none; }
 /* Dicas: destaques (círculos que abrem os stories; o visualizador fica em dicas.css) */
 .destaques { margin: -8px 0 24px; }
 .destaques[hidden] { display: none; }
-.dq-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
-.dq-cab { display: flex; align-items: baseline; gap: 12px; margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.destaques.dq-abaixo { margin: 28px 0 8px; } /* celular: abaixo do Montar o simulado */
+.dq-cab { display: flex; align-items: baseline; gap: 12px; margin: 0 0 8px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .dq-cab a { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--accent); }
-.dq-anim { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 2px; font-size: 0.75rem; font-weight: 500; color: var(--muted); cursor: pointer; }
-.dq-anim[hidden] { display: none; }
-.dq-anim input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+/* página Dicas: ligar ou desligar as animações das telas */
+.dq-anim { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 36px; margin-top: 10px; font-size: 0.875rem; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.dq-anim .mudo { font-weight: 400; font-size: 0.8125rem; }
+.dq-anim input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .dq-vaga { min-height: 96px; }
 .dq-lista {
   list-style: none; margin: 0 -6px; padding: 6px 6px 8px; display: flex; gap: 14px; /* o anel (sombra) não é cortado pela rolagem */
@@ -728,7 +729,39 @@ body[data-rota="prova"] .questao { scroll-margin-top: 150px; }
 .comp-dif.pos { color: var(--ok); }
 .comp-dif.neg { color: var(--erro); }
 .acoes-res { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 20px; }
-.aviso-backup { margin-top: 12px; max-width: 72ch; }
+/* resultado: PDF, Stories e .json num menu só; estudar (refazer, novo simulado) fica na frente */
+.menu-exportar { position: relative; }
+.menu-exportar > summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.menu-exportar > summary::-webkit-details-marker { display: none; }
+.menu-exportar > summary svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--rapido) var(--saida); }
+.menu-exportar[open] > summary svg { transform: rotate(180deg); }
+.menu-exportar-lista {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 260px; padding: 6px;
+  display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); transform-origin: top left;
+}
+.menu-exportar[open] .menu-exportar-lista { animation: menu-exp var(--rapido) var(--saida); }
+@keyframes menu-exp { from { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+.menu-exportar-lista button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 12px;
+  border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.menu-exportar-lista button:hover, .menu-exportar-lista button:focus-visible { background: var(--panel-2); outline: none; }
+.menu-exportar-lista strong { font-size: 0.9375rem; font-weight: 600; }
+.menu-exportar-lista span { font-size: 0.8125rem; color: var(--muted); }
+
+/* lembrete de backup (sem login, depois de alguns simulados sem cópia) */
+.alerta-backup {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 20px; padding: 12px 14px;
+  border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--panel-2);
+  font-size: 0.9375rem;
+}
+.alerta-backup > svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.alerta-backup p { flex: 1 1 240px; margin: 0; }
+.alerta-backup p .mudo { display: block; font-size: 0.8125rem; }
+.alerta-backup-acoes { display: inline-flex; align-items: center; gap: 12px; }
+.inicio-topo .alerta-backup { margin: 0 0 14px; }
+@media (prefers-reduced-motion: reduce) { .menu-exportar[open] .menu-exportar-lista { animation: none; } }
 
 /* ------------------------------------------------------- gráficos de evolução */
 .evo-svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -1538,6 +1571,9 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .chip.atual { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--accent); }
 
   .acoes-res > .btn:first-child { flex: 1 1 100%; }
+  .acoes-res > .btn, .menu-exportar { flex: 1 1 auto; }
+  .menu-exportar > summary { width: 100%; justify-content: center; }
+  .menu-exportar-lista { left: 0; right: 0; min-width: 0; }
   .pm-linha { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
   .pm-barra { grid-column: 1 / -1; grid-row: 2; }
   .sim summary { grid-template-columns: 50px minmax(0, 1fr) auto 12px; gap: 10px; padding: 12px 14px; }

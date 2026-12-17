@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261216e';
-import { Nuvem } from './nuvem.js?v=20261216e';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261216e';
-import { brCode, qrSvg } from './pix.js?v=20261216e';
-import * as C from './caderno.js?v=20261216e';
+import * as N from './nucleo.js?v=20261217a';
+import { Nuvem } from './nuvem.js?v=20261217a';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217a';
+import { brCode, qrSvg } from './pix.js?v=20261217a';
+import * as C from './caderno.js?v=20261217a';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -85,15 +85,22 @@ async function buscarJSON(url, revalidar = false) {
   return r.json();
 }
 
-async function carregarBanco(mat) {
-  if (E.bancos[mat]) return E.bancos[mat];
-  const info = E.manifest.materias.find((m) => m.id === mat);
-  if (!info) throw new Error('Matéria desconhecida: ' + mat);
-  const qs = await buscarJSON('data/' + info.arquivo);
-  E.bancos[mat] = qs;
-  for (const q of qs) E.porId[q.id] = q;
-  recorrigirHistorico(mat);
-  return qs;
+const bancosPedidos = {};
+function carregarBanco(mat) {
+  if (E.bancos[mat]) return Promise.resolve(E.bancos[mat]);
+  // o mesmo banco pedido duas vezes (duas páginas, dois cliques) baixa uma vez só
+  if (!bancosPedidos[mat]) {
+    bancosPedidos[mat] = (async () => {
+      const info = E.manifest.materias.find((m) => m.id === mat);
+      if (!info) throw new Error('Matéria desconhecida: ' + mat);
+      const qs = await buscarJSON('data/' + info.arquivo);
+      E.bancos[mat] = qs;
+      for (const q of qs) E.porId[q.id] = q;
+      recorrigirHistorico(mat);
+      return qs;
+    })().finally(() => delete bancosPedidos[mat]);
+  }
+  return bancosPedidos[mat];
 }
 
 /**
@@ -218,6 +225,11 @@ function rotear() {
   mostrarFaixaApoio(!['apoiar', 'privacidade', 'termos'].includes(rota));
   window.scrollTo(0, 0);
   animarEntrada();
+  const p = montarRota(rota, arg);
+  if (p && typeof p.catch === 'function') p.catch((e) => falhaDaPagina(e, rota || ''));
+}
+
+function montarRota(rota, arg) {
   switch (rota || '') {
     case '':
       return viewInicio();
@@ -246,6 +258,24 @@ function rotear() {
     default:
       N.ir('', true);
   }
+}
+
+/** Uma página que falhou ao montar não fica presa em "Carregando…": diz o que houve e oferece tentar de novo. */
+function falhaDaPagina(e, rota) {
+  console.error(e);
+  if ((N.rotaAtual().split('/')[0] || '') !== rota) return;
+  app.innerHTML = `<section class="card vazio-des">
+    <h2 class="card-title">Não deu para abrir esta página</h2>
+    <p class="mudo">Pode ser a conexão. Seus dados continuam guardados neste navegador.</p>
+    <div class="vazio-acoes"><button type="button" class="btn" id="btn-tentar-de-novo">Tentar de novo</button>
+      <a href="#/">Voltar ao início</a></div>
+  </section>`;
+  document.getElementById('btn-tentar-de-novo').addEventListener('click', rotear);
+}
+
+/** Espera uma promessa por até ms milissegundos; depois segue (a promessa continua e o resultado fica em cache). */
+function comPrazo(promessa, ms) {
+  return Promise.race([promessa, new Promise((ok) => setTimeout(() => ok('prazo'), ms))]);
 }
 
 /**
@@ -415,7 +445,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261216e').catch((e) => {
+    modDicas = import('./dicas.js?v=20261217a').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -439,6 +469,11 @@ async function praticarDica(a) {
   comecarSimulado({ ...cfg, n: Math.min(cfg.n, pool.length) }, pool);
 }
 
+const htmlDestaquesInicio = (abaixo) => `<section class="destaques${abaixo ? ' dq-abaixo' : ''}" id="destaques" aria-labelledby="dq-cab">
+      <h2 class="dq-cab" id="dq-cab">Dicas <a href="dicas/">ver todas</a></h2>
+      <div class="dq-vaga" id="dq-home"></div>
+    </section>`;
+
 /** Os círculos da página inicial: entram quando os dados chegam (o espaço já está reservado). */
 async function mostrarDestaquesInicio() {
   const vaga = document.getElementById('dq-home');
@@ -449,13 +484,6 @@ async function mostrarDestaquesInicio() {
     if (!dados.destaques.length) throw new Error('sem dicas');
     vaga.classList.remove('dq-vaga');
     vaga.innerHTML = M.htmlCirculos(dados.destaques);
-    const rotAnim = document.getElementById('dq-anim');
-    const chkAnim = document.getElementById('dq-anim-chk');
-    if (rotAnim && chkAnim) {
-      chkAnim.checked = M.movimentoLigado();
-      chkAnim.addEventListener('change', () => M.definirMovimento(chkAnim.checked));
-      rotAnim.hidden = false;
-    }
     vaga.addEventListener('click', (ev) => {
       const b = ev.target.closest('.dq');
       if (b) M.abrir(ctxDicas(), dados.destaques, Number(b.dataset.i), b);
@@ -479,7 +507,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261216e');
+    const L = await import('./legal.js?v=20261217a');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -494,6 +522,9 @@ function viewInicio() {
   const vistos = N.questoesVistas(hist);
   const cfg = configInicial();
   let passo = 0;
+  // no computador os círculos das Dicas ficam ao lado do título; no celular, abaixo do Montar o simulado,
+  // para a escolha da prova aparecer logo na primeira tela
+  const dqNoTopo = window.matchMedia('(min-width: 900px)').matches;
 
   // com um simulado em andamento, continuar é o caminho principal; montar outro fica logo abaixo
   // (no celular, recolhido atrás de um botão, para a primeira tela não ficar cheia)
@@ -502,7 +533,8 @@ function viewInicio() {
     <section class="inicio-topo${atual ? ' com-andamento' : ''}">
       <h1 class="page-title">${atual ? 'Simulados' : 'Novo simulado'}</h1>
       ${atual ? htmlEmAndamento(atual) : ''}
-      <ul class="atrativos">
+      ${htmlAlertaBackup()}
+      ${hist.tentativas.length ? '' : `<ul class="atrativos">
         ${[
           `${N.fmtInt(b.total)} questões reais da ANPEC, ${b.anoMin}–${b.anoMax}`,
           'Correção pelas regras oficiais',
@@ -511,15 +543,9 @@ function viewInicio() {
         ]
           .map((t) => `<li><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t}</li>`)
           .join('')}
-      </ul>
+      </ul>`}
     </section>
-    <section class="destaques" id="destaques" aria-labelledby="dq-cab">
-      <div class="dq-topo">
-        <h2 class="dq-cab" id="dq-cab">Dicas <a href="dicas/">ver todas</a></h2>
-        <label class="dq-anim" id="dq-anim" hidden title="Desliga todas as animações das Dicas (giro entre destaques, raio-X, entrada dos blocos)"><input type="checkbox" id="dq-anim-chk"> Animações</label>
-      </div>
-      <div class="dq-vaga" id="dq-home"></div>
-    </section>
+    ${dqNoTopo ? htmlDestaquesInicio(false) : ''}
     </div>
     ${!atual && !hist.tentativas.length && !guiaVisto('inicio') ? htmlGuiaInicio() : ''}
     ${atual ? `<div class="novo-cab"><h2 class="novo-tit">Novo simulado</h2>
@@ -608,9 +634,11 @@ function viewInicio() {
         </div>
       </div>
     </section>
+    ${dqNoTopo ? '' : htmlDestaquesInicio(true)}
     ${loginAtivo() && !E.usuario ? '<p class="nota">Quer continuar em outro aparelho? <button type="button" class="link-btn" data-entrar>Entre com seu e-mail</button> para sincronizar o histórico.</p>' : ''}
   `;
   mostrarDestaquesInicio();
+  ligarAlertaBackup();
 
   const elMat = document.getElementById('cfg-materia');
   const elTemas = document.getElementById('cfg-temas');
@@ -1137,7 +1165,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261216e').catch((e) => {
+      modTour = import('./tour.js?v=20261217a').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2265,7 +2293,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261216e').catch((e) => {
+    modLevar = import('./levar.js?v=20261217a').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2292,7 +2320,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261216e').catch((e) => {
+      modBusca = import('./busca.js?v=20261217a').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2315,7 +2343,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261216e').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261217a').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2432,11 +2460,17 @@ async function viewResultado(id) {
     <div class="acoes-res nao-imprimir">
       ${erradas.length && !doCaderno(t) ? `<button type="button" class="btn" id="btn-erros">Refazer os erros (${erradas.length})</button>` : ''}
       <button type="button" class="btn${erradas.length && !doCaderno(t) ? ' btn-sec' : ''}" id="btn-novo">${doCaderno(t) ? 'Voltar à Revisão' : 'Novo simulado'}</button>
-      <button type="button" class="btn btn-sec" id="btn-pdf">Baixar PDF da correção</button>
       ${t.desafio || r.n > DESAFIO_MAX_Q ? '' : '<button type="button" class="btn btn-sec" id="btn-desafio">Desafiar amigos</button>'}
-      <button type="button" class="btn btn-sec" id="btn-insta">Imagem para os Stories</button>
-      <button type="button" class="btn btn-sec" id="btn-salvar-sim">Salvar este simulado (.json)</button>
+      <details class="menu-exportar" id="menu-exportar">
+        <summary class="btn btn-sec">Exportar e compartilhar<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+        <div class="menu-exportar-lista">
+          <button type="button" id="btn-pdf"><strong>PDF da correção</strong><span>para imprimir ou guardar</span></button>
+          <button type="button" id="btn-insta"><strong>Imagem para os Stories</strong><span>a nota num cartão 9:16</span></button>
+          <button type="button" id="btn-salvar-sim"><strong>Arquivo deste simulado (.json)</strong><span>cópia para importar depois</span></button>
+        </div>
+      </details>
     </div>
+    ${htmlAlertaBackup()}
     <div class="res-grade">
       <section class="card"><h2 class="card-sub">Por tema</h2>${htmlTemasResultado(t)}</section>
       ${doCaderno(t) ? '' : `<section class="card"><h2 class="card-sub">Comparado com antes</h2>${htmlComparacao(t)}</section>`}
@@ -2445,9 +2479,6 @@ async function viewResultado(id) {
       ${htmlDuvidasItens(t)}
       <section class="card comunidade" id="comunidade">${htmlComunidadeInicial()}</section>
     </div>
-    ${E.usuario ? '' : `<p class="nota nao-imprimir aviso-backup">O histórico fica só neste navegador, que pode apagá-lo (limpeza de dados,
-      aba anônima, outro aparelho). Guarde o arquivo deste simulado: depois, em <a href="#/desempenho">Desempenho</a>,
-      você importa vários arquivos de uma vez.</p>`}
     <section class="academic-section secao">
       <div class="section-header-row"><h2 class="section-title">Correção</h2>
         <span class="legenda-corr"><span class="m m-C">✓</span> certo <span class="m m-E">✗</span> errado
@@ -2463,6 +2494,27 @@ async function viewResultado(id) {
   `;
   renderTex(app);
   ligarApoioCartao();
+  ligarAlertaBackup();
+
+  // menu Exportar e compartilhar: fecha ao escolher, ao clicar fora e com Esc
+  const menuExp = document.getElementById('menu-exportar');
+  menuExp.addEventListener('click', (ev) => {
+    if (ev.target.closest('.menu-exportar-lista button')) menuExp.open = false;
+  });
+  const fecharMenuExp = (ev) => {
+    if (!menuExp.isConnected) {
+      document.removeEventListener('pointerdown', fecharMenuExp);
+      document.removeEventListener('keydown', fecharMenuExp);
+      return;
+    }
+    if (!menuExp.open) return;
+    if (ev.type === 'keydown' ? ev.key === 'Escape' : !menuExp.contains(ev.target)) {
+      menuExp.open = false;
+      if (ev.type === 'keydown') menuExp.querySelector('summary').focus();
+    }
+  };
+  document.addEventListener('pointerdown', fecharMenuExp);
+  document.addEventListener('keydown', fecharMenuExp);
 
   document.getElementById('btn-pdf').addEventListener('click', async () => {
     await qrApoioPronto();
@@ -3331,12 +3383,16 @@ const FILTROS_CADERNO = [
 async function viewCaderno() {
   app.innerHTML = '<p class="carregando">Carregando a revisão…</p>';
   const mats0 = [...new Set(C.montarCaderno(N.lerHistorico()).map((s) => s.materia))].filter((m) => N.MATERIAS[m]);
-  try {
-    await Promise.all(mats0.map(carregarBanco));
-  } catch (e) {
-    console.warn(e);
-  }
+  // cada banco tem 500–700 KB: numa conexão ruim, depois de 15 s a página abre com o que já chegou
+  // (questões sem o banco aparecem sem o enunciado) e se redesenha quando o resto chegar
+  const todos = Promise.allSettled(mats0.map(carregarBanco));
+  const r = await comPrazo(todos, 15000);
   if (N.rotaAtual().split('/')[0] !== 'caderno') return; // saiu durante o carregamento
+  if (r === 'prazo') {
+    todos.then(() => {
+      if (N.rotaAtual().split('/')[0] === 'caderno' && !document.querySelector('#app .cad-questao:not([hidden])')) viewCaderno().catch((e) => falhaDaPagina(e, 'caderno'));
+    });
+  } else r.filter((x) => x.status === 'rejected').forEach((x) => console.warn(x.reason));
   // calculado de novo: ao carregar um banco, um gabarito corrigido pode mudar o histórico
   const lista = C.ordenar(C.montarCaderno(N.lerHistorico()));
   const dias = `${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias`;
@@ -3830,6 +3886,63 @@ function htmlListaSimulados(hist, materia) {
   </section>`;
 }
 
+/** Um arquivo .json com todos os simulados e a Revisão; anota a data do backup. */
+function exportarTudo() {
+  const h = N.lerHistorico();
+  const cad = C.lerCaderno();
+  const nCad = Object.keys(cad.itens).length;
+  baixarHistorico(h.tentativas, `historico-simulados-anpec-${dataArquivo(Date.now())}.json`, nCad ? cad : null);
+  const p = N.lerPrefs();
+  p.ultimoBackup = Date.now();
+  delete p.backupAdiado;
+  N.gravarPrefs(p);
+  E.prefs.ultimoBackup = p.ultimoBackup;
+  delete E.prefs.backupAdiado;
+  toast(`${h.tentativas.length} simulado${h.tentativas.length === 1 ? '' : 's'}${nCad ? ` e ${nCad} anotaç${nCad === 1 ? 'ão' : 'ões'} do caderno` : ''} em um único arquivo.`);
+}
+
+// Sem login, tudo fica no navegador: depois de alguns simulados sem cópia, um lembrete discreto
+// (na página inicial e no resultado). "Agora não" adia por uma semana; exportar zera a conta.
+const BACKUP_A_CADA = 3;
+function simuladosSemBackup() {
+  if (E.usuario) return 0;
+  const p = N.lerPrefs() || {};
+  if (p.backupAdiado && Date.now() < p.backupAdiado) return 0;
+  const desde = p.ultimoBackup || 0;
+  const n = N.lerHistorico().tentativas.filter((t) => t.fim > desde).length;
+  return n >= BACKUP_A_CADA ? n : 0;
+}
+
+function htmlAlertaBackup() {
+  const n = simuladosSemBackup();
+  if (!n) return '';
+  const ult = (N.lerPrefs() || {}).ultimoBackup;
+  return `<aside class="alerta-backup nao-imprimir" id="alerta-backup" aria-label="Backup do histórico">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>
+    <p><strong>${n} simulados ${ult ? 'desde o último backup' : 'sem backup'}.</strong>
+      <span class="mudo">Eles ficam só neste navegador; limpar os dados apaga tudo.</span></p>
+    <span class="alerta-backup-acoes"><button type="button" class="btn btn-sec btn-peq" data-backup="exportar">Exportar tudo (.json)</button>
+      <button type="button" class="link-btn" data-backup="adiar">Agora não</button></span>
+  </aside>`;
+}
+
+function ligarAlertaBackup() {
+  const el = document.getElementById('alerta-backup');
+  if (!el) return;
+  el.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-backup]');
+    if (!b) return;
+    if (b.dataset.backup === 'exportar') exportarTudo();
+    else {
+      const p = N.lerPrefs();
+      p.backupAdiado = Date.now() + 7 * 864e5;
+      N.gravarPrefs(p);
+      E.prefs.backupAdiado = p.backupAdiado;
+    }
+    el.remove();
+  });
+}
+
 function textoBackup() {
   const ult = (N.lerPrefs() || {}).ultimoBackup;
   if (!ult) return 'Você ainda não exportou um backup';
@@ -4004,17 +4117,9 @@ function ligarSeusDados() {
     toast(ev.target.checked ? 'Obrigado! Seus próximos resultados entram nas médias.' : 'Seus resultados não serão mais enviados.');
   });
   document.getElementById('btn-exportar').addEventListener('click', () => {
-    const h = N.lerHistorico();
-    const cad = C.lerCaderno();
-    const nCad = Object.keys(cad.itens).length;
-    baixarHistorico(h.tentativas, `historico-simulados-anpec-${dataArquivo(Date.now())}.json`, nCad ? cad : null);
-    const p = N.lerPrefs();
-    p.ultimoBackup = Date.now();
-    N.gravarPrefs(p);
-    E.prefs.ultimoBackup = p.ultimoBackup;
+    exportarTudo();
     const el = app.querySelector('.dados-backup strong');
     if (el) el.textContent = textoBackup();
-    toast(`${h.tentativas.length} simulado${h.tentativas.length === 1 ? '' : 's'}${nCad ? ` e ${nCad} anotaç${nCad === 1 ? 'ão' : 'ões'} do caderno` : ''} em um único arquivo.`);
   });
   const inpImportar = document.getElementById('inp-importar');
   inpImportar.previousElementSibling.addEventListener('keydown', (ev) => {

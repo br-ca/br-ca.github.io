@@ -3,13 +3,13 @@
 // (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
 // 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
 // esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261216e';
+import { esc } from './nucleo.js?v=20261217a';
 
-const VERSAO = '20261216e';
+const VERSAO = '20261217a';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
 // Movimento pleno (cubo 3D entre destaques, entrada com deslocamento, raio-X e pulso em loop): ligado por padrão
 // para todos, mesmo que o aparelho peça movimento reduzido (decisão do dono do site). Quem quiser desliga na
-// página inicial; desligado, as telas aparecem prontas, sem movimento algum além da barra de tempo (o
+// página Dicas; desligado, as telas aparecem prontas, sem movimento algum além da barra de tempo (o
 // visualizador ganha .reduz).
 const CHAVE_MOVIMENTO = 'anpec_sim_v1_movimento'; // '0' = a pessoa desligou as animações
 function lerMovimento() {
@@ -794,6 +794,8 @@ export async function viewDicas(ctx, dados, abrirSlug) {
     <section class="hero hero-sm">
       <h1 class="page-title">Dicas</h1>
       <p class="lead">Toque num círculo para ver as telas, ou leia tudo em texto.</p>
+      <label class="dq-anim"><input type="checkbox" id="dq-anim-chk" ${MOVIMENTO ? 'checked' : ''}>
+        Animações nas telas <span class="mudo">(giro entre destaques, raio-X, entrada dos blocos)</span></label>
     </section>
     <div class="dq-cartoes">${ds
       .map(
@@ -806,6 +808,7 @@ export async function viewDicas(ctx, dados, abrirSlug) {
       </article>`
       )
       .join('')}</div>`;
+  app.querySelector('#dq-anim-chk').addEventListener('change', (ev) => definirMovimento(ev.target.checked));
   app.querySelector('.dq-cartoes').addEventListener('click', (ev) => {
     const b = ev.target.closest('.dq');
     if (b) abrir(ctx, ds, Number(b.dataset.i), b);
