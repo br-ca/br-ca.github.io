@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261217h';
-import { Nuvem } from './nuvem.js?v=20261217h';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217h';
-import { brCode, qrSvg } from './pix.js?v=20261217h';
-import * as C from './caderno.js?v=20261217h';
+import * as N from './nucleo.js?v=20261217i';
+import { Nuvem } from './nuvem.js?v=20261217i';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217i';
+import { brCode, qrSvg } from './pix.js?v=20261217i';
+import * as C from './caderno.js?v=20261217i';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -456,7 +456,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261217h').catch((e) => {
+    modDicas = import('./dicas.js?v=20261217i').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -518,7 +518,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261217h');
+    const L = await import('./legal.js?v=20261217i');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -1177,7 +1177,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261217h').catch((e) => {
+      modTour = import('./tour.js?v=20261217i').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2305,7 +2305,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261217h').catch((e) => {
+    modLevar = import('./levar.js?v=20261217i').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2332,7 +2332,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261217h').catch((e) => {
+      modBusca = import('./busca.js?v=20261217i').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2355,7 +2355,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261217h').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261217i').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -4160,9 +4160,15 @@ function ligarSeusDados() {
         const lista = Array.isArray(dados) ? dados : dados && Array.isArray(dados.tentativas) ? dados.tentativas : null;
         const cad = dados && !Array.isArray(dados) && dados.caderno && typeof dados.caderno.itens === 'object' ? dados.caderno : null;
         if (!lista && !cad) throw new Error('sem simulados');
-        if (lista) lidas.push(...N.sanearTentativas(lista));
+        // Importar é trazer de volta de propósito: o que é anterior a um "Apagar histórico" passa a valer
+        // de agora, senão a sincronização com a conta o apagaria de novo.
+        const zerado = lerZerado();
+        const agora = Date.now();
+        if (lista) lidas.push(...N.sanearTentativas(lista).map((t) => ((t.atualizada || t.fim || 0) <= zerado ? { ...t, atualizada: agora } : t)));
         if (cad) {
-          const r = C.mesclarCadernos(C.lerCaderno(), C.sanearCaderno(cad));
+          const limpo = C.sanearCaderno(cad);
+          for (const x of Object.values(limpo.itens)) if ((x.atualizado || x.em || 0) <= zerado) x.atualizado = agora;
+          const r = C.mesclarCadernos(C.lerCaderno(), limpo);
           C.gravarCaderno(r.caderno);
           cadNovas += r.novas;
         }
@@ -4447,7 +4453,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261217h');
+  if (!modDrive) modDrive = import('./drive.js?v=20261217i');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4643,7 +4649,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261217h')
+    modPlanilha = import('./planilha.js?v=20261217i')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
