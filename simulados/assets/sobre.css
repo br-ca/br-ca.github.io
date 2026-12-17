@@ -1,0 +1,53 @@
+/* As janelas "O que mudou" e "Sugestão ou problema". Só é baixado quando alguém abre uma delas
+   (o app carrega este arquivo junto com novidades.js ou sugestao.js, antes de abrir a janela). */
+
+/* "O que mudou": a linha do tempo das versões */
+.modal-novidades { max-width: 680px; }
+.nv-intro { font-size: 0.875rem; color: var(--muted); }
+.nv-lista { list-style: none; margin: 6px 0 0; padding: 0; }
+.nv { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 0 14px; padding-bottom: 22px; }
+.nv::before { content: ''; position: absolute; left: 28px; top: 28px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--line-2); }
+.nv:last-child { padding-bottom: 6px; }
+.nv:last-child::before { display: none; }
+.nv-num {
+  position: relative; justify-self: center; align-self: start; min-width: 50px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.8125rem; font-weight: 700; line-height: 1.5; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); background: var(--panel);
+}
+.nv-correcao .nv-num { font-weight: 600; color: var(--muted); }
+.nv-grande .nv-num, .nv-lancamento .nv-num { border-color: var(--accent); color: #fff; background: var(--accent); }
+.nv-atual .nv-num { border-color: var(--accent); color: var(--accent); background: var(--panel); box-shadow: 0 0 0 4px var(--accent-soft); }
+.nv-corpo { min-width: 0; }
+.nv-atual .nv-corpo { margin: -8px 0 0 -2px; padding: 8px 14px 12px; border-radius: var(--r); background: var(--accent-soft); }
+.modal-corpo .nv-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 0 2px; font-size: 0.8125rem; color: var(--muted); }
+.nv-tipo { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.nv-grande .nv-tipo, .nv-lancamento .nv-tipo, .nv-atual .nv-tipo { color: var(--accent); }
+.nv-tit { margin: 0 0 6px; font-size: 1rem; font-weight: 700; line-height: 1.35; }
+.nv-corpo ul { margin: 0; padding-left: 18px; font-size: 0.9rem; line-height: 1.55; color: var(--ink-2); }
+.nv-corpo li + li { margin-top: 3px; }
+.nv-pe { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.modal-corpo .nv-pe p { margin: 0; font-weight: 600; }
+
+/* "Sugestão ou problema" */
+.modal-sug { max-width: 520px; }
+.sug-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 18px; padding: 4px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); }
+.sug-tipo { position: relative; }
+.sug-tipo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sug-tipo span {
+  display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border-radius: 9px;
+  font-size: 0.9375rem; font-weight: 600; text-align: center; color: var(--muted); transition: background-color var(--rapido) ease, color var(--rapido) ease;
+}
+.sug-tipo input:checked + span { color: var(--ink); background: var(--panel); box-shadow: var(--sombra-1), 0 0 0 1px var(--line); }
+.sug-tipo input:focus-visible + span { box-shadow: var(--anel); }
+.sug textarea { display: block; width: 100%; min-height: 128px; margin-bottom: 16px; }
+.sug input[type="email"] { width: 100%; }
+.modal-corpo .sug-nota { margin: 8px 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
+.sug-erro { margin-top: 14px; padding: 10px 12px; border-radius: var(--r-sm); font-size: 0.875rem; color: var(--ink); background: var(--erro-bg); }
+.modal-corpo .sug-erro p { margin: 0 0 8px; }
+.modal-corpo .sug-erro p:last-child { margin: 0; }
+.sug-acoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sug-ok { padding-top: 6px; text-align: center; }
+.sug-ok svg { margin-bottom: 4px; color: var(--ok); }
+.sug-ok h3 { margin: 0 0 6px; font-size: 1.125rem; }
+.sug-prot { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+.sug-ok .sug-acoes { justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .sug-tipo span { transition: none; } }

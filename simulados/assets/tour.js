@@ -4,9 +4,9 @@
 // ctx (vem do app): { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar }
 //   testar(materia): começa o simulado de 5 questões (devolve false se não começou)
 
-import { rotaAtual, ir } from './nucleo.js?v=20261217l';
+import { rotaAtual, ir } from './nucleo.js?v=20261217m';
 
-const VERSAO = '20261217l';
+const VERSAO = '20261217m';
 /** A página aberta, no formato dos passos ('#/', '#/prova'...). */
 const aqui = () => '#/' + rotaAtual();
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,11 +49,26 @@ function passosSite(ctx) {
     // com um simulado em andamento, no celular, a montagem de outro fica recolhida atrás de um botão
     const bm = document.getElementById('btn-montar');
     if (bm && !bm.hidden && !document.getElementById('config').classList.contains('aberto')) bm.click();
-    const p0 = document.querySelector('#passos [data-ir="0"]');
-    const passo0 = document.querySelector('.passo[data-passo="0"]');
-    if (p0 && passo0 && passo0.hidden) p0.click();
+    abrirPasso(0);
   };
+  // um passo da montagem (0 prova, 1 temas, 2 anos, 3 questões), como se a pessoa tocasse nele
+  const abrirPasso = (k) => {
+    const bt = document.querySelector(`#passos [data-ir="${k}"]`);
+    const sec = document.querySelector(`.passo[data-passo="${k}"]`);
+    if (bt && sec && sec.hidden) bt.click();
+  };
+  const passo = (k) => () => {
+    abrirMontagem();
+    abrirPasso(k);
+  };
+  const conta = !!(ctx.E && ctx.E.usuario);
   return [
+    {
+      rota: '#/',
+      alvo: '.destaques',
+      titulo: 'Dicas',
+      texto: 'O que cai em cada prova, as datas do exame e os livros do edital, em telas rápidas. O círculo ganha um aro cinza depois que você o vê.',
+    },
     {
       rota: '#/',
       alvo: '#cfg-materia',
@@ -64,24 +79,48 @@ function passosSite(ctx) {
     },
     {
       rota: '#/',
-      alvo: '#passos',
-      antes: abrirMontagem,
-      titulo: 'Ajuste, se quiser',
-      texto: `Temas, anos e número de questões já vêm no padrão da ANPEC: ${N_PADRAO} questões, ${MIN_POR_Q} minutos cada. Mude só o que quiser.`,
+      alvo: '.passo[data-passo="1"]',
+      antes: passo(1),
+      interativo: true,
+      titulo: 'Escolha os temas',
+      texto: 'Marque só o que você quer treinar: um tema, alguns ou todos. Cada tema tem subtemas, e o número ao lado diz quantas questões há no banco.',
+    },
+    {
+      rota: '#/',
+      alvo: '.passo[data-passo="2"]',
+      antes: passo(2),
+      interativo: true,
+      titulo: 'De quais anos',
+      texto: 'Todas as provas desde o início, desde 2010 ou só os últimos 10 anos. Ou escolha o intervalo que quiser.',
+    },
+    {
+      rota: '#/',
+      alvo: '.passo[data-passo="3"] .grade-3',
+      antes: passo(3),
+      interativo: true,
+      titulo: 'Tipo de questão e tempo',
+      texto: `V/F e numéricas, ou só um tipo; quantas questões; e o tempo oficial (${MIN_POR_Q} minutos por questão) ou sem limite, para estudar com calma.`,
+    },
+    {
+      rota: '#/',
+      alvo: '#btn-comecar',
+      antes: passo(3),
+      titulo: 'Comece',
+      texto: `O sorteio começa pelas questões que você ainda não fez, e o andamento fica salvo. Com pressa? Em qualquer passo, Começar já usa o que estiver escolhido (de início, ${N_PADRAO} questões de todos os temas).`,
     },
     {
       rota: '#/',
       alvo: '.oficial',
       antes: abrirMontagem,
       titulo: 'Ou a prova de um ano',
-      texto: 'Faça todas as questões de um ano, na ordem original e com o tempo oficial.',
+      texto: 'Faça todas as questões de um ano, na ordem original e com o tempo oficial. Resolveu no papel? Lance só as respostas e veja a correção.',
     },
     {
       rota: '#/',
-      alvo: '#btn-comecar',
+      alvo: '#form-busca',
       antes: abrirMontagem,
-      titulo: 'Comece',
-      texto: 'O sorteio começa pelas questões que você ainda não fez. O andamento fica salvo: dá para fechar a página e voltar depois.',
+      titulo: 'Ou busque um assunto',
+      texto: 'Procure um assunto em todas as provas (Slutsky, IS-LM, verossimilhança...) e monte um simulado só com essas questões.',
     },
     {
       rota: '#/caderno',
@@ -96,15 +135,25 @@ function passosSite(ctx) {
       texto: 'Sua nota a cada simulado, os temas em que você mais erra e uma posição estimada entre os candidatos da ANPEC.',
     },
     {
-      rota: '#/desempenho',
-      alvo: '.card.dados',
-      titulo: 'Seus dados',
-      texto: 'Sem login, o histórico e a Revisão ficam só neste navegador. Use Exportar tudo de vez em quando para guardar uma cópia.',
+      alvo: ['#btn-conta', '.card.dados'],
+      titulo: (el) => (el.id !== 'btn-conta' ? 'Seus dados' : conta ? 'Sua conta' : 'Entrar com Google (opcional)'),
+      texto: (el) =>
+        el.id !== 'btn-conta'
+          ? 'Sem login, o histórico e a Revisão ficam só neste navegador. Use Exportar tudo de vez em quando para guardar uma cópia.'
+          : conta
+            ? 'Seu histórico e a Revisão vão para uma pasta do app no seu Drive e aparecem em qualquer aparelho. Aqui você sincroniza na hora ou sai da conta.'
+            : 'Não precisa de cadastro: sem entrar, tudo fica neste navegador. Se quiser, entre com Google para guardar o histórico e a Revisão numa pasta do app no seu Drive (o site não vê seus outros arquivos) e continuar em outro aparelho.',
     },
     {
       alvo: '#btn-ajuda',
       titulo: 'Ajuda a qualquer hora',
-      texto: 'O ? reúne tudo isto numa folha só. Dele você também refaz este tour.',
+      texto: 'O ? reúne tudo isto numa folha só, com os atalhos de teclado da prova. Dele você também refaz este tour.',
+    },
+    {
+      rota: '#/',
+      alvo: '#sobre-site',
+      titulo: 'Novidades e sugestões',
+      texto: 'No fim da página inicial: a versão do site, o que mudou em cada atualização e um espaço para mandar uma sugestão ou contar um problema. Deixe um e-mail, se quiser saber quando for resolvido.',
     },
     { final: true },
   ];
@@ -160,7 +209,7 @@ function passosProva(ctx, doTour) {
       rota: '#/prova',
       alvo: '#btn-entregar',
       titulo: 'Entregar',
-      texto: 'A nota sai pelas regras da ANPEC, com a correção item a item. O que você errar vai para a Revisão.',
+      texto: 'A nota sai pelas regras da ANPEC, com a correção item a item. O que você errar vai para a Revisão. Na correção, Desafiar amigos manda as mesmas questões para quem você quiser, e o placar se atualiza sozinho.',
     },
   ];
 }

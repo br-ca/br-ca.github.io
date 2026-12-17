@@ -34,12 +34,14 @@ export function htmlPrivacidade(cfg) {
     <div class="legal-resumo">
       <h2>Em resumo</h2>
       <ul>
-        <li>${google ? 'Não pedimos cadastro. Entrar com Google é opcional.' : 'Não pedimos nome, e-mail nem cadastro.'}</li>
+        <li>${google ? 'Não pedimos cadastro. Entrar com Google é opcional.' : 'Não pedimos nome nem cadastro.'}${planilha
+          ? ' E-mail, só se você quiser resposta a uma sugestão ou a um problema que nos mandar.'
+          : ''}</li>
         <li>Seu histórico, suas respostas, sua Revisão e suas preferências ficam guardados só no seu navegador${google
           ? '. Se você entrar com Google (opcional), uma cópia vai para uma pasta oculta do app no seu próprio Google Drive, à qual só você e o site, no seu navegador, têm acesso'
           : ''}.</li>
         <li>Só saem do seu navegador os resultados anônimos, se você escolher contribuir para as médias da
-          comunidade, os avisos de erro que você mesmo enviar${planilha ? ' e, nos desafios entre amigos, o seu nome no placar e o seu resultado' : ''}.</li>
+          comunidade, os avisos de erro e as sugestões que você mesmo enviar${planilha ? ' e, nos desafios entre amigos, o seu nome no placar e o seu resultado' : ''}.</li>
         <li>Não usamos cookies, publicidade nem ferramentas de análise de visitas.</li>
       </ul>
     </div>
@@ -82,6 +84,19 @@ export function htmlPrivacidade(cfg) {
       <li><strong>Para quê:</strong> corrigir enunciados, gabaritos, figuras e temas.</li>
       <li><strong>Base legal:</strong> legítimo interesse em manter o banco de questões correto (art. 7º, IX).</li>
     </ul>
+    ${planilha
+      ? `<h3>Sugestões e problemas no site</h3>
+    <p>Ao usar "Sugestão ou problema", são enviados: se é uma sugestão ou um problema, a sua mensagem, a versão do site,
+    a página aberta e se o aparelho é celular ou computador. Se você quiser resposta, também o e-mail que escrever (é
+    opcional). Isso fica numa planilha do Google do responsável. Não escreva outros dados pessoais na mensagem.</p>
+    <ul>
+      <li><strong>Para quê:</strong> melhorar o site e, se você deixou e-mail, avisar se a sugestão foi feita ou o problema
+        foi corrigido, ou por que não.</li>
+      <li><strong>Base legal:</strong> o seu consentimento (art. 7º, I), dado ao enviar a mensagem.</li>
+      <li><strong>O e-mail:</strong> serve só para essa resposta, que sai do e-mail do responsável. Depois dela, o endereço
+        é apagado da planilha; fica apenas a mensagem enviada na caixa de saída do responsável, como em qualquer e-mail.</li>
+    </ul>`
+      : ''}
     <h3>Links de desafio e de simulado compartilhado</h3>
     <p>Nesses links, as questões e as respostas ficam dentro do próprio endereço, depois do sinal #. Essa parte não é
     enviada a nenhum servidor: só quem recebe o link vê o conteúdo.</p>
@@ -126,7 +141,7 @@ export function htmlPrivacidade(cfg) {
       <li><strong>Google Fonts</strong> (Google, Estados Unidos): a fonte do texto;</li>
       <li><strong>jsDelivr</strong>: a biblioteca que desenha as fórmulas matemáticas (KaTeX);</li>
       ${planilha
-        ? '<li><strong>Google Apps Script</strong>: as médias da comunidade e o placar dos desafios;</li>'
+        ? '<li><strong>Google Apps Script</strong>: as médias da comunidade, o placar dos desafios e as sugestões;</li>'
         : '<li><strong>Supabase</strong>: as médias da comunidade (leitura e, se você optar, envio);</li>'}
       <li><strong>Google Forms</strong>: apenas quando você reporta um erro.</li>
       ${google ? '<li><strong>Google (login e Google Drive)</strong>: apenas se você entrar com Google.</li>' : ''}
@@ -147,6 +162,7 @@ export function htmlPrivacidade(cfg) {
       <li><strong>Médias da comunidade:</strong> enquanto o projeto existir, porque alimentam estatísticas agregadas.
         Podem ser excluídos a pedido (veja o item 7).</li>
       ${planilha ? '<li><strong>Placar dos desafios:</strong> enquanto o projeto existir, ou até você pedir a exclusão.</li>' : ''}
+      ${planilha ? '<li><strong>Sugestões e problemas:</strong> a mensagem, enquanto servir de registro das mudanças no site; o e-mail, só até a resposta.</li>' : ''}
       <li><strong>Avisos de erro:</strong> enquanto servirem de registro das correções feitas no banco de questões.</li>
     </ul>
 
@@ -160,8 +176,8 @@ export function htmlPrivacidade(cfg) {
     resposta vem em até 15 dias. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
 
     <h2>8. Segurança</h2>
-    <p>O site usa conexão segura (HTTPS). O banco de dados só aceita, de quem visita, o envio de resultados e de
-    avisos de erro e a leitura de médias agregadas: ninguém consegue ler os envios individuais de outra pessoa${planilha ? ', exceto o placar de um desafio, que aparece para quem tem o link dele' : ''}.</p>
+    <p>O site usa conexão segura (HTTPS). O banco de dados só aceita, de quem visita, o envio de resultados, de
+    avisos de erro e de sugestões e a leitura de médias agregadas: ninguém consegue ler os envios individuais de outra pessoa${planilha ? ', exceto o placar de um desafio, que aparece para quem tem o link dele' : ''}.</p>
 
     <h2>9. Público</h2>
     <p>O site é feito para candidatos ao Exame ANPEC, em geral estudantes de graduação ou graduados. Não coletamos de

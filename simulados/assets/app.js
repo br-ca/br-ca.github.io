@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261217l';
-import { Nuvem } from './nuvem.js?v=20261217l';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217l';
-import { brCode, qrSvg } from './pix.js?v=20261217l';
-import * as C from './caderno.js?v=20261217l';
+import * as N from './nucleo.js?v=20261217m';
+import { Nuvem } from './nuvem.js?v=20261217m';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217m';
+import { brCode, qrSvg } from './pix.js?v=20261217m';
+import * as C from './caderno.js?v=20261217m';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -25,6 +25,12 @@ if (emOutroSite) {
 }
 
 const CFG = window.SIMULADOS_CONFIG || {};
+// Versão do site para quem usa: cada atualização publicada ganha o número seguinte (2.7 → 2.8); o primeiro
+// número só muda nos saltos grandes (3.0). Ao mudar, acrescente a entrada no alto de novidades.js.
+const VERSAO_NUM = '2.7';
+// a "build" é o ?v= com que este arquivo foi carregado (muda a cada publicação; serve ao cache e aos relatos de problema)
+const VERSAO_SITE = new URL(import.meta.url).searchParams.get('v') || '';
+const CHAVE_NOVIDADES = 'anpec_sim_v1_novidades'; // a última versão cujas novidades a pessoa viu
 const REF = CFG.referencia || {};
 const MIN_POR_Q = CFG.minutosPorQuestao || 9;
 const N_PADRAO = CFG.questoesPadrao || 10;
@@ -475,7 +481,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261217l').catch((e) => {
+    modDicas = import('./dicas.js?v=20261217m').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -537,7 +543,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261217l');
+    const L = await import('./legal.js?v=20261217m');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -606,9 +612,10 @@ function viewInicio() {
       </div>
 
       <div class="passo" data-passo="1" hidden>
-        <div class="passo-cab"><h2 class="passo-tit" tabindex="-1">Quais temas?</h2>
+        <div class="passo-cab"><h2 class="passo-tit" tabindex="-1">Quais temas você quer treinar?</h2>
           <span class="mini-acoes"><button type="button" class="link-btn" data-temas="todos">marcar todos</button>
           <button type="button" class="link-btn" data-temas="nenhum">desmarcar todos</button></span></div>
+        <p class="passo-dica">Para treinar um tema só, toque em <strong>desmarcar todos</strong> e marque o seu. Dentro de cada tema, dá para escolher os subtemas.</p>
         <div class="temas" id="cfg-temas"></div>
       </div>
 
@@ -627,7 +634,7 @@ function viewInicio() {
       </div>
 
       <div class="passo" data-passo="3" hidden>
-        <h2 class="passo-tit" tabindex="-1">Que questões e quanto tempo?</h2>
+        <h2 class="passo-tit" tabindex="-1">Que tipo de questão e quanto tempo?</h2>
         <div class="grade-3">
           <fieldset class="campo" id="campo-tipos">
             <legend class="rotulo">Tipos de questão</legend>
@@ -658,8 +665,8 @@ function viewInicio() {
         </div>
         <div class="assist-acoes">
           <button type="button" class="btn btn-sec" id="btn-voltar">Voltar</button>
-          <button type="button" class="btn" id="btn-comecar" disabled>Começar simulado</button>
-          <button type="button" class="btn btn-sec" id="btn-proximo">Próximo</button>
+          <button type="button" class="btn btn-sec" id="btn-comecar" disabled>Começar já</button>
+          <button type="button" class="btn" id="btn-proximo">Próximo</button>
         </div>
       </div>
     </section>
@@ -667,7 +674,9 @@ function viewInicio() {
     ${contaDisponivel() && !E.usuario
       ? `<p class="nota">Quer continuar em outro aparelho? <button type="button" class="link-btn" data-entrar>${googleAtivo() ? 'Entre com Google' : 'Entre com seu e-mail'}</button> ${googleAtivo() ? 'e guarde os dados no seu Drive.' : 'para sincronizar o histórico.'}</p>`
       : ''}
+    ${htmlSobreSite()}
   `;
+  ligarSobreSite();
   mostrarDestaquesInicio();
   ligarAlertaBackup();
 
@@ -697,10 +706,13 @@ function viewInicio() {
       if (j === passo) b.setAttribute('aria-current', 'step');
       else b.removeAttribute('aria-current');
     });
+    // os passos guiam a escolha (o próximo passo fica em destaque); começar já, com o que estiver escolhido, fica ao lado
     const ultimo = passo === PASSOS.length - 1;
     bVoltar.hidden = passo === 0;
     bProx.hidden = ultimo;
-    btn.textContent = ultimo ? 'Começar simulado' : 'Começar agora';
+    btn.textContent = ultimo ? 'Começar simulado' : 'Começar já';
+    btn.classList.toggle('btn-sec', !ultimo);
+    btn.title = ultimo ? '' : 'Começa agora, com o que já está escolhido';
     atualizarEscolhas(lerTemas());
     if (!focar) return;
     const sec = document.getElementById('config');
@@ -1196,7 +1208,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261217l').catch((e) => {
+      modTour = import('./tour.js?v=20261217m').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2328,7 +2340,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261217l').catch((e) => {
+    modLevar = import('./levar.js?v=20261217m').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2355,7 +2367,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261217l').catch((e) => {
+      modBusca = import('./busca.js?v=20261217m').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2378,7 +2390,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261217l').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261217m').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -4478,7 +4490,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261217l');
+  if (!modDrive) modDrive = import('./drive.js?v=20261217m');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4674,7 +4686,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261217l')
+    modPlanilha = import('./planilha.js?v=20261217m')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
@@ -4841,7 +4853,7 @@ const FIG_GUIA = {
 /** Cartão da primeira visita: três pontos, uma linha sobre os dados e dois botões. */
 function htmlGuiaInicio() {
   const blocos = [
-    ['simule', 'Simule do seu jeito', 'Escolha a prova e comece. Temas, anos e tempo já vêm no padrão da ANPEC; mude só se quiser.'],
+    ['simule', 'Simule do seu jeito', 'Escolha a prova, os temas que quer treinar, os anos e o tipo de questão. Com pressa? Dá para começar direto.'],
     ['regra', 'Regra da ANPEC', 'Marque V ou F em cada item; clique de novo para deixar em branco, que vale zero. Chutar tem custo.'],
     ['caderno', 'Revisão automática', `Cada questão errada volta em ${C.INTERVALOS.slice(0, -1).join(', ')} e ${C.INTERVALOS[C.INTERVALOS.length - 1]} dias.`],
   ];
@@ -4860,45 +4872,88 @@ function htmlGuiaInicio() {
   </section>`;
 }
 
-/** O "?" do alto da página: tudo numa folha só, com o trecho da página aberta em destaque. */
-function abrirAjuda() {
-  const rota = document.body.dataset.rota || 'inicio';
-  const aqui = { inicio: 'simule', prova: 'prova', resultado: 'prova', caderno: 'caderno', desempenho: 'desempenho', historico: 'desempenho' }[rota];
-  const fim = C.INTERVALOS[C.INTERVALOS.length - 1];
-  const blocos = [
-    ['simule', 'Simule do seu jeito', `<p>Escolha a prova e clique em <strong>Começar agora</strong>: temas, anos, número de questões
-      e tempo já vêm no padrão da ANPEC (${N_PADRAO} questões, ${MIN_POR_Q} min cada). Ou faça a <strong>prova completa</strong>
-      de um ano, na ordem original. O sorteio começa pelas questões que você ainda não fez.</p>`],
-    ['prova', 'Na prova', `<p>Marque <strong>V</strong> ou <strong>F</strong> em cada item; clique de novo para deixar em branco.
-      Nas numéricas, responda de 00 a 99. Na ANPEC, cada item errado anula um certo, e em branco vale zero.</p>
-      <p>Pause quando quiser; se você sair da página por mais de ${N.LIMITE_FORA_MS / 60000} minutos, o simulado pausa sozinho.
-      Clique no relógio para esconder os números. <strong>Em dúvida</strong> marca uma questão para você voltar a ela antes de
-      entregar; a bandeira ao lado do V e do F marca só um item, e a correção mostra se o seu palpite nesses itens compensou. Prefere o papel? Imprima a prova com folha de respostas. Para trocar de aparelho no meio da prova, use
-      <strong>Continuar em outro aparelho</strong>: um QR Code leva as respostas e o tempo que resta.</p>
-      <p class="ajuda-teclas">No teclado: <kbd>V</kbd> e <kbd>F</kbd> marcam o item, <kbd>D</kbd> logo depois põe esse item em dúvida,
-      <kbd>0</kbd> a <kbd>4</kbd> escolhem o item e <kbd>←</kbd> <kbd>→</kbd> trocam de questão.</p>`],
-    ['caderno', 'Revisão automática', `<p>Todo item que você erra (ou acerta em dúvida) entra na <strong>Revisão</strong> e volta
-      ${C.INTERVALOS.slice(0, -1).join(', ')} e ${fim} dias depois. Você refaz só esses itens; os outros aparecem já respondidos.
-      Acertou, o intervalo cresce; errou, o item volta no dia seguinte.
-      Na correção, <strong>Guardar para revisão</strong> guarda qualquer outra, com o motivo e uma anotação.</p>`],
-    ['desempenho', 'Desempenho e backup', `<p>Sua nota a cada simulado, os temas com mais erros e uma posição estimada entre os
-      candidatos. Sem login, o histórico e a Revisão ficam só neste navegador: use <strong>Exportar tudo</strong> de vez em
-      quando e <strong>Importar arquivos</strong> para recuperar.</p>`],
-  ];
-  const m = abrirModal({
-    titulo: 'Como funciona',
-    corpo: `<div class="ajuda">${blocos
-      .map(([id, t, txt]) => `<section class="ajuda-bloco ajuda-${id}${id === aqui ? ' aqui' : ''}"><h3>${t}${id === aqui ? ' <span class="ajuda-aqui">nesta página</span>' : ''}</h3>${txt}</section>`)
-      .join('')}</div>`,
-    // na prova, o tour mostra a prova por dentro; nas outras páginas, o site inteiro
-    acoes: [
-      { rotulo: 'Fazer o tour', fn: () => iniciarTour(rota === 'prova' ? 'prova' : 'site') },
-      { rotulo: 'Entendi', primario: true },
-    ],
+// ---------------------------------------------------------------------------
+// Versão do site, novidades e sugestões (fim da página inicial e folha de ajuda)
+// ---------------------------------------------------------------------------
+// A janela de sugestão e a tela "O que mudou" ficam em arquivos à parte (sugestao.js, novidades.js), baixados
+// só quando alguém abre uma delas.
+function ctxSobre() {
+  return { N, CFG, abrirModal, toast, versao: VERSAO_NUM, build: VERSAO_SITE, sugerir: abrirSugestao };
+}
+function dataDaVersao(v) {
+  const m = /^(\d{4})(\d{2})(\d{2})/.exec(v || '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}
+
+/** O visual das duas janelas (sobre.css), baixado junto com o arquivo de cada uma. */
+function carregarCssSobre() {
+  if (document.getElementById('sobre-css')) return Promise.resolve();
+  return new Promise((ok) => {
+    const l = document.createElement('link');
+    l.id = 'sobre-css';
+    l.rel = 'stylesheet';
+    l.href = new URL(`./sobre.css?v=${VERSAO_SITE}`, import.meta.url).href;
+    l.onload = ok;
+    l.onerror = ok; // sem o CSS a janela fica simples, mas funciona
+    document.head.appendChild(l);
   });
-  m.el.querySelector('.modal').classList.add('modal-ajuda');
-  const alvo = m.el.querySelector('.ajuda-bloco.aqui');
-  if (alvo && alvo.previousElementSibling) alvo.scrollIntoView({ block: 'nearest' });
+}
+
+async function abrirNovidades() {
+  try {
+    localStorage.setItem(CHAVE_NOVIDADES, VERSAO_NUM);
+  } catch {}
+  document.querySelectorAll('[data-novidades] .selo-novo').forEach((s) => s.remove());
+  try {
+    const [mod] = await Promise.all([import(`./novidades.js?v=${VERSAO_SITE}`), carregarCssSobre()]);
+    mod.abrir(ctxSobre());
+  } catch {
+    toast('Não foi possível abrir as novidades agora. Tente de novo.', 'erro');
+  }
+}
+
+async function abrirSugestao() {
+  try {
+    const [mod] = await Promise.all([import(`./sugestao.js?v=${VERSAO_SITE}`), carregarCssSobre()]);
+    mod.abrir(ctxSobre());
+  } catch {
+    toast('Não foi possível abrir o formulário agora. Tente de novo.', 'erro');
+  }
+}
+
+function htmlSobreSite() {
+  let visto = '';
+  try {
+    visto = localStorage.getItem(CHAVE_NOVIDADES) || '';
+  } catch {}
+  // "novo" só para quem já usava o site e ainda não viu as novidades desta versão
+  const novo = visto !== VERSAO_NUM && N.lerHistorico().tentativas.length > 0;
+  return `<section class="sobre-site nao-imprimir" id="sobre-site" aria-labelledby="sobre-tit">
+      <div class="sobre-txt">
+        <h2 class="sobre-tit" id="sobre-tit">Simulados ANPEC <span class="sobre-versao">versão ${VERSAO_NUM}</span></h2>
+        <p class="mudo">Atualizado em ${dataDaVersao(VERSAO_SITE)}. Viu algo errado ou tem uma ideia? Conte para a gente.</p>
+      </div>
+      <div class="sobre-acoes">
+        <button type="button" class="btn btn-sec btn-peq" data-novidades>O que mudou${novo ? ' <span class="selo-novo">novo</span>' : ''}</button>
+        <button type="button" class="btn btn-sec btn-peq" data-sugestao>Sugestão ou problema</button>
+      </div>
+    </section>`;
+}
+
+/** Os botões "O que mudou" e "Sugestão ou problema" (no fim da página inicial e na folha de ajuda). */
+function ligarSobreSite(raiz = document) {
+  raiz.querySelectorAll('[data-novidades]').forEach((b) => b.addEventListener('click', abrirNovidades));
+  raiz.querySelectorAll('[data-sugestao]').forEach((b) => b.addEventListener('click', abrirSugestao));
+}
+
+/** O "?" do alto da página: a folha "Como funciona" (assets/ajuda.js, baixado só quando alguém toca no "?"). */
+async function abrirAjuda() {
+  try {
+    const mod = await import(`./ajuda.js?v=${VERSAO_SITE}`);
+    mod.abrir({ N, C, N_PADRAO, MIN_POR_Q, google: googleAtivo(), versao: VERSAO_NUM, abrirModal, iniciarTour, ligarSobreSite });
+  } catch {
+    toast('Não foi possível abrir a ajuda agora. Tente de novo.', 'erro');
+  }
 }
 
 // ===========================================================================

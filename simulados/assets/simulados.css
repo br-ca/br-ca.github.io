@@ -1012,6 +1012,22 @@ body.dark { --sombra-rolagem: rgba(0, 0, 0, 0.6); }
 
 /* ------------------------------------- como funciona: cartão da primeira visita */
 .guia-inicio { margin-bottom: 24px; }
+
+/* Fim da página inicial: versão do site, o que mudou e sugestões */
+.sobre-site {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px;
+  margin: 40px 0 8px; padding: 18px 20px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel-2);
+}
+.sobre-txt { flex: 1 1 260px; min-width: 0; }
+.sobre-tit { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin: 0 0 2px; font-size: 1rem; font-weight: 700; }
+.sobre-versao { padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); font-variant-numeric: tabular-nums; }
+.sobre-txt p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+.sobre-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.selo-novo { margin-left: 2px; padding: 1px 7px; border-radius: 999px; font-size: 0.6875rem; font-weight: 700; color: #fff; background: var(--accent); }
+.ajuda-contato { margin-top: 10px; }
+
+/* montagem: a dica do passo dos temas */
+.passo-dica { margin: -6px 0 14px; max-width: 46em; font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
 .guia-blocos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .guia-bloco {
   display: flex; flex-direction: column; gap: 3px; padding: 14px 16px 16px; background: var(--panel-2);
@@ -1519,6 +1535,10 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
 }
 
 /* ------------------------------------------------ celular: jeito de app */
+/* tablet em pé e janelas estreitas: o menu ainda fica no alto e não sobra espaço para o nome (o link tem aria-label) */
+@media (min-width: 601px) and (max-width: 820px) {
+  .brand-name { display: none; }
+}
 @media (max-width: 780px) {
   .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
   .des-grade { grid-template-columns: 1fr; }

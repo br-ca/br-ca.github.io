@@ -44,8 +44,14 @@ window.SIMULADOS_CONFIG = {
 
   // Contato para pedidos sobre dados pessoais (LGPD) e dúvidas: o link de um formulário do Google.
   // Aparece na Política de Privacidade e nos Termos de Uso.
+  // A janela "Sugestão ou problema" grava na planilha (planilha.url). Se a planilha não responder, ela oferece
+  // este formulário já preenchido: formularioCompleto é o endereço longo (.../viewform) e campos são os números
+  // "entry.NNN" de cada pergunta. assuntoProblema: a opção do Assunto usada para problemas.
   contato: {
     formulario: 'https://forms.gle/LbgXrqwTUuxQDtax8',
+    formularioCompleto: 'https://docs.google.com/forms/d/e/1FAIpQLSdlUdFy68vOCS6FV7zXyf8t7cnsQC-iOR3dF98hAQFXYpo5Bg/viewform',
+    campos: { assunto: '184656644', mensagem: '121642832', email: '1126658851' },
+    assuntoProblema: 'Outro',
   },
 
   // Pix para contribuições voluntárias. Com a chave vazia, a faixa de apoio some das páginas e a página
