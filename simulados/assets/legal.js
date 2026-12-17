@@ -190,6 +190,8 @@ export function htmlPrivacidade(cfg) {
 }
 
 export function htmlTermos(cfg) {
+  const googleT = !!(cfg.google && typeof cfg.google.clientId === 'string' && cfg.google.clientId.trim());
+  const planilhaT = !!(cfg.planilha && typeof cfg.planilha.url === 'string' && cfg.planilha.url.trim());
   return pagina(
     'Termos de Uso',
     `
@@ -215,17 +217,29 @@ export function htmlTermos(cfg) {
     <ul>
       <li>copiar o banco de questões em massa, inclusive por programas automáticos, para republicar ou vender;</li>
       <li>tentar burlar limites, invadir ou sobrecarregar o site ou o banco de dados;</li>
-      <li>enviar conteúdo ofensivo, ilegal ou dados pessoais de outras pessoas nos avisos de erro.</li>
+      <li>enviar conteúdo ofensivo, ilegal ou dados pessoais de outras pessoas nos avisos de erro${planilhaT ? ', nas sugestões ou nos nomes do placar dos desafios' : ''};</li>
+      <li>se passar por outra pessoa no placar dos desafios.</li>
     </ul>
+    ${planilhaT ? '<p>Nomes do placar e mensagens que desrespeitem estes termos podem ser apagados sem aviso.</p>' : ''}
 
     <h2>4. Propriedade intelectual</h2>
     <p>As questões pertencem aos seus autores e à ANPEC. O código, o design, a classificação das questões e os textos
     do site pertencem a Bruno Castro Alves, salvo indicação em contrário.</p>
 
     <h2>5. Os seus dados</h2>
-    <p>O seu histórico fica só no seu navegador: se os dados do navegador forem apagados, ele se perde. Exporte um
-    backup de vez em quando, em Desempenho. Como tratamos dados está na <a href="privacidade/">Política de
-    Privacidade</a>.</p>
+    ${googleT
+      ? `<p>O seu histórico fica no seu navegador. Entrar com Google é opcional: se você entrar, uma cópia fica numa pasta
+    oculta do app no seu próprio Google Drive, e você pode usá-la em outro aparelho. Sem entrar, se os dados do
+    navegador forem apagados, o histórico se perde: exporte um backup de vez em quando, em Desempenho.</p>
+    <ul>
+      <li>A conta Google é sua e segue os termos do Google. O site não vê a sua senha nem outros arquivos do Drive.</li>
+      <li>A sincronização depende do Google e da sua conexão; o site não garante que ela funcione sempre. Para dados
+        importantes, mantenha também um backup.</li>
+      <li>Você pode sair e apagar a cópia do Drive quando quiser, em Conta.</li>
+    </ul>`
+      : `<p>O seu histórico fica só no seu navegador: se os dados do navegador forem apagados, ele se perde. Exporte um
+    backup de vez em quando, em Desempenho.</p>`}
+    <p>Como tratamos dados está na <a href="privacidade/">Política de Privacidade</a>.</p>
 
     <h2>6. Apoio via Pix</h2>
     <p>As contribuições são doações voluntárias para manter o projeto. Elas não dão acesso a conteúdo exclusivo: o

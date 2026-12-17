@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261217m';
-import { Nuvem } from './nuvem.js?v=20261217m';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217m';
-import { brCode, qrSvg } from './pix.js?v=20261217m';
-import * as C from './caderno.js?v=20261217m';
+import * as N from './nucleo.js?v=20261217n';
+import { Nuvem } from './nuvem.js?v=20261217n';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217n';
+import { brCode, qrSvg } from './pix.js?v=20261217n';
+import * as C from './caderno.js?v=20261217n';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -481,7 +481,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261217m').catch((e) => {
+    modDicas = import('./dicas.js?v=20261217n').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -543,7 +543,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261217m');
+    const L = await import('./legal.js?v=20261217n');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -1208,7 +1208,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261217m').catch((e) => {
+      modTour = import('./tour.js?v=20261217n').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2340,7 +2340,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261217m').catch((e) => {
+    modLevar = import('./levar.js?v=20261217n').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2367,7 +2367,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261217m').catch((e) => {
+      modBusca = import('./busca.js?v=20261217n').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2390,7 +2390,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261217m').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261217n').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -4490,7 +4490,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261217m');
+  if (!modDrive) modDrive = import('./drive.js?v=20261217n');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4686,7 +4686,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261217m')
+    modPlanilha = import('./planilha.js?v=20261217n')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
