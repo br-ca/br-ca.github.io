@@ -1845,6 +1845,25 @@ textarea:focus-visible,
   display: flex;
 }
 
+/* Texto só para leitores de tela (aviso de resultados da busca) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* O foco programático vai para o contêiner da janela ao abrir; ele não é um controle,
+   então não leva contorno (o primeiro Tab já mostra o contorno do botão) */
+.cite-modal-dialog:focus, .search-modal-dialog:focus {
+  outline: none;
+}
+
 .cite-modal-dialog, .search-modal-dialog {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -2260,6 +2279,12 @@ body.dark .copy-btn {
   background: var(--link);
   color: #ffffff;
   border-color: var(--link);
+}
+
+/* tema escuro: --link é um azul claro, então o texto da aba ativa precisa ser escuro
+   (branco sobre #58a6ff dá 2,5:1; #11151c dá 7,2:1) */
+body.dark .dcegm-tab-btn.active {
+  color: #11151c;
 }
 
 .dcegm-controls {

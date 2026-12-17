@@ -49,12 +49,10 @@
   </script>
 
   <link rel="icon" href="assets/images/favicon.svg?v=c1efd10e" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/site.css?v=55140ef6">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" crossorigin="anonymous">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="assets/css/site.css?v=dd3bbdbf">
 </head>
 <body>
+  <script>try{if(localStorage.getItem('site_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
   <a class="skip-link" href="#main-content">Ir para o conteúdo principal</a>
   <div class="site-wrapper">
     
@@ -80,9 +78,9 @@
         <div class="header-controls">
           <!-- Google Translate PT / EN Switcher -->
           <div class="lang-switch-wrap notranslate" translate="no" role="group" aria-label="Idioma / Language">
-            <button class="lang-switch-btn active" type="button" data-lang="pt" aria-label="Português" title="Português">PT</button>
+            <button class="lang-switch-btn active" type="button" data-lang="pt" aria-label="PT: Português" aria-pressed="true" title="Português">PT</button>
             <span class="lang-sep">/</span>
-            <button class="lang-switch-btn" type="button" data-lang="en" aria-label="English (Google Translate)" title="Translate to English via Google Translate">EN</button>
+            <button class="lang-switch-btn" type="button" data-lang="en" aria-label="EN: English (Google Translate)" aria-pressed="false" title="Translate to English via Google Translate">EN</button>
           </div>
 
           <!-- Light/Dark Mode Switcher -->
@@ -316,21 +314,21 @@
   
     <!-- Citation Modal -->
     <div class="cite-modal-backdrop" id="cite-modal" aria-hidden="true">
-      <div class="cite-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="cite-modal-title">
+      <div class="cite-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="cite-modal-title" tabindex="-1">
         <div class="cite-modal-header">
           <h3 class="cite-modal-title" id="cite-modal-title">Citar publicação</h3>
           <button class="cite-close-btn" id="cite-modal-close" type="button" aria-label="Fechar janela de citação">&times;</button>
         </div>
-        <div class="cite-modal-tabs notranslate" translate="no" role="tablist" aria-label="Formatos de citação">
-          <button class="cite-tab-btn active" type="button" data-cite-format="bibtex">BibTeX</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="abnt">ABNT</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="apa">APA 7</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="chicago">Chicago</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="mla">MLA 9</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="ieee">IEEE</button>
+        <div class="cite-modal-tabs notranslate" translate="no" role="group" aria-label="Formatos de citação">
+          <button class="cite-tab-btn active" type="button" data-cite-format="bibtex" aria-pressed="true">BibTeX</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="abnt" aria-pressed="false">ABNT</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="apa" aria-pressed="false">APA 7</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="chicago" aria-pressed="false">Chicago</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="mla" aria-pressed="false">MLA 9</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="ieee" aria-pressed="false">IEEE</button>
         </div>
         <div class="cite-modal-content">
-          <div class="cite-box notranslate" translate="no">
+          <div class="cite-box notranslate" translate="no" tabindex="0" role="region" aria-label="Texto da citação">
             <pre class="cite-code" id="cite-formatted-text"></pre>
           </div>
           <div class="cite-modal-actions">
@@ -345,11 +343,12 @@
 
     <!-- Search Modal -->
     <div class="search-modal-backdrop" id="search-modal" aria-hidden="true">
-      <div class="search-modal-dialog" role="dialog" aria-modal="true" aria-label="Busca no site">
+      <div class="search-modal-dialog" role="dialog" aria-modal="true" aria-label="Busca no site" tabindex="-1">
         <div class="search-modal-header">
           <input type="search" class="search-input" id="global-search-input" aria-label="Buscar textos, publicações e disciplinas" placeholder="Buscar textos, publicações, disciplinas..." autocomplete="off">
           <button class="search-close-btn" id="search-modal-close" type="button" aria-label="Fechar busca">&times;</button>
         </div>
+        <div class="sr-only" id="search-status" role="status" aria-live="polite"></div>
         <div class="search-modal-body" id="search-results-container">
           <p class="search-hint">Pressione ESC para fechar ou digite para pesquisar.</p>
         </div>
@@ -359,7 +358,7 @@
     <!-- Hidden mount target for Google Translate Element -->
     <div id="google_translate_element" class="notranslate" translate="no" aria-hidden="true"></div>
   
-  <script src="assets/js/main.js?v=fc3bed9f" data-search-index="search-index.json?v=ff502828" defer></script>
+  <script src="assets/js/main.js?v=3147e7fb" data-search-index="search-index.json?v=ff502828" defer></script>
   <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
 </body>
 </html>

@@ -6,11 +6,22 @@
 (function () {
   'use strict';
 
+  // Armazenamento local protegido: em alguns navegadores (cookies bloqueados, modo privado)
+  // acessar localStorage lança exceção, e sem esta proteção o site inteiro ficaria sem JavaScript.
+  const store = {
+    get(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) { /* sem persistência */ }
+    }
+  };
+
   // ========================================================
   // 1. THEME ENGINE (LIGHT MODE IS DEFAULT)
   // ========================================================
   const themeToggleBtn = document.getElementById('theme-toggle');
-  const savedTheme = localStorage.getItem('site_theme');
+  const savedTheme = store.get('site_theme');
 
   if (savedTheme === 'dark') {
     document.body.classList.add('dark');
@@ -22,7 +33,7 @@
     themeToggleBtn.addEventListener('click', () => {
       document.body.classList.toggle('dark');
       const isDark = document.body.classList.contains('dark');
-      localStorage.setItem('site_theme', isDark ? 'dark' : 'light');
+      store.set('site_theme', isDark ? 'dark' : 'light');
       const giscusFrame = document.querySelector('iframe.giscus-frame');
       if (giscusFrame && giscusFrame.contentWindow) {
         giscusFrame.contentWindow.postMessage(
@@ -61,13 +72,15 @@
     return (
       getCookie('googtrans') === '/pt/en' ||
       document.documentElement.classList.contains('translated-ltr') ||
-      localStorage.getItem('site_lang') === 'en'
+      store.get('site_lang') === 'en'
     );
   }
 
   function updateLangButtons(lang) {
     document.querySelectorAll('.lang-switch-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+      const isActive = btn.getAttribute('data-lang') === lang;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
   }
 
@@ -111,7 +124,7 @@
         'google_translate_element'
       );
 
-      if (localStorage.getItem('site_lang') === 'en' && getCookie('googtrans') !== '/pt/en') {
+      if (store.get('site_lang') === 'en' && getCookie('googtrans') !== '/pt/en') {
         setGoogTransCookie('/pt/en');
         triggerGoogleTranslate('en');
       }
@@ -124,12 +137,12 @@
     btn.addEventListener('click', () => {
       const lang = btn.getAttribute('data-lang');
       if (lang === 'en') {
-        localStorage.setItem('site_lang', 'en');
+        store.set('site_lang', 'en');
         setGoogTransCookie('/pt/en');
         updateLangButtons('en');
         triggerGoogleTranslate('en');
       } else {
-        localStorage.setItem('site_lang', 'pt');
+        store.set('site_lang', 'pt');
         setGoogTransCookie('');
         updateLangButtons('pt');
         if (document.documentElement.classList.contains('translated-ltr') || getCookie('googtrans')) {
@@ -169,6 +182,34 @@
   }
 
   // ========================================================
+  // 3b. FOCO NOS MODAIS (citação e busca)
+  // Ao abrir: o fundo da página fica inerte (teclado e leitores de tela não chegam nele) e o foco
+  // vai para dentro da janela. Ao fechar: o foco volta ao elemento que a abriu.
+  // ========================================================
+  const pageWrapper = document.querySelector('.site-wrapper');
+  let focusReturnEl = null;
+
+  function openModalA11y() {
+    focusReturnEl = document.activeElement;
+    if (pageWrapper) pageWrapper.inert = true;
+  }
+
+  function closeModalA11y() {
+    if (pageWrapper) pageWrapper.inert = false;
+    const el = focusReturnEl;
+    focusReturnEl = null;
+    if (el && el !== document.body && document.contains(el) && typeof el.focus === 'function') {
+      el.focus();
+    }
+  }
+
+  function modalFocusables(modal) {
+    return Array.from(modal.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => el.getClientRects().length > 0);
+  }
+
+  // ========================================================
   // 4. CITATION MODAL ENGINE
   // ========================================================
   const citeModal = document.getElementById('cite-modal');
@@ -186,16 +227,20 @@
     activeCitationData = citations;
     activeFormat = 'bibtex';
     updateCitationDisplay();
-    if (citeModal) {
+    if (citeModal && !citeModal.classList.contains('open')) {
+      openModalA11y();
       citeModal.classList.add('open');
       citeModal.setAttribute('aria-hidden', 'false');
+      const dialog = citeModal.querySelector('.cite-modal-dialog');
+      if (dialog) dialog.focus();
     }
   }
 
   function closeCitationModal() {
-    if (citeModal) {
+    if (citeModal && citeModal.classList.contains('open')) {
       citeModal.classList.remove('open');
       citeModal.setAttribute('aria-hidden', 'true');
+      closeModalA11y();
     }
   }
 
@@ -204,7 +249,9 @@
 
     citeTabs.forEach((tab) => {
       const fmt = tab.getAttribute('data-cite-format');
-      tab.classList.toggle('active', fmt === activeFormat);
+      const isActive = fmt === activeFormat;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
 
     const text = activeCitationData[activeFormat] || activeCitationData.bibtex || '';
@@ -305,17 +352,21 @@
   const searchTriggerBtn = document.getElementById('search-trigger');
   const globalSearchInput = document.getElementById('global-search-input');
   const searchResultsContainer = document.getElementById('search-results-container');
+  const searchStatus = document.getElementById('search-status');
 
   let searchIndexCache = null;
+
+  function searchIndexPath() {
+    const mainScript = document.querySelector('script[data-search-index]');
+    const isPost = window.location.pathname.includes('/posts/');
+    return (mainScript && mainScript.getAttribute('data-search-index'))
+      || (isPost ? '../search-index.json' : 'search-index.json');
+  }
 
   async function loadSearchIndex() {
     if (searchIndexCache) return searchIndexCache;
     try {
-      const mainScript = document.querySelector('script[data-search-index]');
-      const isPost = window.location.pathname.includes('/posts/');
-      const indexPath = (mainScript && mainScript.getAttribute('data-search-index'))
-        || (isPost ? '../search-index.json' : 'search-index.json');
-      const res = await fetch(indexPath);
+      const res = await fetch(searchIndexPath());
       if (res.ok) {
         searchIndexCache = await res.json();
       }
@@ -326,23 +377,26 @@
   }
 
   function openSearchModal() {
-    if (searchModal) {
+    if (searchModal && !searchModal.classList.contains('open')) {
+      closeCitationModal();
+      openModalA11y();
       searchModal.classList.add('open');
       searchModal.setAttribute('aria-hidden', 'false');
-      if (globalSearchInput) {
-        setTimeout(() => globalSearchInput.focus(), 80);
-      }
+      if (globalSearchInput) globalSearchInput.focus();
     }
   }
 
   function closeSearchModal() {
     if (searchModal) {
+      const wasOpen = searchModal.classList.contains('open');
       searchModal.classList.remove('open');
       searchModal.setAttribute('aria-hidden', 'true');
       if (globalSearchInput) globalSearchInput.value = '';
       if (searchResultsContainer) {
         searchResultsContainer.innerHTML = '<p class="search-hint">Pressione ESC para fechar ou digite para pesquisar.</p>';
       }
+      if (searchStatus) searchStatus.textContent = '';
+      if (wasOpen) closeModalA11y();
     }
   }
 
@@ -353,6 +407,28 @@
     if ((e.ctrlKey && e.key === 'k') || (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA')) {
       e.preventDefault();
       openSearchModal();
+    }
+    if (e.key === 'Tab') {
+      // mantém o Tab dentro da janela aberta (citação ou busca)
+      const openModal = [citeModal, searchModal].find((m) => m && m.classList.contains('open'));
+      if (openModal) {
+        const items = modalFocusables(openModal);
+        if (!items.length) {
+          e.preventDefault();
+        } else {
+          const first = items[0];
+          const last = items[items.length - 1];
+          const active = document.activeElement;
+          const dialog = openModal.firstElementChild;
+          if (e.shiftKey && (active === first || active === dialog || !openModal.contains(active))) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && (active === last || !openModal.contains(active))) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
     }
     if (e.key === 'Escape') {
       closeSearchModal();
@@ -376,11 +452,13 @@
 
       if (!query) {
         searchResultsContainer.innerHTML = '<p class="search-hint">Pressione ESC para fechar ou digite para pesquisar.</p>';
+        if (searchStatus) searchStatus.textContent = '';
         return;
       }
 
-      const isPost = window.location.pathname.includes('/posts/');
-      const prefix = isPost ? '../' : '';
+      // os endereços do índice são relativos à raiz do site, onde o próprio índice fica;
+      // resolver contra o endereço do índice funciona em qualquer profundidade de página
+      const indexUrl = new URL(searchIndexPath(), window.location.href);
 
       const matched = index.filter((item) => {
         const titleMatch = (item.title || '').toLowerCase().includes(query);
@@ -392,11 +470,18 @@
 
       if (matched.length === 0) {
         searchResultsContainer.innerHTML = '<p class="search-hint">Nenhum resultado encontrado.</p>';
+        if (searchStatus) searchStatus.textContent = 'Nenhum resultado encontrado.';
         return;
       }
 
+      if (searchStatus) {
+        searchStatus.textContent = matched.length === 1
+          ? '1 resultado.'
+          : `${matched.length} resultados${matched.length > 10 ? ' (mostrando os 10 primeiros)' : ''}.`;
+      }
+
       searchResultsContainer.innerHTML = matched.slice(0, 10).map((item) => {
-        const itemUrl = item.url.startsWith('http') ? item.url : (prefix + item.url);
+        const itemUrl = new URL(item.url, indexUrl).href;
         return `
           <a class="search-result-item" href="${itemUrl}">
             <strong class="search-result-title">${item.title}</strong>
@@ -447,6 +532,33 @@
   // ========================================================
   // 8. KATEX MATH FORMULA AUTO-RENDERER
   // ========================================================
+  // Regiões que rolam na horizontal (equações, tabelas e blocos de código largos) precisam poder
+  // receber foco para que quem usa só o teclado consiga rolá-las. Só as que realmente
+  // transbordam entram na ordem de tabulação; a marcação é refeita se a largura da janela mudar.
+  const SCROLL_REGION_LABELS = {
+    'katex-display': 'Equação: role na horizontal para ver tudo',
+    'table-wrap': 'Tabela: role na horizontal para ver tudo',
+    'code-block': 'Código: role na horizontal para ver tudo'
+  };
+
+  function markScrollRegions() {
+    document.querySelectorAll('.katex-display, .table-wrap, pre.code-block').forEach((el) => {
+      const overflows = el.scrollWidth > el.clientWidth + 1;
+      if (overflows && !el.hasAttribute('tabindex')) {
+        const kind = Object.keys(SCROLL_REGION_LABELS).find((k) => el.classList.contains(k));
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('role', 'group');
+        el.setAttribute('aria-label', SCROLL_REGION_LABELS[kind] || 'Conteúdo largo: role na horizontal para ver tudo');
+        el.dataset.rolavel = '1';
+      } else if (!overflows && el.dataset.rolavel === '1') {
+        el.removeAttribute('tabindex');
+        el.removeAttribute('role');
+        el.removeAttribute('aria-label');
+        delete el.dataset.rolavel;
+      }
+    });
+  }
+
   function renderAllMath() {
     if (typeof renderMathInElement === 'function') {
       renderMathInElement(document.body, {
@@ -457,6 +569,7 @@
         throwOnError: false
       });
     }
+    markScrollRegions();
   }
 
   if (document.readyState === 'loading') {
@@ -465,6 +578,13 @@
     renderAllMath();
   }
   window.addEventListener('load', renderAllMath);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(markScrollRegions);
+
+  let scrollRegionTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(scrollRegionTimer);
+    scrollRegionTimer = setTimeout(markScrollRegions, 150);
+  });
 
   // ========================================================
   // 9. POST LATERAL TOC SCROLLSPY

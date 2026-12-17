@@ -1088,6 +1088,15 @@
   }
 
   function buildUI() {
+    // O painel é reconstruído a cada troca de aba ou controle. Guarda qual controle tinha o foco
+    // para devolvê-lo ao equivalente no fim; sem isso o foco cai no <body> e quem usa teclado se perde.
+    const focused = document.activeElement;
+    let refocus = null;
+    if (focused && container.contains(focused)) {
+      if (focused.id) refocus = '#' + focused.id;
+      else if (focused.dataset && focused.dataset.tab) refocus = `.dcegm-tab-btn[data-tab="${focused.dataset.tab}"]`;
+    }
+
     const zOpts = DATA.meta.z.map((v, i) => `<option value="${i}"${i === state.iz ? ' selected' : ''}>z${i + 1} (${v.toFixed(3)})</option>`).join('');
     const dOpts = DATA.meta.occupations.map((n, i) => `<option value="${i}"${i === state.dPrev ? ' selected' : ''}>${n}</option>`).join('');
     const foldOpts = DATA.dobras_ep.folds.map((f, i) => `<option value="${i}"${i === state.foldIdx ? ' selected' : ''}>${f.label}</option>`).join('');
@@ -1173,11 +1182,11 @@
           <span class="dcegm-badge notranslate" translate="no">MATLAB &rarr; JSON · Laboratório Interativo</span>
           <h3 class="dcegm-title">Explorador Numérico: VFI vs. DC-EGM</h3>
         </div>
-        <div class="dcegm-tabs" role="tablist">
-          <button type="button" class="dcegm-tab-btn${state.tab === 'policies' ? ' active' : ''}" data-tab="policies">Políticas (EG)</button>
-          <button type="button" class="dcegm-tab-btn${state.tab === 'folds' ? ' active' : ''}" data-tab="folds">Upper Envelope</button>
-          <button type="button" class="dcegm-tab-btn${state.tab === 'dist' ? ' active' : ''}" data-tab="dist">Distribuição &amp; EG</button>
-          <button type="button" class="dcegm-tab-btn${state.tab === 'bench' ? ' active' : ''}" data-tab="bench">Escalabilidade</button>
+        <div class="dcegm-tabs" role="group" aria-label="Visualizações do explorador">
+          <button type="button" class="dcegm-tab-btn${state.tab === 'policies' ? ' active' : ''}" data-tab="policies" aria-pressed="${state.tab === 'policies'}">Políticas (EG)</button>
+          <button type="button" class="dcegm-tab-btn${state.tab === 'folds' ? ' active' : ''}" data-tab="folds" aria-pressed="${state.tab === 'folds'}">Upper Envelope</button>
+          <button type="button" class="dcegm-tab-btn${state.tab === 'dist' ? ' active' : ''}" data-tab="dist" aria-pressed="${state.tab === 'dist'}">Distribuição &amp; EG</button>
+          <button type="button" class="dcegm-tab-btn${state.tab === 'bench' ? ' active' : ''}" data-tab="bench" aria-pressed="${state.tab === 'bench'}">Escalabilidade</button>
         </div>
       </div>
 
@@ -1242,6 +1251,11 @@
     canvas.addEventListener('touchmove', (e) => {
       if (e.touches[0]) updateHover(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
+
+    if (refocus) {
+      const el = container.querySelector(refocus);
+      if (el) el.focus({ preventScroll: true });
+    }
   }
 
   function scheduleRender() {

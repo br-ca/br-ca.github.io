@@ -26,9 +26,18 @@ function assetUrl(prefix, relPath) {
   return `${prefix}${cleanRel}?v=${ver}`;
 }
 
+// Prefixo dos caminhos locais conforme a profundidade da página:
+//   0 = raiz, 1 = posts/, 'abs' = caminhos absolutos a partir da raiz do site.
+// O 404.html usa 'abs': o GitHub Pages o serve em qualquer profundidade de URL
+// (/posts/erro.html, /a/b/c), então caminhos relativos quebrariam CSS, JS e links.
+function prefixFor(depth) {
+  if (depth === 'abs') return '/';
+  return depth > 0 ? '../' : '';
+}
+
 function versionHtmlLocalAssets(html, depth = 0) {
-  const prefix = depth > 0 ? '../' : '';
-  const pageDir = depth > 0 ? path.join(ROOT_DIR, 'posts') : ROOT_DIR;
+  const prefix = prefixFor(depth);
+  const pageDir = (depth === 'abs' || !(depth > 0)) ? ROOT_DIR : path.join(ROOT_DIR, 'posts');
   return html.replace(/\b(href|src)=(["'])([^"']+)\2/g, (full, attr, quote, rawUrl) => {
     if (!rawUrl || /^(?:https?:|mailto:|tel:|data:|javascript:|#|\/\/)/i.test(rawUrl)) {
       return full;
@@ -44,7 +53,9 @@ function versionHtmlLocalAssets(html, depth = 0) {
     } catch {
       // Keep raw cleanPath if percent-decoding fails
     }
-    const absPath = path.resolve(pageDir, decodedPath);
+    const absPath = (depth === 'abs' && decodedPath.startsWith('/'))
+      ? path.join(ROOT_DIR, decodedPath)
+      : path.resolve(pageDir, decodedPath);
     const relToRoot = path.relative(ROOT_DIR, absPath).replace(/\\/g, '/');
     if (!relToRoot || relToRoot.startsWith('..') || path.isAbsolute(relToRoot)) {
       return full;
@@ -60,6 +71,54 @@ function versionHtmlLocalAssets(html, depth = 0) {
     return full;
   });
 }
+// Dimensões intrínsecas de PNG/JPEG lidas do próprio arquivo (sem dependências).
+// Servem para reservar o espaço da imagem antes de ela carregar (sem "pulos" no layout).
+function imageSize(absPath) {
+  try {
+    const buf = fs.readFileSync(absPath);
+    if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47 && buf.readUInt32BE(4) === 0x0d0a1a0a) {
+      return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+    }
+    if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let off = 2;
+      while (off + 9 < buf.length && buf[off] === 0xff) {
+        const marker = buf[off + 1];
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { w: buf.readUInt16BE(off + 7), h: buf.readUInt16BE(off + 5) };
+        }
+        off += 2 + buf.readUInt16BE(off + 2);
+      }
+    }
+  } catch {
+    // arquivo ausente ou ilegível: segue sem dimensões
+  }
+  return null;
+}
+
+// Em toda <img> local: carregamento tardio (loading="lazy"), decodificação assíncrona e,
+// quando o arquivo é PNG/JPEG, width/height. A foto do cabeçalho (.profile-avatar) fica de fora:
+// está no topo da página e deve carregar já.
+function enhanceImgTags(html, depth = 0) {
+  const pageDir = (depth === 'abs' || !(depth > 0)) ? ROOT_DIR : path.join(ROOT_DIR, 'posts');
+  // atributos entre aspas podem conter ">" (ex.: alt="A > B"), então o padrão consome strings inteiras
+  return html.replace(/<img\b((?:[^>"']|"[^"]*"|'[^']*')*?)(\s*\/?)>/gi, (full, attrs, tail) => {
+    if (/\bclass=(["'])[^"']*\bprofile-avatar\b/.test(attrs)) return full;
+    let extra = '';
+    if (!/\sloading=/i.test(' ' + attrs)) extra += ' loading="lazy"';
+    if (!/\sdecoding=/i.test(' ' + attrs)) extra += ' decoding="async"';
+    const srcMatch = attrs.match(/\bsrc=(["'])([^"']+)\1/);
+    if (srcMatch && !/\s(width|height)=/i.test(' ' + attrs) && !/^(?:https?:|data:|\/\/)/i.test(srcMatch[2])) {
+      const clean = srcMatch[2].split('#')[0].split('?')[0];
+      let decoded = clean;
+      try { decoded = decodeURIComponent(clean); } catch { /* mantém o caminho original */ }
+      const abs = (depth === 'abs' && decoded.startsWith('/')) ? path.join(ROOT_DIR, decoded) : path.resolve(pageDir, decoded);
+      const size = imageSize(abs);
+      if (size && size.w > 0 && size.h > 0) extra += ` width="${size.w}" height="${size.h}"`;
+    }
+    return extra ? `<img${attrs}${extra}${tail}>` : full;
+  });
+}
+
 const CONFIG_DIR = path.join(ROOT_DIR, 'config');
 const DATA_DIR = path.join(ROOT_DIR, 'data');
 const POSTS_DIR = fs.existsSync(path.join(ROOT_DIR, '_posts')) ? path.join(ROOT_DIR, '_posts') : path.join(ROOT_DIR, 'content', 'blog');
@@ -629,7 +688,7 @@ fs.writeFileSync(path.join(ROOT_DIR, 'search-index.json'), JSON.stringify(search
 
 // 5. HTML TEMPLATE ENGINE
 function renderHeader(activePage = 'home', depth = 0) {
-  const prefix = depth > 0 ? '../' : '';
+  const prefix = prefixFor(depth);
 
   return `
     <header class="site-header" role="banner">
@@ -654,9 +713,9 @@ function renderHeader(activePage = 'home', depth = 0) {
         <div class="header-controls">
           <!-- Google Translate PT / EN Switcher -->
           <div class="lang-switch-wrap notranslate" translate="no" role="group" aria-label="Idioma / Language">
-            <button class="lang-switch-btn active" type="button" data-lang="pt" aria-label="Português" title="Português">PT</button>
+            <button class="lang-switch-btn active" type="button" data-lang="pt" aria-label="PT: Português" aria-pressed="true" title="Português">PT</button>
             <span class="lang-sep">/</span>
-            <button class="lang-switch-btn" type="button" data-lang="en" aria-label="English (Google Translate)" title="Translate to English via Google Translate">EN</button>
+            <button class="lang-switch-btn" type="button" data-lang="en" aria-label="EN: English (Google Translate)" aria-pressed="false" title="Translate to English via Google Translate">EN</button>
           </div>
 
           <!-- Light/Dark Mode Switcher -->
@@ -713,21 +772,21 @@ function renderModals() {
   return `
     <!-- Citation Modal -->
     <div class="cite-modal-backdrop" id="cite-modal" aria-hidden="true">
-      <div class="cite-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="cite-modal-title">
+      <div class="cite-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="cite-modal-title" tabindex="-1">
         <div class="cite-modal-header">
           <h3 class="cite-modal-title" id="cite-modal-title">Citar publicação</h3>
           <button class="cite-close-btn" id="cite-modal-close" type="button" aria-label="Fechar janela de citação">&times;</button>
         </div>
-        <div class="cite-modal-tabs notranslate" translate="no" role="tablist" aria-label="Formatos de citação">
-          <button class="cite-tab-btn active" type="button" data-cite-format="bibtex">BibTeX</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="abnt">ABNT</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="apa">APA 7</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="chicago">Chicago</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="mla">MLA 9</button>
-          <button class="cite-tab-btn" type="button" data-cite-format="ieee">IEEE</button>
+        <div class="cite-modal-tabs notranslate" translate="no" role="group" aria-label="Formatos de citação">
+          <button class="cite-tab-btn active" type="button" data-cite-format="bibtex" aria-pressed="true">BibTeX</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="abnt" aria-pressed="false">ABNT</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="apa" aria-pressed="false">APA 7</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="chicago" aria-pressed="false">Chicago</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="mla" aria-pressed="false">MLA 9</button>
+          <button class="cite-tab-btn" type="button" data-cite-format="ieee" aria-pressed="false">IEEE</button>
         </div>
         <div class="cite-modal-content">
-          <div class="cite-box notranslate" translate="no">
+          <div class="cite-box notranslate" translate="no" tabindex="0" role="region" aria-label="Texto da citação">
             <pre class="cite-code" id="cite-formatted-text"></pre>
           </div>
           <div class="cite-modal-actions">
@@ -742,11 +801,12 @@ function renderModals() {
 
     <!-- Search Modal -->
     <div class="search-modal-backdrop" id="search-modal" aria-hidden="true">
-      <div class="search-modal-dialog" role="dialog" aria-modal="true" aria-label="Busca no site">
+      <div class="search-modal-dialog" role="dialog" aria-modal="true" aria-label="Busca no site" tabindex="-1">
         <div class="search-modal-header">
           <input type="search" class="search-input" id="global-search-input" aria-label="Buscar textos, publicações e disciplinas" placeholder="Buscar textos, publicações, disciplinas..." autocomplete="off">
           <button class="search-close-btn" id="search-modal-close" type="button" aria-label="Fechar busca">&times;</button>
         </div>
+        <div class="sr-only" id="search-status" role="status" aria-live="polite"></div>
         <div class="search-modal-body" id="search-results-container">
           <p class="search-hint">Pressione ESC para fechar ou digite para pesquisar.</p>
         </div>
@@ -758,8 +818,8 @@ function renderModals() {
   `;
 }
 
-function renderHtmlDocument({ title, description, activePage, pagePath, depth = 0, mainClass = '', ogType = 'website', postMeta = null, content }) {
-  const prefix = depth > 0 ? '../' : '';
+function renderHtmlDocument({ title, description, activePage, pagePath, depth = 0, mainClass = '', ogType = 'website', postMeta = null, robots = '', content }) {
+  const prefix = prefixFor(depth);
   const pageTitle = title ? `${title} | ${siteConfig.name}` : `${siteConfig.name} — ${siteConfig.title}`;
   const pageDesc = String(description || siteConfig.bio_short || '').replace(/\s+/g, ' ').trim().replace(/"/g, '&quot;');
 
@@ -793,6 +853,14 @@ function renderHtmlDocument({ title, description, activePage, pagePath, depth = 
     keywords: Array.isArray(postMeta.tags) ? postMeta.tags : []
   }, null, 2).split('\n').join('\n  ')}\n  </script>` : '';
 
+  // KaTeX (CDN) só é carregado nas páginas que têm fórmulas ($...$ ou $$...$$).
+  // Nas demais ele só custaria uma folha de estilo bloqueante e ~350 KB de script de terceiros.
+  const needsMath = content.includes('$');
+  const mathAssets = needsMath ? `
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>` : '';
+
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -800,7 +868,7 @@ function renderHtmlDocument({ title, description, activePage, pagePath, depth = 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${pageTitle}</title>
   <meta name="description" content="${pageDesc}">
-  <meta name="author" content="${siteConfig.name}">${siteConfig.google_site_verification ? `\n  <meta name="google-site-verification" content="${siteConfig.google_site_verification}">` : ''}
+  <meta name="author" content="${siteConfig.name}">${robots ? `\n  <meta name="robots" content="${robots}">` : ''}${siteConfig.google_site_verification ? `\n  <meta name="google-site-verification" content="${siteConfig.google_site_verification}">` : ''}
   <link rel="canonical" href="${canonicalUrl}">
 
   <!-- Open Graph -->
@@ -836,12 +904,10 @@ function renderHtmlDocument({ title, description, activePage, pagePath, depth = 
   </script>${blogPostingLdJson}
 
   <link rel="icon" href="${prefix}assets/images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="${assetUrl(prefix, 'assets/css/site.css')}">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" crossorigin="anonymous">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="${assetUrl(prefix, 'assets/css/site.css')}">${mathAssets}
 </head>
 <body>
+  <script>try{if(localStorage.getItem('site_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
   <a class="skip-link" href="#main-content">Ir para o conteúdo principal</a>
   <div class="site-wrapper">
     ${renderHeader(activePage, depth)}
@@ -856,7 +922,7 @@ function renderHtmlDocument({ title, description, activePage, pagePath, depth = 
   ${content.includes('id="dcegm-explorer"') ? `<script src="${assetUrl(prefix, 'assets/js/dcegm-viewer.js')}" data-json-url="${assetUrl(prefix, 'materials/dc_egm_vfi/dc_egm_vfi_interactive.json')}" defer></script>\n  ` : ''}<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
 </body>
 </html>`;
-  return versionHtmlLocalAssets(html, depth);
+  return versionHtmlLocalAssets(enhanceImgTags(html, depth), depth);
 }
 
 // Publication Entry Renderer
@@ -1715,13 +1781,17 @@ ${urls.map(u => `  <url>\n    <loc>${rawBase}/${u}</loc>\n    <lastmod>${todayIS
     <div style="text-align: center; padding: 80px 20px;">
       <h1 style="font-size: 3rem; margin-bottom: 12px;">404</h1>
       <p style="font-size: 1.15rem; color: var(--muted); margin-bottom: 28px;">Página não encontrada.</p>
-      <a href="index.html" class="pub-pill-link" style="font-size: 0.95rem; padding: 6px 16px;">&larr; Voltar para a página inicial</a>
+      <a href="/index.html" class="pub-pill-link" style="font-size: 0.95rem; padding: 6px 16px;">&larr; Voltar para a página inicial</a>
     </div>
   `;
+  // depth 'abs': caminhos a partir da raiz (o GitHub Pages serve este arquivo em qualquer URL
+  // inexistente, inclusive /posts/erro.html ou /a/b/c). noindex: a URL /404.html responde 200.
   fs.writeFileSync(path.join(ROOT_DIR, '404.html'), renderHtmlDocument({
     title: '404 Não Encontrado',
     activePage: 'home',
     pagePath: '404.html',
+    depth: 'abs',
+    robots: 'noindex',
     content: notFoundContent
   }));
 }
