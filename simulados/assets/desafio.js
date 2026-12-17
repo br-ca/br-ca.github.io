@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO, BASE, ir } from './nucleo.js?v=20261216a';
+import { MATERIAS, RE_DESAFIO, BASE, ir } from './nucleo.js?v=20261216b';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;

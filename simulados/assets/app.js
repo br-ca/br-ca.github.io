@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261216a';
-import { Nuvem } from './nuvem.js?v=20261216a';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261216a';
-import { brCode, qrSvg } from './pix.js?v=20261216a';
-import * as C from './caderno.js?v=20261216a';
+import * as N from './nucleo.js?v=20261216b';
+import { Nuvem } from './nuvem.js?v=20261216b';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261216b';
+import { brCode, qrSvg } from './pix.js?v=20261216b';
+import * as C from './caderno.js?v=20261216b';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -415,7 +415,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261216a').catch((e) => {
+    modDicas = import('./dicas.js?v=20261216b').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -472,7 +472,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261216a');
+    const L = await import('./legal.js?v=20261216b');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -1127,7 +1127,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261216a').catch((e) => {
+      modTour = import('./tour.js?v=20261216b').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2255,7 +2255,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261216a').catch((e) => {
+    modLevar = import('./levar.js?v=20261216b').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2282,7 +2282,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261216a').catch((e) => {
+      modBusca = import('./busca.js?v=20261216b').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2305,7 +2305,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261216a').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261216b').catch((e) => {
       modDesafio = null;
       throw e;
     });
