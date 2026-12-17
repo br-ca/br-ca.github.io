@@ -338,8 +338,12 @@ body.dark .theme-toggle .icon-moon { display: none; }
 /* Dicas: destaques (círculos que abrem os stories; o visualizador fica em dicas.css) */
 .destaques { margin: -8px 0 24px; }
 .destaques[hidden] { display: none; }
-.dq-cab { display: flex; align-items: baseline; gap: 12px; margin: 0 0 8px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.dq-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+.dq-cab { display: flex; align-items: baseline; gap: 12px; margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .dq-cab a { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--accent); }
+.dq-anim { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 2px; font-size: 0.75rem; font-weight: 500; color: var(--muted); cursor: pointer; }
+.dq-anim[hidden] { display: none; }
+.dq-anim input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
 .dq-vaga { min-height: 96px; }
 .dq-lista {
   list-style: none; margin: 0 -6px; padding: 6px 6px 8px; display: flex; gap: 14px; /* o anel (sombra) não é cortado pela rolagem */

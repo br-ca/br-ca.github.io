@@ -3,14 +3,30 @@
 // (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
 // 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
 // esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261216c';
+import { esc } from './nucleo.js?v=20261216d';
 
-const VERSAO = '20261216c';
+const VERSAO = '20261216d';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
-// Movimento pleno sempre ligado (cubo 3D entre destaques, entrada com deslocamento, raio-X e pulso em loop), mesmo
-// que o aparelho peça movimento reduzido: decisão do dono do site. Os ramos `if (!MOVIMENTO)` abaixo seguem
-// no código, inativos.
-const MOVIMENTO = true;
+// Movimento pleno (cubo 3D entre destaques, entrada com deslocamento, raio-X e pulso em loop): ligado por padrão
+// para todos, mesmo que o aparelho peça movimento reduzido (decisão do dono do site). Quem quiser desliga na
+// página inicial; desligado, ficam só o fade de entrada e a contagem dos números (o visualizador ganha .reduz).
+const CHAVE_MOVIMENTO = 'anpec_sim_v1_movimento'; // '0' = a pessoa desligou as animações
+function lerMovimento() {
+  try {
+    return localStorage.getItem(CHAVE_MOVIMENTO) !== '0';
+  } catch {
+    return true;
+  }
+}
+let MOVIMENTO = lerMovimento();
+export const movimentoLigado = () => MOVIMENTO;
+export function definirMovimento(sim) {
+  try {
+    if (sim) localStorage.removeItem(CHAVE_MOVIMENTO);
+    else localStorage.setItem(CHAVE_MOVIMENTO, '0');
+  } catch {}
+  MOVIMENTO = !!sim;
+}
 
 const ICONES = {
   livro: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>',
@@ -345,7 +361,7 @@ export async function abrir(ctx, destaques, i, origem = document.activeElement) 
   await carregarCss();
   if (pedido !== pedidos) return; // dois toques seguidos: só o último abre (senão sobrava um visualizador preso)
   const raiz = document.createElement('div');
-  raiz.className = 'st-raiz';
+  raiz.className = MOVIMENTO ? 'st-raiz' : 'st-raiz reduz';
   raiz.innerHTML = `
     <div class="st-fundo"></div>
     <button type="button" class="st-lado st-lado-ant" aria-label="Tela anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>

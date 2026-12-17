@@ -374,6 +374,23 @@ body.st-aberto { overflow: hidden; }
   }
 }
 
+/* animações desligadas na página inicial (dicas.js põe .reduz no visualizador). Ficam o fade (abrir, fechar,
+   entrada dos blocos) e a contagem dos números; saem os deslocamentos, giros e escalas, o cubo 3D (dicas.js) e o
+   que se repete sem parar (pulso, raio-X) */
+.st-raiz.reduz .st-palco { transition: opacity 220ms var(--saida); }
+.st-raiz.reduz.entrando .st-palco, .st-raiz.reduz.saindo .st-palco { transform: none; }
+.st-raiz.reduz .st-pulso::after, .st-raiz.reduz .rx-capa .st-selo::after { display: none; }
+@keyframes st-sobe-r { from { opacity: 0; } }
+@keyframes st-selo-r { from { opacity: 0; } }
+@keyframes lv-entra-r { from { opacity: 0; } }
+@keyframes lv-capa-r { from { opacity: 0; } }
+@keyframes dt-cal-r { from { opacity: 0; } }
+.st-raiz.reduz .st-tela.vivo .an { animation-name: st-sobe-r; }
+.st-raiz.reduz .st-tela.vivo .st-selo { animation-name: st-selo-r; }
+.st-raiz.reduz .st-tela.vivo .lv { animation-name: lv-entra-r; }
+.st-raiz.reduz .st-tela.vivo .lv-capa { animation-name: lv-capa-r; }
+.st-raiz.reduz .st-tela.vivo .dt-cal { animation-name: dt-cal-r; }
+
 /* página Dicas: um cartão por destaque (o círculo abre as telas) e as mesmas dicas em texto corrido */
 .dq-cartoes { display: flex; flex-direction: column; gap: 12px; }
 .dq-item { padding: 0; overflow: hidden; }
