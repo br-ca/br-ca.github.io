@@ -3,10 +3,12 @@
 // (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
 // 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
 // esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261207p';
+import { esc } from './nucleo.js?v=20261216a';
 
-const VERSAO = '20261207p';
+const VERSAO = '20261216a';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
+// Movimento pleno (cubo 3D, entrada com deslocamento). Com "reduzir movimento" ligado nas configurações de
+// acessibilidade do aparelho, ficam só o fade de entrada e a contagem dos números: ver dicas.css.
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const ICONES = {
@@ -288,10 +290,10 @@ function duracao(s) {
   return Math.min(16000, Math.max(6000, 3000 + palavras * 260));
 }
 
-/** Os números contam do zero (só com movimento ligado). Pausar não os prende no meio: a contagem segue até o
- *  valor, e um relógio de reserva escreve o valor final mesmo se a aba parar de desenhar (aba em segundo plano). */
+/** Os números contam do zero (contar não desloca nada na tela: vale também com movimento reduzido). Pausar não os
+ *  prende no meio: a contagem segue até o valor, e um relógio de reserva escreve o valor final mesmo se a aba
+ *  parar de desenhar (aba em segundo plano). */
 function animarNumeros(raiz) {
-  if (!MOVIMENTO) return;
   const sai = (t) => 1 - Math.pow(1 - t, 3);
   raiz.querySelectorAll('.conta').forEach((el) => {
     const v = Number(el.dataset.v);
@@ -367,10 +369,8 @@ export async function abrir(ctx, destaques, i, origem = document.activeElement) 
     barras: raiz.querySelector('.st-barras'),
   });
   ligar(a);
-  if (MOVIMENTO) {
-    raiz.classList.add('entrando');
-    requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.remove('entrando')));
-  }
+  raiz.classList.add('entrando'); // com movimento reduzido o CSS deixa só o fade
+  requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.remove('entrando')));
   mostrarDestaque(a, i, 0);
   a.palco.focus({ preventScroll: true });
 }
@@ -384,10 +384,8 @@ export function fechar(focar = true) {
   window.removeEventListener('resize', a.redimensionar);
   document.body.classList.remove('st-aberto');
   const sai = () => a.raiz.remove();
-  if (MOVIMENTO) {
-    a.raiz.classList.add('saindo');
-    setTimeout(sai, 220);
-  } else sai();
+  a.raiz.classList.add('saindo');
+  setTimeout(sai, 220);
   if (focar && a.origem && a.origem.isConnected) a.origem.focus({ preventScroll: true });
 }
 
@@ -490,7 +488,7 @@ function mostrarTela(a, j, estatico = false) {
   a.tela.classList.remove('vivo');
   a.tela.innerHTML = htmlTela(d, s);
   caber(a);
-  if (MOVIMENTO && !estatico) {
+  if (!estatico) {
     void a.tela.offsetWidth;
     a.tela.classList.add('vivo');
     animarNumeros(a.tela);

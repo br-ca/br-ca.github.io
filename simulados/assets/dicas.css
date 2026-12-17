@@ -374,9 +374,17 @@ body.st-aberto { overflow: hidden; }
   }
 }
 
+/* movimento reduzido: ficam o fade (abrir, fechar, entrada dos blocos) e a contagem dos números; saem os
+   deslocamentos, giros e escalas, o cubo 3D (dicas.js) e o que se repete sem parar (pulso, raio-X) */
 @media (prefers-reduced-motion: reduce) {
-  .st-palco, .st-fundo { transition: none; }
+  .st-palco { transition: opacity 220ms var(--saida); }
+  .st-raiz.entrando .st-palco, .st-raiz.saindo .st-palco { transform: none; }
   .st-pulso::after, .rx-capa .st-selo::after { display: none; }
+  @keyframes st-sobe { from { opacity: 0; } }
+  @keyframes st-selo { from { opacity: 0; } }
+  @keyframes lv-entra { from { opacity: 0; } }
+  @keyframes lv-capa { from { opacity: 0; } }
+  @keyframes dt-cal { from { opacity: 0; } }
 }
 
 /* página Dicas: um cartão por destaque (o círculo abre as telas) e as mesmas dicas em texto corrido */
