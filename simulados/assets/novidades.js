@@ -1,70 +1,25 @@
 // Tela "O que mudou": as versões do site, da mais recente para a mais antiga. Só é baixado quando alguém abre a
 // tela (no fim da página inicial ou na folha de ajuda).
 //
-// Numeração: cada atualização publicada ganha o número seguinte (2.7 → 2.8); o primeiro número só muda nos
-// saltos grandes (3.0). correcao: true marca as atualizações só de correções. Ao publicar, acrescente a
-// entrada no alto e troque VERSAO_NUM no app.js. Texto simples: tudo é escapado antes de aparecer.
+// Numeração: um número por dia com atualização publicada (2.2 → 2.3); tudo o que sai no mesmo dia entra na
+// mesma versão. O primeiro número só muda nos saltos grandes (3.0). correcao: true marca as versões só de
+// correções. Num dia novo, acrescente a entrada no alto e troque VERSAO_NUM no app.js; no mesmo dia, só
+// acrescente itens à entrada do alto. Texto simples: tudo é escapado antes de aparecer.
 
 export const NOVIDADES = [
   {
-    versao: '2.7',
-    data: '2026-12-17',
-    titulo: 'Sugestões, novidades e um caminho mais claro',
-    itens: [
-      'Mande uma sugestão ou conte um problema direto pelo site. Deixe um e-mail, se quiser saber quando for resolvido.',
-      'Esta tela, com o que mudou em cada versão.',
-      'A montagem do simulado leva você pelos temas, anos e tipo de questão. Começar já continua ao lado, para quem tem pressa.',
-      'Tour atualizado, com as Dicas, a busca, a conta Google e o desafio entre amigos.',
-    ],
-  },
-  {
-    versao: '2.6',
-    data: '2026-12-17',
-    correcao: true,
-    titulo: 'Segurança e acessibilidade',
-    itens: [
-      'O acesso ao Google Drive fica só na aba aberta e some quando você a fecha.',
-      'O site só carrega código dos pacotes que usa e não abre dentro de páginas de outros sites.',
-      'O botão de pausar tem nome para leitores de tela, e os filtros da correção cabem na tela do celular.',
-      'Arquivos grandes demais são recusados na importação, antes de travar a página.',
-    ],
-  },
-  {
-    versao: '2.5',
-    data: '2026-12-17',
-    correcao: true,
-    titulo: 'Correções no placar e no backup',
-    itens: [
-      'O placar do desafio junta a mesma tentativa enviada de aparelhos diferentes: você não aparece duas vezes.',
-      'Um backup importado com a conta Google ligada não é mais apagado na sincronização.',
-      'A tabela "Questão a questão" do desafio volta a ter uma coluna por pessoa.',
-      'O aviso de backup não aparece para quem entrou com Google.',
-    ],
-  },
-  {
-    versao: '2.4',
-    data: '2026-12-17',
-    titulo: 'Placar online dos desafios',
-    itens: [
-      'A nota de quem termina o desafio aparece sozinha no placar, sem ninguém precisar devolver o link.',
-      'As médias da comunidade voltaram, agora numa planilha do Google.',
-      'Formulário de contato na Política de Privacidade e nos Termos de Uso.',
-    ],
-  },
-  {
-    versao: '2.3',
-    data: '2026-12-17',
-    titulo: 'Entrar com Google',
-    itens: ['Opcional: o histórico e a Revisão vão para uma pasta do app no seu Google Drive e aparecem em qualquer aparelho.'],
-  },
-  {
     versao: '2.2',
     data: '2026-12-17',
-    titulo: 'Início mais enxuto',
+    titulo: 'Entrar com Google, placar online e sugestões',
     itens: [
-      'Dicas no alto da página inicial.',
-      'A Revisão não trava mais ao abrir, e a página inicial ficou mais enxuta no celular.',
-      'Menu Exportar e lembrete de backup.',
+      'Entrar com Google (opcional): o histórico e a Revisão vão para uma pasta do app no seu Google Drive e aparecem em qualquer aparelho.',
+      'A nota de quem termina o desafio aparece sozinha no placar, sem ninguém precisar devolver o link.',
+      'As médias da comunidade voltaram, agora numa planilha do Google.',
+      'Mande uma sugestão ou conte um problema direto pelo site. Deixe um e-mail, se quiser saber quando for resolvido.',
+      'A montagem do simulado leva você pelos temas, anos e tipo de questão. Começar já continua ao lado, para quem tem pressa.',
+      'Dicas no alto da página inicial, tour atualizado e esta tela, com o que mudou em cada versão.',
+      'Correções: o placar não mostra mais a mesma pessoa duas vezes, e um backup importado com a conta Google ligada não é mais apagado.',
+      'Mais segurança e acessibilidade, e Termos de Uso e Política de Privacidade atualizados.',
     ],
   },
   {
@@ -148,8 +103,8 @@ export function abrir(ctx) {
   }).join('');
   const m = abrirModal({
     titulo: 'O que mudou',
-    corpo: `<p class="nv-intro">Você está na versão <strong>${N.esc(versao)}</strong>. Cada atualização ganha o número seguinte, e o
-        primeiro número muda nos saltos grandes. A mais nova fica no alto; o lançamento, a 1.0, no fim.</p>
+    corpo: `<p class="nv-intro">Você está na versão <strong>${N.esc(versao)}</strong>. Cada dia com atualização ganha o número seguinte,
+        e o primeiro número muda nos saltos grandes. A mais nova fica no alto; o lançamento, a 1.0, no fim.</p>
       <ol class="nv-lista">${itens}</ol>
       <div class="nv-pe"><p>Viu algo errado ou tem uma ideia?</p>
         <button type="button" class="btn btn-sec btn-peq" data-nv-sugerir>Sugestão ou problema</button></div>`,
