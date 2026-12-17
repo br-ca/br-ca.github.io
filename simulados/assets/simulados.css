@@ -306,7 +306,8 @@ body.dark .theme-toggle .icon-moon { display: none; }
   .btn-sec:not(:disabled):hover { color: var(--accent); border-color: var(--accent-line); }
   .btn-perigo:hover { background: var(--erro); border-color: var(--erro); color: #fff; }
   .control-btn:hover { color: var(--accent); border-color: var(--accent-line); }
-  .nav-link:not(.active):hover { color: var(--ink); background: var(--panel-2); }
+  /* só o texto muda: com fundo, o item sob o mouse parecia mais um item ativo */
+  .nav-link:not(.active):hover { color: var(--ink); }
   .mat-card:not(.on):hover { border-color: var(--accent-line); }
   .mat-card:not(.on):hover .mat-bolha { border-color: var(--accent-line); }
   .chip:not(.completa):hover { border-color: var(--accent); color: var(--accent); }
@@ -1190,6 +1191,11 @@ kbd {
 .filtro-corr { display: flex; max-width: 100%; margin: -4px 0 16px; overflow-x: auto; scrollbar-width: none; }
 .filtro-corr::-webkit-scrollbar { display: none; }
 .filtro-corr button { flex: 0 0 auto; gap: 6px; }
+/* celular: os filtros não cabem numa linha e a rolagem de lado não tinha pista; em duas colunas, cabem todos */
+@media (max-width: 480px) {
+  .filtro-corr { display: grid; grid-auto-flow: row; grid-template-columns: 1fr 1fr; overflow: visible; }
+  .filtro-corr button { justify-content: center; }
+}
 .filtro-n { font-size: 0.75rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 #corr-vazio { margin-bottom: 16px; }
 @media screen { .correcao > .questao.fora-filtro { display: none; } }

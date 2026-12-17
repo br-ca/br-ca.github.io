@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261217k';
-import { Nuvem } from './nuvem.js?v=20261217k';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217k';
-import { brCode, qrSvg } from './pix.js?v=20261217k';
-import * as C from './caderno.js?v=20261217k';
+import * as N from './nucleo.js?v=20261217l';
+import { Nuvem } from './nuvem.js?v=20261217l';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217l';
+import { brCode, qrSvg } from './pix.js?v=20261217l';
+import * as C from './caderno.js?v=20261217l';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -475,7 +475,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261217k').catch((e) => {
+    modDicas = import('./dicas.js?v=20261217l').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -537,7 +537,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261217k');
+    const L = await import('./legal.js?v=20261217l');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -1196,7 +1196,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261217k').catch((e) => {
+      modTour = import('./tour.js?v=20261217l').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1258,7 +1258,7 @@ async function viewProva() {
               id="relogio-txt">--:--</span><svg class="rel-olho" viewBox="0 0 20 20" aria-hidden="true"><path
               d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.3"/><path
               d="M3.5 16.5 16.5 3.5"/></svg><span class="sr-only rel-acao"></span></button>
-            <button type="button" class="btn btn-sec btn-peq pb-pausa" id="btn-pausa" aria-pressed="false">
+            <button type="button" class="btn btn-sec btn-peq pb-pausa" id="btn-pausa" aria-pressed="false" aria-label="Pausar o simulado" title="Pausar o simulado">
               <svg class="ico-pausa" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
               <svg class="ico-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg>
               <span class="pb-rot">Pausar</span></button>
@@ -1924,6 +1924,10 @@ function aplicarPausa(atual) {
   document.getElementById('chips').hidden = pausado;
   const b = document.getElementById('btn-pausa');
   b.querySelector('.pb-rot').textContent = pausado ? 'Continuar' : 'Pausar';
+  // no celular o texto some e fica só o ícone: o nome do botão vem daqui
+  const nome = pausado ? 'Continuar o simulado' : 'Pausar o simulado';
+  b.setAttribute('aria-label', nome);
+  b.title = nome;
   b.setAttribute('aria-pressed', String(pausado));
   document.getElementById('relogio').classList.toggle('pausado', pausado);
   if (pausado) document.getElementById('btn-continuar').focus();
@@ -2324,7 +2328,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261217k').catch((e) => {
+    modLevar = import('./levar.js?v=20261217l').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2351,7 +2355,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261217k').catch((e) => {
+      modBusca = import('./busca.js?v=20261217l').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2374,7 +2378,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261217k').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261217l').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -4175,6 +4179,8 @@ function ligarSeusDados() {
     let cadNovas = 0;
     for (const f of arquivos) {
       try {
+        // um backup de verdade tem bem menos (o navegador guarda uns 5 MB ao todo): maior que isso, nem lê
+        if (f.size > 10 * 1024 * 1024) throw new Error('arquivo grande demais');
         const dados = JSON.parse(await f.text());
         const lista = Array.isArray(dados) ? dados : dados && Array.isArray(dados.tentativas) ? dados.tentativas : null;
         const cad = dados && !Array.isArray(dados) && dados.caderno && typeof dados.caderno.itens === 'object' ? dados.caderno : null;
@@ -4472,7 +4478,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261217k');
+  if (!modDrive) modDrive = import('./drive.js?v=20261217l');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4668,7 +4674,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261217k')
+    modPlanilha = import('./planilha.js?v=20261217l')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;

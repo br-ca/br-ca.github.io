@@ -4,9 +4,9 @@
 // ctx (vem do app): { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar }
 //   testar(materia): começa o simulado de 5 questões (devolve false se não começou)
 
-import { rotaAtual, ir } from './nucleo.js?v=20261217k';
+import { rotaAtual, ir } from './nucleo.js?v=20261217l';
 
-const VERSAO = '20261217k';
+const VERSAO = '20261217l';
 /** A página aberta, no formato dos passos ('#/', '#/prova'...). */
 const aqui = () => '#/' + rotaAtual();
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;

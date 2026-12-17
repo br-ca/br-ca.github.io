@@ -9,8 +9,9 @@ window.SIMULADOS_CONFIG = {
   // histórico. Em Project Settings → API copie a "Project URL" e a chave pública (anon / publishable).
   // Nunca use a chave service_role aqui. Vazio = tudo funciona só no navegador.
   supabase: {
-    url: 'https://nmokmbcxkoaunpbksrzf.supabase.co',
-    anonKey: 'sb_publishable_opx2_VWFqq6NNLdQ6BCFKA_FOq361ws',
+    // desligado: as médias e o placar vêm da planilha do Google e o login, do Google. Projeto pausado.
+    url: '',
+    anonKey: '',
     // login por e-mail: só ligue depois de configurar um SMTP próprio no Supabase (veja o README);
     // com o e-mail embutido, o limite é de poucos envios por hora e o código não vem no e-mail
     login: false,
