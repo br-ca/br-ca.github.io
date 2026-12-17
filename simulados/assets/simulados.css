@@ -184,6 +184,12 @@ button:disabled { cursor: not-allowed; }
   transition: color var(--rapido) ease, border-color var(--rapido) ease, transform var(--rapido) var(--saida);
 }
 .control-btn.logado { color: var(--accent); border-color: var(--accent-line); }
+/* conta: precisa de um clique para sincronizar (o acesso do Google expirou) ou a última falhou */
+#btn-conta[data-sync="clique"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+#btn-conta[data-sync="sincronizando"] { opacity: 0.75; }
+#btn-conta[data-sync="erro"] { border-color: var(--erro); color: var(--erro); }
+.lista-conta { margin: 10px 0 12px; padding-left: 20px; }
+.lista-conta li { margin: 4px 0; }
 .theme-toggle .icon-sun { display: none; }
 body.dark .theme-toggle .icon-sun { display: block; }
 body.dark .theme-toggle .icon-moon { display: none; }
@@ -370,6 +376,18 @@ body.dark .theme-toggle .icon-moon { display: none; }
 .dq-sigla { font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.01em; color: var(--accent); }
 .dq-ico { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dq-rot { font-size: 0.75rem; line-height: 1.2; text-align: center; color: var(--ink-2, var(--ink)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* celular: as Dicas ficam no alto, com círculos menores, para o "Qual prova?" continuar perto */
+@media (max-width: 899px) {
+  .destaques { margin: -10px 0 16px; }
+  .destaques .dq-cab { margin-bottom: 4px; }
+  .destaques .dq-vaga { min-height: 74px; }
+  .destaques .dq-lista { gap: 10px; padding: 5px 6px 4px; }
+  .destaques .dq { width: 58px; gap: 4px; }
+  .destaques .dq-aro { width: 48px; height: 48px; }
+  .destaques .dq-ico { width: 22px; height: 22px; }
+  .destaques .dq-sigla { font-size: 0.8125rem; }
+  .destaques .dq-rot { font-size: 0.6875rem; }
+}
 /* no computador os círculos ficam ao lado da abertura: o "Montar o simulado" sobe */
 @media (min-width: 900px) {
   .inicio-cab { display: flex; align-items: flex-start; gap: 40px; margin-bottom: 24px; }

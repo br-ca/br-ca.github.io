@@ -1,6 +1,6 @@
 // Política de Privacidade (LGPD) e Termos de Uso. Só é baixado quando alguém abre uma das páginas.
 // Ao mudar o que o site coleta ou envia, atualize o texto e a data abaixo.
-const ATUALIZADO = '16 de dezembro de 2026';
+const ATUALIZADO = '17 de dezembro de 2026';
 
 function contato(cfg) {
   const f = cfg.contato && cfg.contato.formulario;
@@ -17,6 +17,8 @@ const pagina = (titulo, corpo) => `
   <article class="card legal">${corpo}</article>`;
 
 export function htmlPrivacidade(cfg) {
+  // os trechos sobre o login com Google só aparecem quando ele está ligado (config.js → google.clientId)
+  const google = !!(cfg.google && typeof cfg.google.clientId === 'string' && cfg.google.clientId.trim());
   return pagina(
     'Política de Privacidade',
     `
@@ -27,8 +29,10 @@ export function htmlPrivacidade(cfg) {
     <div class="legal-resumo">
       <h2>Em resumo</h2>
       <ul>
-        <li>Não pedimos nome, e-mail nem cadastro.</li>
-        <li>Seu histórico, suas respostas, sua Revisão e suas preferências ficam guardados só no seu navegador.</li>
+        <li>${google ? 'Não pedimos cadastro. Entrar com Google é opcional.' : 'Não pedimos nome, e-mail nem cadastro.'}</li>
+        <li>Seu histórico, suas respostas, sua Revisão e suas preferências ficam guardados só no seu navegador${google
+          ? '. Se você entrar com Google (opcional), uma cópia vai para uma pasta oculta do app no seu próprio Google Drive, à qual só você e o site, no seu navegador, têm acesso'
+          : ''}.</li>
         <li>Só saem do seu navegador os resultados anônimos, se você escolher contribuir para as médias da
           comunidade, e os avisos de erro que você mesmo enviar.</li>
         <li>Não usamos cookies, publicidade nem ferramentas de análise de visitas.</li>
@@ -80,8 +84,23 @@ export function htmlPrivacidade(cfg) {
     <p>O QR Code é gerado no seu navegador, e o pagamento acontece no aplicativo do seu banco. O responsável recebe
     apenas o que o Pix informa a qualquer recebedor, como o nome de quem pagou e o valor, e usa isso só para registrar
     a contribuição.</p>
-    <h3>Login</h3>
-    <p>O login por e-mail está desligado. Se ele voltar a ser oferecido, esta política será atualizada antes.</p>
+    <h3>Login com Google (opcional)</h3>
+    ${google
+      ? `<p>Quem quiser guardar os dados fora do navegador e usá-los em outro aparelho pode entrar com a conta Google. O
+    Google pede a sua autorização para o escopo <em>drive.appdata</em>: com ele, o site só consegue ver, criar e apagar
+    os próprios dados numa pasta oculta do app no seu Google Drive, e nenhum outro arquivo seu.</p>
+    <ul>
+      <li><strong>O que vai para o seu Drive:</strong> um arquivo (simulados_anpec.json) com os simulados, a Revisão e a
+        data em que o histórico foi apagado, se for o caso.</li>
+      <li><strong>O que fica no navegador:</strong> o seu e-mail e o seu nome da conta Google, para mostrar com quem você
+        entrou, e um acesso temporário (de cerca de 1 hora) fornecido pelo Google.</li>
+      <li><strong>O que o responsável recebe:</strong> nada. Não há servidor nosso no meio: o navegador fala direto com o
+        Google, e os dados ficam na sua conta.</li>
+      <li><strong>Base legal:</strong> o seu consentimento (art. 7º, I), dado ao entrar e autorizar no Google.</li>
+      <li><strong>Como desfazer:</strong> em Conta → "Apagar do Drive e sair". Você também pode remover o acesso do app
+        em Google Drive → Configurações → Gerenciar apps, ou em myaccount.google.com → Segurança.</li>
+    </ul>`
+      : '<p>O login está desligado. Se ele voltar a ser oferecido, esta política será atualizada antes.</p>'}
 
     <h2>4. Serviços de terceiros</h2>
     <p>Ao abrir o site, o seu navegador se conecta a serviços que o fazem funcionar:</p>
@@ -91,6 +110,7 @@ export function htmlPrivacidade(cfg) {
       <li><strong>jsDelivr</strong>: a biblioteca que desenha as fórmulas matemáticas (KaTeX);</li>
       <li><strong>Supabase</strong>: as médias da comunidade (leitura e, se você optar, envio);</li>
       <li><strong>Google Forms</strong>: apenas quando você reporta um erro.</li>
+      ${google ? '<li><strong>Google (login e Google Drive)</strong>: apenas se você entrar com Google.</li>' : ''}
     </ul>
     <p>Como em qualquer acesso à internet, esses serviços recebem dados técnicos da conexão, como o endereço IP, o
     navegador e o horário, e os tratam conforme as próprias políticas de privacidade. Alguns ficam fora do Brasil; a
@@ -104,6 +124,7 @@ export function htmlPrivacidade(cfg) {
     <h2>6. Por quanto tempo</h2>
     <ul>
       <li><strong>No seu navegador:</strong> até você apagar.</li>
+      ${google ? '<li><strong>No seu Google Drive:</strong> até você apagar ou remover o acesso do app.</li>' : ''}
       <li><strong>Médias da comunidade:</strong> enquanto o projeto existir, porque alimentam estatísticas agregadas.
         Podem ser excluídos a pedido (veja o item 7).</li>
       <li><strong>Avisos de erro:</strong> enquanto servirem de registro das correções feitas no banco de questões.</li>

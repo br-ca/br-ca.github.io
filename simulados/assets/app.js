@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261217a';
-import { Nuvem } from './nuvem.js?v=20261217a';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217a';
-import { brCode, qrSvg } from './pix.js?v=20261217a';
-import * as C from './caderno.js?v=20261217a';
+import * as N from './nucleo.js?v=20261217c';
+import { Nuvem } from './nuvem.js?v=20261217c';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261217c';
+import { brCode, qrSvg } from './pix.js?v=20261217c';
+import * as C from './caderno.js?v=20261217c';
 
 const CFG = window.SIMULADOS_CONFIG || {};
 const REF = CFG.referencia || {};
@@ -19,6 +19,9 @@ const E = {
   temas: {}, // materia -> {codigo: nome}
   nuvem: new Nuvem(null),
   usuario: null,
+  conta: null, // quem sincroniza: ContaGoogle (drive.js) ou o próprio Supabase (login por e-mail)
+  sync: null, // ok | sincronizando | clique | erro
+  ultimaSync: 0,
   prefs: N.lerPrefs(),
   timer: null,
   vigia: null, // ouvinte de 'storage' da prova aberta
@@ -59,10 +62,13 @@ async function iniciar() {
   ligarLinksInternos();
   montarFaixaApoio();
   rotear();
+  if (googleAtivo()) iniciarContaGoogle().catch((e) => console.warn('Login com Google indisponível:', e));
 
   E.nuvem = await Nuvem.criar(CFG.supabase);
   if (E.nuvem.ativa) {
-    if (loginAtivo()) {
+    if (loginAtivo() && !googleAtivo()) {
+      E.conta = E.nuvem;
+      N.aoGravar(() => agendarSincronizacao());
       document.getElementById('btn-conta').hidden = false;
       E.nuvem.aoMudarSessao((u) => aoMudarUsuario(u));
       aoMudarUsuario(await E.nuvem.usuario());
@@ -445,7 +451,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261217a').catch((e) => {
+    modDicas = import('./dicas.js?v=20261217c').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -507,7 +513,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261217a');
+    const L = await import('./legal.js?v=20261217c');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -522,9 +528,8 @@ function viewInicio() {
   const vistos = N.questoesVistas(hist);
   const cfg = configInicial();
   let passo = 0;
-  // no computador os círculos das Dicas ficam ao lado do título; no celular, abaixo do Montar o simulado,
-  // para a escolha da prova aparecer logo na primeira tela
-  const dqNoTopo = window.matchMedia('(min-width: 900px)').matches;
+  // as Dicas ficam no alto (no computador, ao lado do título); no celular os círculos são menores
+  const dqNoTopo = true;
 
   // com um simulado em andamento, continuar é o caminho principal; montar outro fica logo abaixo
   // (no celular, recolhido atrás de um botão, para a primeira tela não ficar cheia)
@@ -538,7 +543,7 @@ function viewInicio() {
         ${[
           `${N.fmtInt(b.total)} questões reais da ANPEC, ${b.anoMin}–${b.anoMax}`,
           'Correção pelas regras oficiais',
-          'Gratuito e sem login',
+          googleAtivo() ? 'Gratuito e sem cadastro' : 'Gratuito e sem login',
           'Progresso salvo no seu navegador',
         ]
           .map((t) => `<li><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t}</li>`)
@@ -635,7 +640,9 @@ function viewInicio() {
       </div>
     </section>
     ${dqNoTopo ? '' : htmlDestaquesInicio(true)}
-    ${loginAtivo() && !E.usuario ? '<p class="nota">Quer continuar em outro aparelho? <button type="button" class="link-btn" data-entrar>Entre com seu e-mail</button> para sincronizar o histórico.</p>' : ''}
+    ${contaDisponivel() && !E.usuario
+      ? `<p class="nota">Quer continuar em outro aparelho? <button type="button" class="link-btn" data-entrar>${googleAtivo() ? 'Entre com Google' : 'Entre com seu e-mail'}</button> ${googleAtivo() ? 'e guarde os dados no seu Drive.' : 'para sincronizar o histórico.'}</p>`
+      : ''}
   `;
   mostrarDestaquesInicio();
   ligarAlertaBackup();
@@ -1165,7 +1172,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261217a').catch((e) => {
+      modTour = import('./tour.js?v=20261217c').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2293,7 +2300,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261217a').catch((e) => {
+    modLevar = import('./levar.js?v=20261217c').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2320,7 +2327,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261217a').catch((e) => {
+      modBusca = import('./busca.js?v=20261217c').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2343,7 +2350,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261217a').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261217c').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -3975,15 +3982,17 @@ function htmlDesempenhoVazio() {
 function htmlSeusDados(hist, temCaderno) {
   const tem = hist.tentativas.length || temCaderno;
   const logado = E.usuario
-    ? `<p class="nota">Conectado como <strong>${N.esc(E.usuario.email || '')}</strong>: o histórico é sincronizado entre seus aparelhos.</p>`
-    : loginAtivo()
-      ? `<p class="nota">O histórico fica neste navegador. <button type="button" class="link-btn" data-entrar>Entre com seu e-mail</button> para sincronizar entre aparelhos.</p>`
-      : '';
+    ? `<p class="nota">Conectado como <strong>${N.esc(E.usuario.email || '')}</strong>: ${googleAtivo() ? 'os simulados e a Revisão são guardados no seu Google Drive e sincronizados' : 'o histórico é sincronizado'} entre seus aparelhos.</p>`
+    : googleAtivo()
+      ? `<p class="nota">Quer uma cópia automática e usar em outro aparelho? <button type="button" class="link-btn" data-entrar>Entre com Google</button>: os dados ficam numa pasta oculta do app no seu Drive.</p>`
+      : loginAtivo()
+        ? `<p class="nota">O histórico fica neste navegador. <button type="button" class="link-btn" data-entrar>Entre com seu e-mail</button> para sincronizar entre aparelhos.</p>`
+        : '';
   return `<section class="secao" id="seus-dados">
     <div class="section-header-row"><h2 class="section-title">Seus dados</h2></div>
     <div class="card dados">
       <p class="dados-backup"><strong>${textoBackup()}</strong>
-        <span class="mudo">Seus dados ficam só neste navegador. Exporte um backup de vez em quando.</span></p>
+        <span class="mudo">${E.usuario && googleAtivo() ? 'Há uma cópia no seu Google Drive. O arquivo .json continua útil como backup extra.' : 'Seus dados ficam só neste navegador. Exporte um backup de vez em quando.'}</span></p>
       <details class="dados-mais">
         <summary>Entenda como proteger seus dados</summary>
         <ul>
@@ -4170,7 +4179,14 @@ function ligarSeusDados() {
     viewDesempenho();
   });
   const bs = document.getElementById('btn-sync');
-  if (bs) bs.addEventListener('click', () => sincronizar(true).then(viewDesempenho));
+  if (bs) {
+    bs.addEventListener('click', () => {
+      const c = E.conta;
+      // Google sem acesso válido: a janela do Google precisa abrir neste clique
+      const p = c && c.tipo === 'google' && !c.conectada && c.cliente ? reconectarGoogle() : sincronizar(true);
+      p.then(viewDesempenho);
+    });
+  }
   document.getElementById('btn-limpar').addEventListener('click', async () => {
     // o simulado em andamento vai junto: "apagar o histórico" é começar do zero neste navegador
     const andamento = N.lerJSON(N.CHAVES.atual, null);
@@ -4180,22 +4196,22 @@ function ligarSeusDados() {
     const ok = await confirmar({
       titulo: 'Apagar o histórico?',
       texto: (E.usuario
-        ? 'Os simulados serão apagados deste navegador e da sua conta, e a Revisão, deste navegador. Não é possível desfazer.'
+        ? 'Os simulados e a Revisão serão apagados deste navegador e da sua conta (e, na próxima sincronização, dos seus outros aparelhos). Não é possível desfazer: exporte antes, se quiser guardar.'
         : 'Os simulados e a Revisão serão apagados deste navegador. Não é possível desfazer (exporte antes, se quiser guardar).') + extra,
       sim: 'Apagar',
       nao: 'Cancelar',
       perigo: true,
     });
     if (!ok) return;
+    // a data vai junto na sincronização: os outros aparelhos também descartam o que é anterior a ela
+    localStorage.setItem(CHAVE_ZERADO, String(Date.now()));
     N.gravarHistorico({ versao: 1, tentativas: [] });
     C.gravarCaderno({ versao: 1, itens: {} });
     localStorage.removeItem(N.CHAVES.atual);
     if (E.usuario) {
-      try {
-        await E.nuvem.enviarProgresso({ versao: 1, tentativas: [] });
-      } catch (e) {
-        toast('Apagado aqui, mas não na conta: ' + e.message, 'erro');
-      }
+      clearTimeout(timerSync);
+      await sincronizar();
+      if (E.sync !== 'ok') toast('Apagado neste navegador. Na conta, será apagado na próxima sincronização.', 'erro');
     }
     viewDesempenho();
   });
@@ -4404,19 +4420,186 @@ async function viewApoiar() {
 }
 
 // ===========================================================================
-// Conta (Supabase) e sincronização
+// Conta e sincronização. Com google.clientId em config.js: login com Google, e os dados vão para a pasta
+// oculta do app no Drive da própria pessoa (drive.js, baixado só por quem entra). Sem ele, e com
+// supabase.login: true, o login por e-mail do Supabase. Sem nenhum dos dois, tudo fica no navegador.
 // ===========================================================================
-function aoMudarUsuario(u) {
+const CHAVE_DRIVE = 'anpec_sim_v1_drive'; // a mesma de drive.js: alguém já entrou com Google aqui
+const CHAVE_ZERADO = 'anpec_sim_v1_zerado'; // quando o histórico foi apagado (vale para todos os aparelhos)
+
+function googleAtivo() {
+  return !!(CFG.google && typeof CFG.google.clientId === 'string' && CFG.google.clientId.trim());
+}
+/** Há alguma forma de entrar (Google ou e-mail)? */
+function contaDisponivel() {
+  return googleAtivo() || loginAtivo();
+}
+
+let modDrive = null;
+async function contaGoogle() {
+  if (E.conta && E.conta.tipo === 'google') return E.conta;
+  if (!modDrive) modDrive = import('./drive.js?v=20261217c');
+  const { ContaGoogle } = await modDrive;
+  if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
+  return E.conta;
+}
+
+/** Na abertura: mostra o botão Entrar; quem já entrou neste navegador volta conectado (e sincroniza, se o acesso ainda vale). */
+async function iniciarContaGoogle() {
+  const b = document.getElementById('btn-conta');
+  b.hidden = false;
+  // o script do Google vem antes do clique: a janelinha precisa abrir no próprio clique
+  const preparar = () => contaGoogle().then((c) => c.preparar()).catch(() => {});
+  b.addEventListener('pointerenter', preparar, { once: true });
+  b.addEventListener('focus', preparar, { once: true });
+  b.addEventListener('touchstart', preparar, { once: true, passive: true });
+  N.aoGravar(() => agendarSincronizacao());
+  let ja = null;
+  try {
+    ja = JSON.parse(localStorage.getItem(CHAVE_DRIVE));
+  } catch {}
+  if (!ja) return;
+  const c = await contaGoogle();
+  aoMudarUsuario(c.usuario(), false);
+  // a página já foi desenhada como "sem conta": as que falam de login se refazem
+  if (/^(desempenho)?$/.test(N.rotaAtual().split('/')[0] || '')) rotear();
+  c.preparar().catch(() => {});
+  if (c.conectada) sincronizar();
+  else marcarSync('clique');
+}
+
+function aoMudarUsuario(u, sincronizarJa = true) {
   const mudou = (u && u.id) !== (E.usuario && E.usuario.id);
   E.usuario = u;
   const b = document.getElementById('btn-conta');
-  b.textContent = u ? 'Conta' : 'Entrar';
-  b.title = u ? `Conectado como ${u.email || ''}` : 'Entrar para sincronizar o histórico';
   b.classList.toggle('logado', !!u);
-  if (u && mudou) sincronizar().then(() => {
-    const h = N.rotaAtual();
-    if (h === '' || /^(historico|desempenho)/.test(h)) rotear();
-  });
+  marcarSync(u ? E.sync || 'ok' : null);
+  if (u && mudou && sincronizarJa) sincronizar().then(redesenharSeDados);
+}
+
+function redesenharSeDados() {
+  const h = N.rotaAtual();
+  if (h === '' || /^(historico|desempenho|caderno)/.test(h)) rotear();
+}
+
+/**
+ * O botão da conta, no alto, diz em que pé está a sincronização: Entrar · Conta · Sincronizando… ·
+ * Sincronizar (o acesso de 1 hora do Google acabou e há o que enviar ou buscar: um clique resolve).
+ */
+function marcarSync(estado) {
+  E.sync = estado;
+  const b = document.getElementById('btn-conta');
+  if (!b) return;
+  const u = E.usuario;
+  b.dataset.sync = u ? estado || 'ok' : '';
+  const rotulos = { ok: 'Conta', sincronizando: 'Sincronizando…', clique: 'Sincronizar', erro: 'Conta' };
+  b.textContent = u ? rotulos[estado] || 'Conta' : 'Entrar';
+  b.title = !u
+    ? E.conta && E.conta.tipo === 'google' || googleAtivo()
+      ? 'Entrar com Google para guardar seus dados no seu Drive'
+      : 'Entrar para sincronizar o histórico'
+    : estado === 'clique'
+      ? 'Clique para sincronizar com o Google Drive'
+      : estado === 'erro'
+        ? 'A última sincronização falhou'
+        : `Conectado como ${u.email || ''}`;
+}
+
+let timerSync = null;
+let aplicandoSync = false;
+function agendarSincronizacao() {
+  if (aplicandoSync || !E.usuario) return;
+  clearTimeout(timerSync);
+  timerSync = setTimeout(() => sincronizar(), 3000);
+}
+
+// ---- o pacote sincronizado: simulados + Revisão + quando o histórico foi apagado
+function lerZerado() {
+  const v = Number(localStorage.getItem(CHAVE_ZERADO));
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+function pacoteLocal() {
+  return { versao: 2, tentativas: N.lerHistorico().tentativas, caderno: C.lerCaderno(), zeradoEm: lerZerado() };
+}
+
+/** Junta o daqui com o da conta: cada simulado e cada anotação, a versão mais recente; o que é anterior a "apagar o histórico" sai. */
+function juntarPacotes(local, remoto) {
+  const r = remoto && typeof remoto === 'object' ? remoto : {};
+  const zerado = Math.max(local.zeradoEm || 0, typeof r.zeradoEm === 'number' && Number.isFinite(r.zeradoEm) ? r.zeradoEm : 0);
+  const hist = N.mesclarHistoricos({ tentativas: local.tentativas }, { tentativas: N.sanearTentativas(r.tentativas) });
+  hist.tentativas = hist.tentativas.filter((t) => (t.atualizada || t.fim || 0) > zerado);
+  const cad = r.caderno ? C.mesclarCadernos(local.caderno, C.sanearCaderno(r.caderno)).caderno : local.caderno;
+  for (const [id, x] of Object.entries(cad.itens)) if ((x.atualizado || x.em || 0) <= zerado) delete cad.itens[id];
+  return { versao: 2, tentativas: hist.tentativas, caderno: cad, zeradoEm: zerado };
+}
+
+let syncEmCurso = null;
+let syncDeNovo = false;
+async function sincronizar(avisar = false) {
+  const conta = E.conta;
+  if (!conta || !conta.ativa || !E.usuario) return;
+  if (conta.tipo === 'google' && !conta.conectada) {
+    marcarSync('clique');
+    if (avisar) toast('Clique em Sincronizar, no alto, para reconectar ao Google.');
+    return;
+  }
+  // uma de cada vez; o que mudar no meio sai na seguinte
+  if (syncEmCurso) {
+    syncDeNovo = true;
+    return syncEmCurso;
+  }
+  syncEmCurso = (async () => {
+    marcarSync('sincronizando');
+    try {
+      const remoto = await conta.baixarProgresso();
+      const antes = pacoteLocal();
+      const junto = juntarPacotes(antes, remoto);
+      aplicandoSync = true;
+      try {
+        N.gravarHistorico({ versao: 1, tentativas: junto.tentativas });
+        C.gravarCaderno(junto.caderno);
+        if (junto.zeradoEm) localStorage.setItem(CHAVE_ZERADO, String(junto.zeradoEm));
+      } finally {
+        aplicandoSync = false;
+      }
+      await conta.enviarProgresso(junto);
+      E.ultimaSync = Date.now();
+      marcarSync('ok');
+      if (avisar) toast('Sincronizado com a sua conta.');
+      // chegou coisa de outro aparelho: a página aberta mostra
+      if (junto.tentativas.length !== antes.tentativas.length || Object.keys(junto.caderno.itens).length !== Object.keys(antes.caderno.itens).length) {
+        redesenharSeDados();
+      }
+    } catch (e) {
+      console.warn(e);
+      marcarSync(e.precisaClique ? 'clique' : 'erro');
+      if (avisar) toast((e.precisaClique ? '' : 'Falha ao sincronizar: ') + e.message, 'erro');
+    }
+  })();
+  try {
+    await syncEmCurso;
+  } finally {
+    syncEmCurso = null;
+    if (syncDeNovo) {
+      syncDeNovo = false;
+      sincronizar();
+    }
+  }
+}
+
+/** Reconecta ao Google (dentro do clique) e sincroniza. */
+async function reconectarGoogle() {
+  const c = E.conta;
+  try {
+    const p = c.autorizar(); // primeiro, ainda no clique
+    marcarSync('sincronizando');
+    await p;
+    await sincronizar(true);
+  } catch (e) {
+    marcarSync('clique');
+    toast('Google: ' + e.message, 'erro');
+  }
 }
 
 function limparCodigoDaUrl() {
@@ -4433,20 +4616,6 @@ function tratarErroDeLogin() {
   if (q.get('error')) {
     const desc = q.get('error_description') || q.get('error');
     setTimeout(() => toast('Login: ' + desc.replace(/\+/g, ' '), 'erro'), 300);
-  }
-}
-
-async function sincronizar(avisar = false) {
-  if (!E.nuvem.ativa || !E.usuario) return;
-  try {
-    const remoto = await E.nuvem.baixarProgresso();
-    const junto = N.mesclarHistoricos(N.lerHistorico(), { tentativas: N.sanearTentativas(remoto && remoto.tentativas) });
-    N.gravarHistorico(junto);
-    await E.nuvem.enviarProgresso(junto);
-    if (avisar) toast('Histórico sincronizado.');
-  } catch (e) {
-    console.warn(e);
-    if (avisar) toast('Falha ao sincronizar: ' + e.message, 'erro');
   }
 }
 
@@ -4480,7 +4649,21 @@ function reenviarPendentes() {
     .forEach((t) => enviarTentativa(t));
 }
 
+async function abrirContaGoogle() {
+  // o acesso expirou: o próprio botão reconecta (a janela do Google abre neste clique)
+  if (E.usuario && E.sync === 'clique' && E.conta && E.conta.cliente) return reconectarGoogle();
+  try {
+    const c = await contaGoogle();
+    // a janela da conta mora em drive.js: só é baixada por quem clica em Entrar
+    const { janelaConta } = await modDrive;
+    janelaConta(c, { E, esc: N.esc, abrirModal, confirmar, toast, aoMudarUsuario, sincronizar, reconectarGoogle, redesenharSeDados });
+  } catch (e) {
+    toast('Não foi possível abrir o login: ' + e.message, 'erro');
+  }
+}
+
 function abrirConta() {
+  if (googleAtivo()) return abrirContaGoogle();
   if (!E.nuvem.ativa) return;
   if (E.usuario) {
     abrirModal({

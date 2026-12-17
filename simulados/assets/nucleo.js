@@ -76,9 +76,17 @@ export function lerJSON(chave, padrao) {
   }
 }
 
+// quem sincroniza (o login com Google) é avisado quando o histórico ou a Revisão mudam
+const CHAVES_SINCRONIZADAS = new Set([CHAVES.hist, 'anpec_sim_v1_caderno']);
+let aoGravarDados = null;
+export function aoGravar(fn) {
+  aoGravarDados = fn;
+}
+
 export function gravarJSON(chave, valor) {
   try {
     localStorage.setItem(chave, JSON.stringify(valor));
+    if (aoGravarDados && CHAVES_SINCRONIZADAS.has(chave)) aoGravarDados(chave);
     return true;
   } catch (e) {
     console.warn('Não foi possível salvar no navegador:', e);

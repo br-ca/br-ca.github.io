@@ -16,6 +16,15 @@ window.SIMULADOS_CONFIG = {
     login: false,
   },
 
+  // Login opcional com Google: os simulados e a Revisão vão para uma pasta oculta do app no Google Drive
+  // da própria pessoa (escopo drive.appdata; o site não vê nenhum outro arquivo). Não há servidor nem segredo:
+  // cole aqui o "ID do cliente" OAuth do tipo "Aplicativo da Web" (Google Cloud Console → APIs e serviços →
+  // Credenciais), com origem autorizada https://br-ca.github.io. Ele é público. Vazio = sem login.
+  // Com o ID preenchido, o login com Google substitui o login por e-mail do Supabase.
+  google: {
+    clientId: '',
+  },
+
   // "Reportar erro": envia para um Google Form (as respostas caem numa planilha sua). Com o formulário
   // configurado ele tem prioridade; vazio, o reporte vai para a tabela reportes do Supabase.
   // url: link do formulário (o "viewform" serve); campos: o número "entry.NNN" de cada pergunta
