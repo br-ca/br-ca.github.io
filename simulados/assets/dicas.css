@@ -241,7 +241,7 @@ body.st-aberto { overflow: hidden; }
 
 /* Livros */
 .st-abertura .st-corpo { margin-top: calc(var(--u) * 12); color: var(--muted); font-size: calc(var(--u) * 15); line-height: 1.5; }
-.st-abertura .st-corpo p + p { margin-top: calc(var(--u) * 10); }
+.st-abertura .st-corpo p + p { margin-top: calc(var(--u) * 12); font-size: calc(var(--u) * 12); line-height: 1.45; } /* o 1º parágrafo é o texto; os outros, notas */
 .st-livros h2 { margin-bottom: calc(var(--u) * 14); }
 .lv-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 10); }
 .lv {
@@ -280,6 +280,80 @@ body.st-aberto { overflow: hidden; }
 .st-texto ul { margin: 0; padding-left: 1.1em; }
 .st-texto li { margin-bottom: calc(var(--u) * 8); }
 .st-texto a { color: var(--accent); }
+
+/* Livros do edital: capa, referência completa e capítulos por tema */
+.lr-lista { list-style: none; margin: calc(var(--u) * 14) 0 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 7); }
+.lr {
+  display: grid; grid-template-columns: calc(var(--u) * 34) 1fr; gap: calc(var(--u) * 11); align-items: center;
+  padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 6) calc(var(--u) * 6); border-radius: calc(var(--u) * 10);
+  background: var(--panel); border: 1px solid var(--line);
+}
+.lr.base { background: var(--accent-soft); border-color: var(--accent-line); }
+.lr-capa { display: block; }
+.lr-img, .lr-capa .lv-capa {
+  display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover;
+  border-radius: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 2);
+  box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(23, 32, 51, 0.22);
+}
+.lr-img { background: var(--seg-bg); }
+.lr-capa .lv-capa { display: grid; height: auto; font-size: calc(var(--u) * 11); }
+.lr-capa .lv-capa span { padding-left: calc(var(--u) * 3); }
+.lr.base .lv-capa { background: var(--lombada), var(--accent); color: var(--accent-ink); }
+.lr-txt { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 3); min-width: 0; }
+.lr-ref { font-size: calc(var(--u) * 11.5); line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.lr-ref strong { color: var(--ink); font-weight: 650; }
+.lr-ref a { color: var(--accent); }
+.lr .lv-base { margin-top: 0; font-size: calc(var(--u) * 10); padding: calc(var(--u) * 1.5) calc(var(--u) * 8); }
+
+.lt-lista { list-style: none; margin: calc(var(--u) * 14) 0 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 8); }
+.lt { display: grid; grid-template-columns: calc(var(--u) * 24) 1fr auto; column-gap: calc(var(--u) * 9); row-gap: calc(var(--u) * 3); align-items: center; }
+.lt .rx-rank { grid-row: 1 / 3; }
+.lt.forte .rx-rank { background: var(--accent); color: var(--accent-ink); }
+.lt-nome { min-width: 0; font-weight: 600; font-size: calc(var(--u) * 13.5); line-height: 1.2; }
+.lt-media { line-height: 1; }
+.lt-media b { font-size: calc(var(--u) * 17); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--muted); }
+.lt.forte .lt-media b { color: var(--accent); }
+.lt-caps { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: calc(var(--u) * 4); }
+.lt-g {
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 7); border-radius: calc(var(--u) * 6);
+  background: var(--seg-bg); font-size: calc(var(--u) * 11); line-height: 1.35; color: var(--muted);
+}
+.lt-g b { color: var(--ink); font-weight: 600; }
+.lt.forte .lt-g { background: var(--accent-soft); }
+.lt-g.nota { background: transparent; padding-left: 0; font-style: italic; }
+.lt-nota { margin-top: calc(var(--u) * 12) !important; font-size: calc(var(--u) * 11); line-height: 1.4; color: var(--muted); }
+
+/* Datas do edital: linha do tempo com um "calendário" por dia */
+.dt-lista { list-style: none; margin: calc(var(--u) * 16) 0 0; padding: 0; display: flex; flex-direction: column; }
+.dt { position: relative; display: grid; grid-template-columns: calc(var(--u) * 44) 1fr; column-gap: calc(var(--u) * 13); padding-bottom: calc(var(--u) * 11); }
+.dt.mesmo { margin-top: calc(var(--u) * -3); }
+/* o fio da linha do tempo, de um calendário ao próximo */
+.dt::before {
+  content: ""; position: absolute; left: calc(var(--u) * 22 - 1px); top: calc(var(--u) * 6); bottom: 0; width: 2px;
+  background: var(--accent-line); border-radius: 2px;
+}
+.dt:last-child::before { display: none; }
+.dt-cal {
+  position: relative; z-index: 1; align-self: start;
+  display: flex; flex-direction: column; align-items: center; line-height: 1;
+  padding: calc(var(--u) * 4) 0 calc(var(--u) * 5);
+  border-radius: calc(var(--u) * 9); background: var(--panel); border: 1.5px solid var(--accent-line);
+  font-variant-numeric: tabular-nums;
+}
+.dt-cal:empty { visibility: hidden; height: calc(var(--u) * 10); }
+.dt-cal small { font-size: calc(var(--u) * 9.5); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.dt-cal small:first-child { color: var(--accent); }
+.dt-cal b { margin: calc(var(--u) * 2) 0 calc(var(--u) * 1); font-size: calc(var(--u) * 19); letter-spacing: -0.02em; }
+.dt-txt { display: flex; flex-direction: column; gap: calc(var(--u) * 2); min-width: 0; padding-top: calc(var(--u) * 3); font-size: calc(var(--u) * 13); line-height: 1.38; }
+.dt-quando { font-size: calc(var(--u) * 11); font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
+.st-tela.vivo .dt-cal { animation: dt-cal 520ms var(--saida) both; animation-delay: calc(80ms + var(--i) * 70ms); }
+@keyframes dt-cal { from { opacity: 0; transform: scale(0.7); } }
+
+/* Cubo entre destaques (dicas.js, girar): as duas faces giram em volta do centro do cubo */
+.st-raiz.girando { perspective: 1400px; }
+.st-raiz.girando .st-palco { transition: none; backface-visibility: hidden; }
+.st-palco.st-face { position: fixed; margin: 0; z-index: 1; pointer-events: none; }
+.st-sombra { position: absolute; inset: 0; z-index: 5; border-radius: inherit; background: #000; opacity: 0; pointer-events: none; }
 
 /* setas ao lado (computador); no celular, toque nas laterais da tela */
 .st-lado {

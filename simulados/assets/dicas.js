@@ -3,9 +3,9 @@
 // (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
 // 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
 // esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261207o';
+import { esc } from './nucleo.js?v=20261207p';
 
-const VERSAO = '20261207o';
+const VERSAO = '20261207p';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -194,13 +194,83 @@ function telaLivros(d, s) {
   </div>`;
 }
 
+// Livros do edital: a capa (ou uma capa desenhada com as iniciais) e a referência completa
+const urlCapa = (arq) => new URL(`./capas/${arq}`, import.meta.url).href;
+const htmlCapaLivro = (l) =>
+  l.capa
+    ? `<img class="lr-img" src="${esc(urlCapa(l.capa.arq))}" width="${l.capa.w}" height="${l.capa.h}" alt="" decoding="async">`
+    : `<span class="lv-capa"><span>${esc(l.sig)}</span></span>`;
+
+const chipProva = (s, i = 0) => `<span class="rx-chip ${an(i)}"><span class="rx-chip-sig">${esc(s.sigla)}</span>${esc(s.nome)}</span>`;
+
+function telaLvLista(s) {
+  return `<div class="st-c lr-c">
+    ${chipProva(s)}
+    <h2 class="${an(1)}">Livros do edital</h2>
+    <p class="st-sub ${an(1)}">Bibliografia sugerida pela ANPEC${s.parte ? ` · parte ${esc(s.parte)}` : ''}</p>
+    <ul class="lr-lista">${s.livros
+      .map(
+        (l, j) => `<li class="lr${l.base ? ' base' : ''} ${an(2 + j)}">
+          <span class="lr-capa" aria-hidden="true">${htmlCapaLivro(l)}</span>
+          <span class="lr-txt">${l.base ? '<span class="lv-base">Comece por este</span>' : ''}<span class="lr-ref">${l.ref}</span></span>
+        </li>`
+      )
+      .join('')}</ul>
+  </div>`;
+}
+
+function telaLvTemas(s) {
+  return `<div class="st-c lt-c">
+    ${chipProva(s)}
+    <h2 class="${an(1)}">${esc(s.titulo)}</h2>
+    <p class="st-sub ${an(1)}">Do tema que mais cai ao que menos cai, com a média por prova (${s.ini} a ${s.fim})</p>
+    <ol class="lt-lista">${s.itens
+      .map(
+        (t, j) => `<li class="lt${t.forte ? ' forte' : ''} ${an(2 + j)}">
+          <span class="rx-rank">${t.pos}</span>
+          <span class="lt-nome">${esc(t.nome)}</span>
+          <span class="lt-media">${t.media ? `<b>${fmt1(t.media)}</b>` : '<b>–</b>'}</span>
+          <span class="lt-caps">${t.grupos
+            .map((g) => (g.livro ? `<span class="lt-g"><b>${esc(g.livro)}</b> ${esc(g.caps)}</span>` : `<span class="lt-g nota">${esc(g.nota)}</span>`))
+            .join('')}</span>
+        </li>`
+      )
+      .join('')}</ol>
+    ${s.nota ? `<p class="lt-nota ${an(2 + s.itens.length)}">${s.nota}</p>` : ''}
+  </div>`;
+}
+
+// Datas do edital: uma linha do tempo; o "calendário" se repete só quando o dia muda
+function telaDatas(s) {
+  let antes = '';
+  return `<div class="st-c dt-c">
+    <h2 class="${an(0)}">${esc(s.titulo)}</h2>
+    ${s.sub || s.parte ? `<p class="st-sub ${an(0)}">${s.sub || ''}${s.parte ? `${s.sub ? ' · ' : ''}parte ${esc(s.parte)}` : ''}</p>` : ''}
+    <ol class="dt-lista">${s.itens
+      .map((t, j) => {
+        const chave = `${t.topo}${t.dia}${t.mes}`;
+        const novo = chave !== antes;
+        antes = chave;
+        const extra = [t.faixa, t.hora].filter(Boolean).map(esc).join(' · ');
+        return `<li class="dt${novo ? '' : ' mesmo'} ${an(1 + j)}">
+          <span class="dt-cal" aria-hidden="true">${novo ? `<small>${esc(t.topo)}</small><b>${esc(t.dia)}</b><small>${esc(t.mes)}</small>` : ''}</span>
+          <span class="dt-txt">${extra ? `<span class="dt-quando">${extra}</span>` : ''}<span>${t.texto}</span></span>
+        </li>`;
+      })
+      .join('')}</ol>
+  </div>`;
+}
+
 function htmlTela(d, s) {
+  if (s.tipo === 'dt-lista') return telaDatas(s);
   if (s.tipo === 'rx-capa') return telaCapa(d, s);
   if (s.tipo === 'rx-prova') return telaProva(s);
   if (s.tipo === 'rx-resto') return telaResto(s);
   if (s.tipo === 'rx-fim') return telaFim(d, s);
   if (s.tipo === 'abertura') return telaAbertura(d, s);
   if (s.tipo === 'livros') return telaLivros(d, s);
+  if (s.tipo === 'lv-lista') return telaLvLista(s);
+  if (s.tipo === 'lv-temas') return telaLvTemas(s);
   return `<div class="st-c st-texto ${an(0)}">${s.html || ''}</div>`; // gerado pelo script, já escapado
 }
 
@@ -211,6 +281,9 @@ function duracao(s) {
   if (s.tipo === 'rx-prova') return 13000;
   if (s.tipo === 'rx-resto') return 6000 + s.itens.length * 1100;
   if (s.tipo === 'livros') return 4000 + s.livros.length * 1600;
+  if (s.tipo === 'lv-lista') return Math.min(20000, 5000 + s.livros.length * 1500);
+  if (s.tipo === 'dt-lista') return Math.min(20000, 4500 + s.itens.length * 1700);
+  if (s.tipo === 'lv-temas') return Math.min(20000, 6000 + s.itens.length * 1300);
   const palavras = (s.html || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
   return Math.min(16000, Math.max(6000, 3000 + palavras * 260));
 }
@@ -260,11 +333,14 @@ function caber(a) {
 // Visualizador
 // ---------------------------------------------------------------------------
 let aberto = null;
+let pedidos = 0;
 
 /** Abre o destaque i da lista (e segue para os próximos ao terminar, como nos stories). */
 export async function abrir(ctx, destaques, i, origem = document.activeElement) {
+  const pedido = ++pedidos;
   fechar(false);
   await carregarCss();
+  if (pedido !== pedidos) return; // dois toques seguidos: só o último abre (senão sobrava um visualizador preso)
   const raiz = document.createElement('div');
   raiz.className = 'st-raiz';
   raiz.innerHTML = `
@@ -315,25 +391,106 @@ export function fechar(focar = true) {
   if (focar && a.origem && a.origem.isConnected) a.origem.focus({ preventScroll: true });
 }
 
-function mostrarDestaque(a, i, j) {
+function mostrarDestaque(a, i, j, visto = true, estatico = false) {
   const d = a.destaques[i];
   a.i = i;
   a.raiz.querySelector('.st-av').innerHTML = htmlCapa(d);
   a.raiz.querySelector('.st-tit').textContent = d.titulo;
   a.palco.setAttribute('aria-label', `Dica: ${d.titulo}`);
   a.barras.innerHTML = d.slides.map(() => '<span><i></i></span>').join('');
-  marcarVisto(d);
-  mostrarTela(a, j);
+  if (visto) marcarVisto(d);
+  mostrarTela(a, j, estatico);
 }
 
-function mostrarTela(a, j) {
+// ---------------------------------------------------------------------------
+// Cubo: de um destaque para outro, a tela gira como a face de um cubo (como nos stories). A tela que sai é uma
+// cópia parada; a que entra é o palco de verdade, já com o novo destaque. Só transform e opacidade.
+// ---------------------------------------------------------------------------
+const GIRO_MS = 460;
+const GIRO_CURVA = 'cubic-bezier(0.22, 0.75, 0.25, 1)';
+const SOMBRA = 0.45;
+const face3d = (W, ang) => `translateZ(${-W / 2}px) rotateY(${ang}deg) translateZ(${W / 2}px)`;
+const sombraDe = (el) =>
+  el.querySelector(':scope > .st-sombra') || el.appendChild(Object.assign(document.createElement('i'), { className: 'st-sombra' }));
+
+/** Cópia parada da tela atual, no mesmo lugar, para sair girando. */
+function fotografar(a) {
+  const r = a.palco.getBoundingClientRect();
+  const f = a.palco.cloneNode(true);
+  f.classList.add('st-face');
+  for (const at of ['role', 'aria-modal', 'aria-label', 'tabindex']) f.removeAttribute(at);
+  f.setAttribute('aria-hidden', 'true');
+  f.inert = true;
+  Object.assign(f.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, transform: '' });
+  f.querySelector('.st-tela').classList.remove('vivo'); // na cópia, nada entra de novo
+  const barra = a.barras.querySelector('.atual i');
+  const copia = f.querySelector('.st-barras .atual i');
+  if (barra && copia) {
+    copia.style.animation = 'none';
+    copia.style.transform = getComputedStyle(barra).transform;
+  }
+  a.raiz.appendChild(f);
+  return f;
+}
+
+/** Gira de g.p até p1 (0 = volta ao destaque de antes; 1 = fica no novo) e chama fim. */
+function girar(a, g, p1, ms, fim) {
+  const W = a.palco.offsetWidth;
+  const pos = (p) => ({ fora: face3d(W, -90 * p * g.dir), dentro: face3d(W, 90 * (1 - p) * g.dir) });
+  const [x0, x1] = [pos(g.p), pos(p1)];
+  const sf = sombraDe(g.face);
+  const sp = sombraDe(a.palco);
+  const op = { duration: ms, easing: GIRO_CURVA, fill: 'forwards' };
+  a.raiz.classList.add('girando');
+  const anims = [
+    g.face.animate([{ transform: x0.fora }, { transform: x1.fora }], op),
+    a.palco.animate([{ transform: x0.dentro }, { transform: x1.dentro }], op),
+    sf.animate([{ opacity: SOMBRA * g.p }, { opacity: SOMBRA * p1 }], op),
+    sp.animate([{ opacity: SOMBRA * (1 - g.p) }, { opacity: SOMBRA * (1 - p1) }], op),
+  ];
+  const cubo = {
+    limpar() {
+      if (a.cubo !== cubo) return;
+      a.cubo = null;
+      anims.forEach((x) => x.cancel());
+      g.face.remove();
+      sp.remove();
+      a.palco.style.transform = '';
+      if (fim) fim();
+      void getComputedStyle(a.palco).transform; // aplica sem transição antes de devolver as transições
+      a.raiz.classList.remove('girando');
+    },
+  };
+  a.cubo = cubo;
+  anims[1].onfinish = () => cubo.limpar();
+}
+
+const acabarCubo = (a) => a.cubo && a.cubo.limpar();
+
+/** Troca de destaque: com o cubo se houver movimento; senão, direto. */
+function irDestaque(a, i, j) {
+  acabarCubo(a);
+  if (!MOVIMENTO || i === a.i) return mostrarDestaque(a, i, j);
+  const g = { dir: i > a.i ? 1 : -1, p: 0, face: fotografar(a) };
+  mostrarDestaque(a, i, j);
+  girar(a, g, 1, GIRO_MS);
+}
+
+/** Quanto da barra da tela atual já andou (para voltar ao mesmo ponto se o giro for desfeito). */
+function tempoBarra(a) {
+  const f = a.barras.querySelector('.atual i');
+  const x = f && f.getAnimations ? f.getAnimations()[0] : null;
+  return x ? x.currentTime : null;
+}
+
+function mostrarTela(a, j, estatico = false) {
   const d = a.destaques[a.i];
   const s = d.slides[j];
   a.j = j;
   a.tela.classList.remove('vivo');
   a.tela.innerHTML = htmlTela(d, s);
   caber(a);
-  if (MOVIMENTO) {
+  if (MOVIMENTO && !estatico) {
     void a.tela.offsetWidth;
     a.tela.classList.add('vivo');
     animarNumeros(a.tela);
@@ -364,14 +521,70 @@ function avancar(a) {
   if (aberto !== a) return;
   const d = a.destaques[a.i];
   if (a.j < d.slides.length - 1) mostrarTela(a, a.j + 1);
-  else if (a.i < a.destaques.length - 1) mostrarDestaque(a, a.i + 1, 0);
+  else if (a.i < a.destaques.length - 1) irDestaque(a, a.i + 1, 0);
   else fechar();
 }
 
 function voltar(a) {
   if (a.j > 0) mostrarTela(a, a.j - 1);
-  else if (a.i > 0) mostrarDestaque(a, a.i - 1, a.destaques[a.i - 1].slides.length - 1);
+  else if (a.i > 0) irDestaque(a, a.i - 1, a.destaques[a.i - 1].slides.length - 1);
   else mostrarTela(a, 0); // primeira tela: recomeça
+}
+
+// Arrastar para o lado: o cubo segue o dedo e, ao soltar, termina o giro (ou volta) a partir de onde parou.
+function comecarGiro(a, t, dx) {
+  const dir = dx < 0 ? 1 : -1; // para a esquerda: próximo destaque
+  const alvo = a.i + dir;
+  a.raiz.classList.add('girando');
+  if (alvo < 0 || alvo >= a.destaques.length) return { dir, vazio: true };
+  if (!MOVIMENTO) return { dir, alvo, simples: true };
+  acabarCubo(a);
+  const g = { dir, alvo, i0: a.i, j0: a.j, barra: tempoBarra(a), p: 0, face: fotografar(a) };
+  mostrarDestaque(a, alvo, 0, false);
+  return g;
+}
+
+function moverGiro(a, g, dx) {
+  const W = a.palco.offsetWidth;
+  const s = (-dx * g.dir) / W;
+  g.s = s;
+  if (g.simples) return;
+  if (g.vazio) {
+    // não há destaque desse lado: o cubo resiste e volta
+    const r = Math.max(0, s);
+    if (MOVIMENTO) a.palco.style.transform = face3d(W, -g.dir * 14 * (r / (r + 0.35)));
+    return;
+  }
+  g.p = Math.min(1, Math.max(0, s));
+  g.face.style.transform = face3d(W, -90 * g.p * g.dir);
+  a.palco.style.transform = face3d(W, 90 * (1 - g.p) * g.dir);
+  sombraDe(g.face).style.opacity = String(SOMBRA * g.p);
+  sombraDe(a.palco).style.opacity = String(SOMBRA * (1 - g.p));
+}
+
+function soltarGiro(a, g, vel, cancelado) {
+  if (g.vazio || g.simples) {
+    if (g.simples && !cancelado && g.s * a.palco.offsetWidth > 60) mostrarDestaque(a, g.alvo, 0);
+    if (g.vazio && MOVIMENTO && a.palco.style.transform) {
+      const de = a.palco.style.transform;
+      a.palco.style.transform = '';
+      a.palco.animate([{ transform: de }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)' }).onfinish = () =>
+        a.raiz.classList.remove('girando');
+    } else a.raiz.classList.remove('girando');
+    return;
+  }
+  const vs = -vel * g.dir; // px/ms no sentido do giro
+  const fica = !cancelado && (g.p > 0.35 || (vs > 0.4 && g.p > 0.04));
+  const falta = fica ? 1 - g.p : g.p;
+  const ms = Math.max(140, Math.min(GIRO_MS, falta * GIRO_MS * 1.1));
+  girar(a, g, fica ? 1 : 0, ms, () => {
+    if (fica) return marcarVisto(a.destaques[a.i]);
+    // desfeito: o destaque de antes volta, na mesma tela e com a barra onde estava
+    mostrarDestaque(a, g.i0, g.j0, false, true);
+    const f = a.barras.children[g.j0] && a.barras.children[g.j0].firstChild;
+    const x = f && f.getAnimations ? f.getAnimations()[0] : null;
+    if (x && g.barra != null) x.currentTime = g.barra;
+  });
 }
 
 function pausar(a, sim) {
@@ -399,11 +612,11 @@ function ligar(a) {
   a.redimensionar = () => caber(a);
   window.addEventListener('resize', a.redimensionar);
 
-  // toque: curto avança/volta pelo lado; segurar pausa; arrastar para baixo fecha
+  // toque: curto avança/volta pelo lado; segurar pausa; arrastar para baixo fecha; para o lado troca de destaque
   let toque = null;
   a.palco.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0 || ev.target.closest('button, a')) return;
-    toque = { x: ev.clientX, y: ev.clientY, t: performance.now(), id: ev.pointerId, dy: 0, segurou: false };
+    toque = { x: ev.clientX, y: ev.clientY, t: performance.now(), id: ev.pointerId, dy: 0, segurou: false, rastro: [] };
     toque.timer = setTimeout(() => {
       if (!toque) return;
       toque.segurou = true;
@@ -412,12 +625,20 @@ function ligar(a) {
   });
   a.palco.addEventListener('pointermove', (ev) => {
     if (!toque || ev.pointerId !== toque.id) return;
+    const dx = ev.clientX - toque.x;
     const dy = ev.clientY - toque.y;
-    if (!toque.arrastando && dy > 10 && Math.abs(dy) > Math.abs(ev.clientX - toque.x)) {
-      toque.arrastando = true;
+    if (!toque.arrastando && !toque.giro && Math.max(Math.abs(dx), dy) > 10) {
       clearTimeout(toque.timer);
       a.palco.setPointerCapture(ev.pointerId);
       a.raiz.classList.add('arrastando', 'segurando');
+      if (dy > Math.abs(dx)) toque.arrastando = true;
+      else toque.giro = comecarGiro(a, toque, dx);
+    }
+    if (toque.giro) {
+      toque.rastro.push({ x: ev.clientX, t: performance.now() });
+      if (toque.rastro.length > 6) toque.rastro.shift();
+      moverGiro(a, toque.giro, dx);
+      return;
     }
     if (toque.arrastando) {
       toque.dy = Math.max(0, dy);
@@ -431,6 +652,12 @@ function ligar(a) {
     toque = null;
     clearTimeout(t.timer);
     a.raiz.classList.remove('segurando', 'arrastando');
+    if (t.giro) {
+      // velocidade dos últimos ~100 ms (px/ms)
+      const r = t.rastro.filter((p) => performance.now() - p.t < 100);
+      const vel = r.length > 1 ? (r[r.length - 1].x - r[0].x) / Math.max(1, r[r.length - 1].t - r[0].t) : 0;
+      return soltarGiro(a, t.giro, vel, ev.type === 'pointercancel');
+    }
     if (t.arrastando) {
       const vel = t.dy / Math.max(1, performance.now() - t.t);
       if (t.dy > 110 || vel > 0.6) return fechar();
@@ -509,6 +736,31 @@ function htmlTexto(d, s) {
     return `<h3>${esc(s.titulo)}</h3><ul>${s.livros
       .map((l) => `<li><strong>${esc(l.autor)}</strong>, <em>${esc(l.titulo)}</em>${l.base ? ': livro-base' : l.nota ? `: ${esc(l.nota)}` : ''}</li>`)
       .join('')}</ul>`;
+  }
+  if (s.tipo === 'dt-lista') {
+    // a data escrita por extenso no começo de cada linha; o texto já vem escapado do gerador
+    const quando = (t) => {
+      const d = t.faixa || (t.topo === 'até' ? `até ${t.dia} ${t.mes}` : `${t.dia} ${t.mes}`);
+      return [d, t.hora].filter(Boolean).map(esc).join(', ');
+    };
+    return `<h3>${esc(s.titulo)}</h3>${s.sub ? `<p>${s.sub}</p>` : ''}<ul>${s.itens
+      .map((t) => `<li><b>${quando(t)}</b>: ${t.texto}</li>`)
+      .join('')}</ul>`;
+  }
+  if (s.tipo === 'lv-lista') {
+    // referência já escapada pelo gerador (negrito no título)
+    return `<h3>${esc(s.nome)}: livros do edital${s.parte ? ` (parte ${esc(s.parte)})` : ''}</h3><ul>${s.livros
+      .map((l) => `<li>${l.base ? '<b>Comece por este:</b> ' : ''}${l.ref}</li>`)
+      .join('')}</ul>`;
+  }
+  if (s.tipo === 'lv-temas') {
+    return `<h3>${esc(s.nome)}: ${esc(s.titulo.toLowerCase())}</h3><ol>${s.itens
+      .map(
+        (t) => `<li><b>${esc(t.nome)}</b> (${t.media ? `${fmt1(t.media)} por prova` : 'não caiu'}): ${
+          t.grupos.map((g) => (g.livro ? `${esc(g.livro)}, ${esc(g.caps)}` : esc(g.nota))).join('; ') || '—'
+        }</li>`
+      )
+      .join('')}</ol>${s.nota ? `<p>${s.nota}</p>` : ''}`;
   }
   if (s.tipo === 'abertura') return s.html;
   if (s.tipo === 'texto') return s.html;
