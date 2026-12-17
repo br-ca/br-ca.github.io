@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO, BASE, ir } from './nucleo.js?v=20261217g';
+import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261217h';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
@@ -124,7 +124,8 @@ async function enviarOnline(ctx, id, pid) {
   const s = lerDesafios();
   const rec = s.lista[id];
   const p = rec && rec.pessoas.find((x) => x.pid === pid);
-  if (!p) return;
+  // sem nome é a cópia de outro aparelho que ainda não recebeu o nome pela conta: não vai ao placar
+  if (!p || p.nome === 'Sem nome') return;
   const bloco = blocoDe(rec, p);
   if (rec.online === bloco) return; // já está lá assim
   try {
@@ -149,7 +150,8 @@ async function buscarOnline(ctx, id, euPid) {
   let mudou = false;
   for (const b of blocos.slice(0, 60)) {
     const p = lerBloco(b, rec.questoes);
-    if (!p || p.pid === euPid) continue;
+    // "Sem nome" só existiu como cópia duplicada de quem entrou pela conta em outro aparelho
+    if (!p || p.pid === euPid || p.nome === 'Sem nome') continue;
     const i = rec.pessoas.findIndex((x) => x.pid === p.pid);
     if (i < 0) {
       rec.pessoas.push(p);
@@ -240,6 +242,19 @@ export function mesclar(rec, pessoas, euPid) {
 
 /** Põe (ou atualiza) no placar o resultado desta tentativa, feita neste aparelho. */
 function registrarTentativa(s, t) {
+  // A tentativa guarda com que código de pessoa e nome entrou no placar. Ela vai junto para outro aparelho
+  // (conta Google); lá, este navegador adota esse código, em vez de aparecer de novo como outra pessoa.
+  if (RE_PID.test(t.dpid || '') && t.dpid !== s.eu.pid) {
+    // (a cópia que este aparelho já tinha posto no placar para esta mesma tentativa não conta: é a duplicada)
+    const jaParticipo = Object.values(s.lista).some((r) => (r.pessoas || []).some((p) => p.pid === s.eu.pid && p.tid !== t.id));
+    if (!jaParticipo) {
+      const r = s.lista[t.desafio];
+      if (r) r.pessoas = r.pessoas.filter((p) => !(p.pid === s.eu.pid && p.tid === t.id));
+      s.eu.pid = t.dpid;
+      if (!s.eu.nome && t.dnome) s.eu.nome = limparNome(t.dnome);
+    }
+  }
+  const nomeAntes = s.lista[t.desafio] && (s.lista[t.desafio].pessoas.find((p) => p.pid === s.eu.pid) || {}).nome;
   const rec = s.lista[t.desafio] || {
     id: t.desafio,
     materia: t.materia,
@@ -247,14 +262,28 @@ function registrarTentativa(s, t) {
     cronometro: !!(t.config && t.config.cronometro),
     pessoas: [],
   };
-  const eu = { pid: s.eu.pid, nome: s.eu.nome || 'Sem nome', dur: Math.round(t.duracao_s || 0), resp: { ...(t.respostas || {}) }, tid: t.id };
+  const nome = s.eu.nome || (nomeAntes !== 'Sem nome' && nomeAntes) || limparNome(t.dnome) || 'Sem nome';
+  const eu = { pid: s.eu.pid, nome, dur: Math.round(t.duracao_s || 0), resp: { ...(t.respostas || {}) }, tid: t.id };
   const i = rec.pessoas.findIndex((p) => p.pid === s.eu.pid);
   if (i >= 0) rec.pessoas[i] = eu;
   else rec.pessoas.push(eu);
   rec.visto = Date.now();
   s.lista[rec.id] = rec;
   gravarDesafios(s);
+  marcarTentativa(t.id, s.eu.pid, nome);
   return rec;
+}
+
+/** Anota na tentativa (no histórico, que a conta Google sincroniza) o código e o nome no placar. */
+function marcarTentativa(tid, pid, nome) {
+  const hist = lerHistorico();
+  const x = hist.tentativas.find((y) => y.id === tid);
+  const semNome = !nome || nome === 'Sem nome';
+  if (!x || (x.dpid && x.dpid !== pid) || (!x.dpid && semNome) || (x.dpid === pid && (x.dnome === nome || semNome))) return;
+  x.dpid = pid;
+  if (nome && nome !== 'Sem nome') x.dnome = nome;
+  x.atualizada = Date.now(); // para esta versão prevalecer ao juntar com a cópia da conta
+  gravarHistorico(hist);
 }
 
 // ---------------------------------------------------------------------------
@@ -450,6 +479,7 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
     const meu = r.pessoas.find((p) => p.pid === s.eu.pid);
     if (meu && meu.nome !== nome) {
       meu.nome = nome;
+      if (meu.tid) marcarTentativa(meu.tid, meu.pid, nome);
       const s2 = lerDesafios();
       s2.lista[r.id] = r;
       gravarDesafios(s2);

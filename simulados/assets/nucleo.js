@@ -246,6 +246,8 @@ export function sanearTentativa(t) {
   }
   if (t.papel) limpa.papel = true; // resolvida no papel, respostas lançadas depois no cartão
   if (typeof t.desafio === 'string' && RE_DESAFIO.test(t.desafio)) limpa.desafio = t.desafio; // desafio entre amigos (desafio.js)
+  if (limpa.desafio && typeof t.dpid === 'string' && /^[a-z0-9]{6}$/.test(t.dpid)) limpa.dpid = t.dpid; // código no placar
+  if (limpa.desafio && typeof t.dnome === 'string' && t.dnome.length <= 24) limpa.dnome = t.dnome; // nome no placar
   // segundos em cada questão (modo "Uma por vez")
   if (t.tempos && typeof t.tempos === 'object') {
     const tp = {};

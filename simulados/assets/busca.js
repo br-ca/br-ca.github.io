@@ -2,7 +2,7 @@
 // com filtro de prova, tema/subtema e "só inéditas"; o resultado vira um simulado. Este arquivo só é
 // baixado quando alguém abre a busca. O índice (texto sem acentos de cada questão) é montado aos
 // pedaços, devolvendo a vez ao navegador a cada ~50 ms, para a página não travar.
-import { urlDaRota } from './nucleo.js?v=20261217g';
+import { urlDaRota } from './nucleo.js?v=20261217h';
 
 const POR_PAGINA = 30;
 // escolhas mantidas enquanto a página fica aberta
