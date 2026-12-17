@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO, BASE, ir } from './nucleo.js?v=20261217f';
+import { MATERIAS, RE_DESAFIO, BASE, ir } from './nucleo.js?v=20261217g';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
@@ -314,7 +314,7 @@ function htmlPlacar(ctx, rec, euPid) {
         const cel = rqs
           .map((rq) => {
             const cls = rq > 0.0001 ? 'pos' : rq < -0.0001 ? 'neg' : 'zero';
-            return `<td class="dq dq-${cls}${rq === max && rqs.some((x) => x !== max) ? ' dq-top' : ''}">${fmtRQ(rq)}</td>`;
+            return `<td class="dq-c dq-${cls}${rq === max && rqs.some((x) => x !== max) ? ' dq-top' : ''}">${fmtRQ(rq)}</td>`;
           })
           .join('');
         const itens = linhasDeItens(ctx, q, pessoas);
@@ -349,7 +349,7 @@ function htmlPlacar(ctx, rec, euPid) {
 function linhasDeItens(ctx, q, pessoas) {
   const { N } = ctx;
   const SR = { pos: 'certo', neg: 'errado', zero: 'em branco', anul: 'anulado' };
-  const celula = (txt, cls) => `<td class="dq dq-m dq-${cls}" title="${SR[cls]}">${txt}<span class="sr-only"> (${SR[cls]})</span></td>`;
+  const celula = (txt, cls) => `<td class="dq-c dq-m dq-${cls}" title="${SR[cls]}">${txt}<span class="sr-only"> (${SR[cls]})</span></td>`;
   let discutir = 0;
   let html = '';
   if (q.t === 'A') {
