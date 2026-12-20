@@ -3,7 +3,7 @@
 // planilha. Se a planilha não responder, a janela oferece o formulário do Google, com o texto já preenchido.
 // Só é baixado quando alguém abre a janela.
 
-import { Planilha } from './planilha.js?v=20261220f';
+import { Planilha } from './planilha.js?v=20261220g';
 
 const MAX = 2000;
 const RE_EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,100}\.[a-z]{2,}$/i;

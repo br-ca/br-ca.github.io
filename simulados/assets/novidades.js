@@ -17,6 +17,7 @@ export const NOVIDADES = [
       'O menu de baixo ficou mais baixo, e sobra mais tela para o conteúdo.',
       'Na primeira visita, o tour abre sozinho. O nome do site no alto ficou menor e cabe inteiro em celulares estreitos.',
       'No celular, o cabeçalho, o menu de baixo e a escolha da prova ficaram mais baixos.',
+      'O novo simulado já vem com "Só questões inéditas para você" marcado. Quem desmarcar continua com a sua escolha.',
     ],
   },
   {

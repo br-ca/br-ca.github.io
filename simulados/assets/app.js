@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261220f';
-import { Nuvem } from './nuvem.js?v=20261220f';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261220f';
-import { brCode, qrSvg } from './pix.js?v=20261220f';
-import * as C from './caderno.js?v=20261220f';
+import * as N from './nucleo.js?v=20261220g';
+import { Nuvem } from './nuvem.js?v=20261220g';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261220g';
+import { brCode, qrSvg } from './pix.js?v=20261220g';
+import * as C from './caderno.js?v=20261220g';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -441,9 +441,11 @@ function configInicial() {
   const u = E.prefs.ultimaConfig;
   if (u && E.manifest.materias.some((m) => m.id === u.materia)) {
     const { origem, ...base } = u; // um simulado especial (caderno, tema, prova completa) não vira o padrão
-    return { ...configPadrao(u.materia), ...base };
+    const c = { ...configPadrao(u.materia), ...base };
+    if (c.soIneditas === undefined) c.soIneditas = true; // sem escolha anterior: só inéditas (quem desmarcou fica como estava)
+    return c;
   }
-  return configPadrao();
+  return { ...configPadrao(), soIneditas: true }; // padrão: só questões inéditas para a pessoa
 }
 
 /** Questões de uma prova que você já resolveu. */
@@ -494,7 +496,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261220f').catch((e) => {
+    modDicas = import('./dicas.js?v=20261220g').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -557,7 +559,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261220f');
+    const L = await import('./legal.js?v=20261220g');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -668,7 +670,7 @@ function viewInicio() {
         </div>
         <div class="campo campo-ineditas">
           <label class="opcao"><input type="checkbox" id="cfg-ineditas"> Só questões inéditas para você</label>
-          <p class="nota-anos">Sem marcar, o sorteio já começa pelas inéditas e só completa com as que você resolveu há mais tempo.</p>
+          <p class="nota-anos">Desmarcado, o sorteio ainda começa pelas inéditas e só completa com as que você resolveu há mais tempo.</p>
         </div>
       </div>
 
@@ -856,8 +858,16 @@ function viewInicio() {
     const ineditas = pool.filter((q) => !vistosAgora[q.id]).length;
     if (!pool.length) {
       elResumo.innerHTML = cfg.soIneditas
-        ? '<span class="aviso-txt">Nenhuma questão inédita com essas escolhas. Amplie os anos ou os temas, ou desmarque "só inéditas".</span>'
+        ? '<span class="aviso-txt">Nenhuma questão inédita com essas escolhas. Amplie os anos ou os temas.</span> <button type="button" class="link-btn" id="cfg-incluir">Incluir as já resolvidas</button>'
         : '<span class="aviso-txt">Nenhuma questão com essas escolhas. Amplie os anos ou os temas.</span>';
+      const inc = elResumo.querySelector('#cfg-incluir');
+      if (inc) {
+        inc.addEventListener('click', () => {
+          document.getElementById('cfg-ineditas').checked = false;
+          cfg.soIneditas = false;
+          atualizarResumo();
+        });
+      }
       return;
     }
     let txt = cfg.soIneditas
@@ -876,7 +886,7 @@ function viewInicio() {
     const b = ev.target.closest('.mat-card');
     if (!b) return;
     if (b.dataset.mat !== cfg.materia) {
-      const anterior = { n: cfg.n, cronometro: cfg.cronometro, tipos: cfg.tipos };
+      const anterior = { n: cfg.n, cronometro: cfg.cronometro, tipos: cfg.tipos, soIneditas: cfg.soIneditas };
       Object.assign(cfg, configPadrao(b.dataset.mat), anterior);
       desenharMateria();
       atualizarResumo();
@@ -1246,7 +1256,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261220f').catch((e) => {
+      modTour = import('./tour.js?v=20261220g').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2378,7 +2388,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261220f').catch((e) => {
+    modLevar = import('./levar.js?v=20261220g').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2405,7 +2415,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261220f').catch((e) => {
+      modBusca = import('./busca.js?v=20261220g').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2428,7 +2438,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261220f').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261220g').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -4546,7 +4556,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261220f');
+  if (!modDrive) modDrive = import('./drive.js?v=20261220g');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4742,7 +4752,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261220f')
+    modPlanilha = import('./planilha.js?v=20261220g')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
