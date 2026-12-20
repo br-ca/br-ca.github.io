@@ -1658,15 +1658,17 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
 
   /* montar o simulado */
   body[data-rota="inicio"] .passos { margin: 8px 12px 0; }
-  body[data-rota="inicio"] .passo-btn { min-height: 42px; gap: 1px; padding: 4px 2px; font-size: 0.8125rem; }
-  body[data-rota="inicio"] .passo { padding: 10px 14px 2px; }
-  body[data-rota="inicio"] .passo-tit { font-size: 1rem; margin-bottom: 6px; }
+  body[data-rota="inicio"] .passo-btn { min-height: 34px; gap: 0; padding: 3px 2px; font-size: 0.75rem; line-height: 1.15; }
+  body[data-rota="inicio"] .passo-n { width: 15px; height: 15px; font-size: 0.625rem; }
+  body[data-rota="inicio"] .passo { padding: 8px 12px 2px; }
+  body[data-rota="inicio"] .passo-tit { font-size: 0.9375rem; margin-bottom: 4px; }
   /* duas colunas quando o nome mais comprido ("Macroeconomia") cabe; em telas mais estreitas, uma por linha */
-  body[data-rota="inicio"] .materias { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; margin-bottom: 0; }
-  body[data-rota="inicio"] .mat-card { padding: 10px 10px; gap: 8px; }
+  body[data-rota="inicio"] .materias { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 6px; margin-bottom: 0; }
+  body[data-rota="inicio"] .mat-card { padding: 7px 9px; gap: 7px; }
   body[data-rota="inicio"] .mat-card:last-child { grid-column: 1 / -1; }
-  body[data-rota="inicio"] .mat-nome { font-size: 0.875rem; }
-  body[data-rota="inicio"] .mat-bolha { width: 18px; height: 18px; }
+  body[data-rota="inicio"] .mat-nome { font-size: 0.8125rem; }
+  body[data-rota="inicio"] .mat-bolha { width: 16px; height: 16px; }
+  body[data-rota="inicio"] .mat-bolha::after { width: 8px; height: 8px; }
   body[data-rota="inicio"] .oficial { margin-top: 8px; padding-top: 8px; gap: 4px 12px; }
   body[data-rota="inicio"] .oficial-txt { font-size: 0.875rem; }
   body[data-rota="inicio"] .oficial-txt .mudo { font-size: 0.75rem; }
@@ -1707,8 +1709,8 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
 @media (max-width: 600px) and (max-height: 780px) {
   body[data-rota="inicio"] .atrativos { display: none; }
   body[data-rota="inicio"] .oficial-txt .mudo { display: none; }
-  body[data-rota="inicio"] .passo-btn { min-height: 38px; }
-  body[data-rota="inicio"] .mat-card { padding-top: 8px; padding-bottom: 8px; }
+  body[data-rota="inicio"] .passo-btn { min-height: 32px; }
+  body[data-rota="inicio"] .mat-card { padding-top: 6px; padding-bottom: 6px; }
   body[data-rota="inicio"] .destaques { margin-top: 2px; }
 }
 @keyframes folha-entra { from { opacity: 0.6; transform: translateY(40px); } }
