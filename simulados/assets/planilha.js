@@ -2,7 +2,7 @@
 // da comunidade. Mesma interface de estatísticas do Supabase (nuvem.js), para o app usar uma ou outra.
 // Só é baixado quando precisa: ao entregar um simulado, na correção e no placar de um desafio.
 
-import { respostaCompacta } from './nucleo.js?v=20261217o';
+import { respostaCompacta } from './nucleo.js?v=20261220a';
 
 export class Planilha {
   constructor(url) {

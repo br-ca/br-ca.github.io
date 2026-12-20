@@ -1629,6 +1629,82 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .modal { max-width: none; max-height: 92vh; max-height: 92dvh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; animation-name: folha-entra; }
   .modal-acoes { border-radius: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 }
+/* celular: a página inicial mais compacta, para o "Qual prova?" e os botões já aparecerem na primeira tela */
+@media (max-width: 600px) {
+  body[data-rota="inicio"] .site-main { padding-top: 10px; }
+  body[data-rota="inicio"] .page-title { font-size: 1.5rem; }
+  body[data-rota="inicio"] .inicio-topo { margin-bottom: 8px; }
+  body[data-rota="inicio"] .inicio-topo .page-title { margin-bottom: 4px; }
+  body[data-rota="inicio"] .atrativos { gap: 1px 14px; margin: 0; font-size: 0.8125rem; line-height: 1.5; }
+  body[data-rota="inicio"] .atrativos svg { width: 12px; height: 12px; }
+  body[data-rota="inicio"] .atrativos li { gap: 5px; }
+  /* só a primeira frase; o resto está no cartão "Como funciona" */
+  body[data-rota="inicio"] .atrativos li:nth-child(n+2) { display: none; }
+  /* Dicas: o título à esquerda e os círculos ao lado, numa linha só */
+  body[data-rota="inicio"] .destaques { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
+  body[data-rota="inicio"] .destaques .dq-cab { flex: none; flex-direction: column; align-items: flex-start; gap: 0; margin: 0; width: 64px; line-height: 1.5; }
+  body[data-rota="inicio"] .destaques #dq-home { flex: 1; min-width: 0; }
+  body[data-rota="inicio"] .destaques .dq-vaga { min-height: 63px; }
+  body[data-rota="inicio"] .destaques .dq-lista { padding: 4px 6px 3px; }
+  body[data-rota="inicio"] .destaques .dq { width: 52px; gap: 3px; }
+  body[data-rota="inicio"] .destaques .dq-aro { width: 40px; height: 40px; }
+  body[data-rota="inicio"] .destaques .dq-ico { width: 20px; height: 20px; }
+
+  /* montar o simulado */
+  body[data-rota="inicio"] .passos { margin: 8px 12px 0; }
+  body[data-rota="inicio"] .passo-btn { min-height: 42px; gap: 1px; padding: 4px 2px; font-size: 0.8125rem; }
+  body[data-rota="inicio"] .passo { padding: 10px 14px 2px; }
+  body[data-rota="inicio"] .passo-tit { font-size: 1rem; margin-bottom: 6px; }
+  /* duas colunas quando o nome mais comprido ("Macroeconomia") cabe; em telas mais estreitas, uma por linha */
+  body[data-rota="inicio"] .materias { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; margin-bottom: 0; }
+  body[data-rota="inicio"] .mat-card { padding: 10px 10px; gap: 8px; }
+  body[data-rota="inicio"] .mat-card:last-child { grid-column: 1 / -1; }
+  body[data-rota="inicio"] .mat-nome { font-size: 0.875rem; }
+  body[data-rota="inicio"] .mat-bolha { width: 18px; height: 18px; }
+  body[data-rota="inicio"] .oficial { margin-top: 8px; padding-top: 8px; gap: 4px 12px; }
+  body[data-rota="inicio"] .oficial-txt { font-size: 0.875rem; }
+  body[data-rota="inicio"] .oficial-txt .mudo { font-size: 0.75rem; }
+  body[data-rota="inicio"] .oficial-acoes { flex-wrap: nowrap; gap: 6px; }
+  @media (max-width: 359px) { body[data-rota="inicio"] .oficial-acoes { flex-wrap: wrap; } }
+  body[data-rota="inicio"] .oficial-acoes .btn { padding-left: 6px; padding-right: 6px; font-size: 0.8125rem; white-space: nowrap; }
+  body[data-rota="inicio"] .oficial-acoes select { padding-left: 8px; }
+  body[data-rota="inicio"] .assist-pe { padding: 8px 14px 10px; gap: 6px; margin-top: 6px; }
+  body[data-rota="inicio"] .assist-resumo { flex-basis: 100%; gap: 0; }
+  body[data-rota="inicio"] .assist-conf, body[data-rota="inicio"] .resumo-pool { font-size: 0.75rem; line-height: 1.4; }
+  body[data-rota="inicio"] .resumo-pool { font-size: 0.6875rem; letter-spacing: -0.005em; }
+  body[data-rota="inicio"] .busca-atalho .oficial-txt .mudo { display: none; }
+  /* no primeiro passo, a prova escolhida já está à vista logo acima: o rodapé fica só com a contagem */
+  body[data-rota="inicio"] .assistente:has(.passo[data-passo="0"]:not([hidden])) .assist-conf { display: none; }
+
+  /* último passo (tipo de questão, número e cronômetro): menos espaço entre os grupos */
+  body[data-rota="inicio"] .grade-3 .campo { margin-bottom: 10px; }
+  body[data-rota="inicio"] .assistente .rotulo { margin-bottom: 4px; }
+  body[data-rota="inicio"] .assistente .opcao { margin: 5px 0; }
+  body[data-rota="inicio"] .campo-ineditas { padding-top: 8px; margin-top: 0; }
+  body[data-rota="inicio"] .campo-ineditas .nota-anos { margin-top: 4px; }
+
+  /* a primeira visita: o cartão "Como funciona" fica mais baixo e desce para depois do "Montar o simulado" */
+  body[data-rota="inicio"] #app:has(> .guia-inicio) { display: flex; flex-direction: column; }
+  body[data-rota="inicio"] #app > .guia-inicio { order: 3; margin: 16px 0 0; padding: 14px; }
+  body[data-rota="inicio"] #app > .sobre-site { order: 4; }
+  body[data-rota="inicio"] .guia-fig { display: none; }
+  body[data-rota="inicio"] .guia-blocos { gap: 6px; }
+  body[data-rota="inicio"] .guia-bloco { padding: 8px 12px 10px; gap: 1px; font-size: 0.8125rem; line-height: 1.4; }
+  body[data-rota="inicio"] .guia-pe { margin-top: 10px; gap: 8px; }
+  body[data-rota="inicio"] .guia-rodape { font-size: 0.8125rem; line-height: 1.4; }
+}
+/* celulares estreitos: a faixa do Pix cabe numa linha só (a 360 px ela quebrava em duas) */
+@media (max-width: 380px) {
+  .faixa-inner { font-size: 0.8125rem; gap: 2px 8px; }
+}
+/* telas mais baixas (a maioria dos celulares, com a barra do navegador): um pouco mais compacto ainda */
+@media (max-width: 600px) and (max-height: 780px) {
+  body[data-rota="inicio"] .atrativos { display: none; }
+  body[data-rota="inicio"] .oficial-txt .mudo { display: none; }
+  body[data-rota="inicio"] .passo-btn { min-height: 38px; }
+  body[data-rota="inicio"] .mat-card { padding-top: 8px; padding-bottom: 8px; }
+  body[data-rota="inicio"] .destaques { margin-top: 2px; }
+}
 @keyframes folha-entra { from { opacity: 0.6; transform: translateY(40px); } }
 @media (max-width: 380px) {
   .brand-name { font-size: 1rem; }

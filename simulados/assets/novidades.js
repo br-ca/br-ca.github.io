@@ -8,6 +8,15 @@
 
 export const NOVIDADES = [
   {
+    versao: '2.3',
+    data: '2026-12-20',
+    titulo: 'Página inicial mais compacta no celular',
+    itens: [
+      'No celular, a escolha da prova e os botões Começar já e Próximo aparecem logo na primeira tela, sem rolar.',
+      'As Dicas ficam numa linha só, e as provas em duas colunas.',
+    ],
+  },
+  {
     versao: '2.2',
     data: '2026-12-17',
     titulo: 'Entrar com Google, placar online e sugestões',
