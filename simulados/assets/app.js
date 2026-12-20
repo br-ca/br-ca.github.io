@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261220c';
-import { Nuvem } from './nuvem.js?v=20261220c';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261220c';
-import { brCode, qrSvg } from './pix.js?v=20261220c';
-import * as C from './caderno.js?v=20261220c';
+import * as N from './nucleo.js?v=20261220d';
+import { Nuvem } from './nuvem.js?v=20261220d';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261220d';
+import { brCode, qrSvg } from './pix.js?v=20261220d';
+import * as C from './caderno.js?v=20261220d';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -129,7 +129,11 @@ function carregarBanco(mat) {
     bancosPedidos[mat] = (async () => {
       const info = E.manifest.materias.find((m) => m.id === mat);
       if (!info) throw new Error('Matéria desconhecida: ' + mat);
-      const qs = await buscarJSON('data/' + info.arquivo);
+      // uma falha de rede passageira não derruba o pedido: tenta mais uma vez antes de desistir
+      const qs = await buscarJSON('data/' + info.arquivo).catch(async () => {
+        await new Promise((ok) => setTimeout(ok, 800));
+        return buscarJSON('data/' + info.arquivo);
+      });
       E.bancos[mat] = qs;
       for (const q of qs) E.porId[q.id] = q;
       recorrigirHistorico(mat);
@@ -137,6 +141,15 @@ function carregarBanco(mat) {
     })().finally(() => delete bancosPedidos[mat]);
   }
   return bancosPedidos[mat];
+}
+
+/** Como carregarBanco, para quem responde a um clique: se falhar, avisa e devolve null (sem erro solto). */
+function bancoOuNada(mat) {
+  return carregarBanco(mat).catch((e) => {
+    console.warn('Não foi possível carregar as questões:', e);
+    toast('Não foi possível carregar as questões. Confira a conexão e tente de novo.', 'erro');
+    return null;
+  });
 }
 
 /**
@@ -481,7 +494,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261220c').catch((e) => {
+    modDicas = import('./dicas.js?v=20261220d').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -493,7 +506,8 @@ const ctxDicas = () => ({ app, praticar: praticarDica });
 
 /** "Treine o que mais cai": um simulado com os temas e anos do destaque. */
 async function praticarDica(a) {
-  const banco = await carregarBanco(a.materia);
+  const banco = await bancoOuNada(a.materia);
+  if (!banco) return;
   const ult = E.prefs.ultimaConfig || {};
   const base = configPadrao(a.materia);
   const cfg = {
@@ -543,7 +557,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261220c');
+    const L = await import('./legal.js?v=20261220d');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -824,7 +838,17 @@ function viewInicio() {
     }
     elResumo.textContent = 'Carregando questões…';
     const mat = cfg.materia;
-    const banco = await carregarBanco(mat);
+    let banco;
+    try {
+      banco = await carregarBanco(mat);
+    } catch (e) {
+      console.warn('Não foi possível carregar as questões:', e);
+      if (mat !== cfg.materia) return;
+      elResumo.innerHTML =
+        '<span class="aviso-txt">Não foi possível carregar as questões. Confira a conexão.</span> <button type="button" class="link-btn" id="cfg-tentar">Tentar de novo</button>';
+      elResumo.querySelector('#cfg-tentar').addEventListener('click', atualizarResumo);
+      return;
+    }
     if (mat !== cfg.materia) return; // trocou de matéria durante o carregamento
     const vistosAgora = N.questoesVistas(N.lerHistorico());
     pool = N.filtrarBanco(banco, cfg, vistosAgora);
@@ -937,14 +961,18 @@ function viewInicio() {
   document.getElementById('btn-oficial').addEventListener('click', async () => {
     const mat = cfg.materia;
     const ano = Number(elOfAno.value);
-    const qs = (await carregarBanco(mat)).filter((q) => q.a === ano).sort((a, b) => a.n - b.n);
+    const banco = await bancoOuNada(mat);
+    if (!banco) return;
+    const qs = banco.filter((q) => q.a === ano).sort((a, b) => a.n - b.n);
     comecarSimulado({ ...configPadrao(mat), anoIni: ano, anoFim: ano, n: qs.length, cronometro: true, origem: 'oficial' }, qs);
   });
   // prova resolvida no papel (impressa daqui ou o caderno da ANPEC): só o cartão-resposta, sem cronômetro
   document.getElementById('btn-papel').addEventListener('click', async () => {
     const mat = cfg.materia;
     const ano = Number(elOfAno.value);
-    const qs = (await carregarBanco(mat)).filter((q) => q.a === ano).sort((a, b) => a.n - b.n);
+    const banco = await bancoOuNada(mat);
+    if (!banco) return;
+    const qs = banco.filter((q) => q.a === ano).sort((a, b) => a.n - b.n);
     comecarSimulado({ ...configPadrao(mat), anoIni: ano, anoFim: ano, n: qs.length, cronometro: false, origem: 'oficial' }, qs, { papel: true });
   });
   document.getElementById('form-busca').addEventListener('submit', (ev) => {
@@ -1208,7 +1236,9 @@ async function testarCincoQuestoes(mat) {
   const escolhida = document.querySelector('#cfg-materia [aria-checked="true"]');
   const m = E.manifest.materias.some((x) => x.id === mat) ? mat : escolhida ? escolhida.dataset.mat : configInicial().materia;
   const base = { ...configPadrao(m), n: 5 };
-  return comecarSimulado(base, N.filtrarBanco(await carregarBanco(base.materia), base), { padrao: false });
+  const banco = await bancoOuNada(base.materia);
+  if (!banco) return false; // o tour avisa que não deu para começar
+  return comecarSimulado(base, N.filtrarBanco(banco, base), { padrao: false });
 }
 
 // o tour guiado (tour.js e tour.css) só é baixado quando alguém pede
@@ -1216,7 +1246,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261220c').catch((e) => {
+      modTour = import('./tour.js?v=20261220d').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2348,7 +2378,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261220c').catch((e) => {
+    modLevar = import('./levar.js?v=20261220d').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2375,7 +2405,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261220c').catch((e) => {
+      modBusca = import('./busca.js?v=20261220d').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2398,7 +2428,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261220c').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261220d').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2998,6 +3028,10 @@ function htmlAvisoRecorrecao(t) {
     .filter((n) => n > 0)
     .sort((a, b) => a - b);
   const quais = nums.length ? ` (${nums.length > 1 ? 'questões' : 'questão'} ${nums.join(', ')})` : '';
+  // o banco é o mesmo da entrega (ou a entrega não anotou a versão): não foi o gabarito que mudou, a nota guardada é que não batia
+  if (!t.versaoBanco || t.versaoBanco === E.manifest.versao) {
+    return `<div class="aviso aviso-recorrecao nao-imprimir"><strong>Nota recalculada.</strong> A nota guardada não batia com as suas respostas${quais}. Nota guardada: ${N.fmtNum(rc.rp10Original)}; recalculada: ${N.fmtNum(t.resultado.rp10)}.</div>`;
+  }
   return `<div class="aviso aviso-recorrecao nao-imprimir"><strong>Nota recalculada.</strong> O gabarito de
     ${rc.questoes.length > 1 ? `${rc.questoes.length} questões` : 'uma questão'} deste simulado${quais} foi corrigido
     depois da entrega. Nota na entrega: ${N.fmtNum(rc.rp10Original)}; com o gabarito corrigido:
@@ -3382,7 +3416,7 @@ function abrirAnotacao(id, aoMudar) {
 
 /** Começa um simulado só com estas questões do caderno (mesma prova, correção e histórico). */
 async function comecarDoCaderno(mat, ids, cronometro = false) {
-  await carregarBanco(mat);
+  if (!(await bancoOuNada(mat))) return;
   const pool = ids.map((id) => E.porId[id]).filter(Boolean);
   if (!pool.length) return toast('Nenhuma questão disponível.', 'erro');
   // padrão: só os itens pendentes; os já acertados aparecem respondidos, como contexto
@@ -4131,7 +4165,8 @@ async function viewDesempenho() {
     if (!b) return;
     if (b.dataset.praticar) {
       const [m, tc] = b.dataset.praticar.split('|');
-      const banco = await carregarBanco(m);
+      const banco = await bancoOuNada(m);
+      if (!banco) return;
       const ult = E.prefs.ultimaConfig || {};
       const cfg = { ...configPadrao(m), temas: [tc], cronometro: ult.cronometro !== false, origem: 'tema' };
       const pool = N.filtrarBanco(banco, cfg);
@@ -4193,7 +4228,9 @@ function ligarSeusDados() {
     const arquivos = [...ev.target.files];
     ev.target.value = '';
     if (!arquivos.length) return;
-    const antes = new Set(N.lerHistorico().tentativas.map((t) => t.id));
+    const existentes = new Map(N.lerHistorico().tentativas.map((t) => [t.id, t.atualizada || t.fim || 0]));
+    const antes = new Set(existentes.keys());
+    const info = {}; // info.ajustadas: simulados do arquivo cuja nota não batia com as marcas
     const lidas = [];
     const ruins = [];
     let cadNovas = 0;
@@ -4209,7 +4246,7 @@ function ligarSeusDados() {
         // de agora, senão a sincronização com a conta o apagaria de novo.
         const zerado = lerZerado();
         const agora = Date.now();
-        if (lista) lidas.push(...N.sanearTentativas(lista).map((t) => ((t.atualizada || t.fim || 0) <= zerado ? { ...t, atualizada: agora } : t)));
+        if (lista) lidas.push(...N.sanearTentativas(lista, info).map((t) => ((t.atualizada || t.fim || 0) <= zerado ? { ...t, atualizada: agora } : t)));
         if (cad) {
           const limpo = C.sanearCaderno(cad);
           for (const x of Object.values(limpo.itens)) if ((x.atualizado || x.em || 0) <= zerado) x.atualizado = agora;
@@ -4222,20 +4259,31 @@ function ligarSeusDados() {
       }
     }
     const novas = new Set(lidas.map((t) => t.id).filter((id) => !antes.has(id)));
+    // o mesmo simulado, mais recente no arquivo: a versão do arquivo substitui a daqui (como na mesclagem)
+    const trocadas = new Set(lidas.filter((t) => antes.has(t.id) && (t.atualizada || t.fim || 0) > existentes.get(t.id)).map((t) => t.id));
     if (lidas.length) {
       N.gravarHistorico(N.mesclarHistoricos(N.lerHistorico(), { tentativas: lidas }));
+      // confere o que entrou com as respostas e o gabarito (as marcas também podem ter sido mexidas no arquivo)
+      const mats = new Set(lidas.filter((t) => novas.has(t.id) || trocadas.has(t.id)).map((t) => t.materia));
+      await Promise.all([...mats].map((m) => carregarBanco(m).then(() => recorrigirHistorico(m)).catch(() => null)));
       sincronizar();
     }
     const arq = `${arquivos.length} arquivo${arquivos.length === 1 ? '' : 's'}`;
     let msg = novas.size
       ? `${novas.size} simulado${novas.size === 1 ? '' : 's'} novo${novas.size === 1 ? '' : 's'} de ${arq}.`
-      : `Nenhum simulado novo em ${arq}.`;
-    const repetidas = new Set(lidas.map((t) => t.id)).size - novas.size;
+      : trocadas.size
+        ? ''
+        : `Nenhum simulado novo em ${arq}.`;
+    if (trocadas.size) msg += ` ${trocadas.size} simulado${trocadas.size === 1 ? '' : 's'} já existente${trocadas.size === 1 ? ' foi atualizado' : 's foram atualizados'} com a versão mais recente do arquivo.`;
+    // só os que entraram: os ignorados (mais antigos que os daqui) não mudam nada
+    const nAjust = [...(info.ajustadas || [])].filter((id) => novas.has(id) || trocadas.has(id)).length;
+    if (nAjust) msg += ` A nota de ${nAjust} simulado${nAjust === 1 ? '' : 's'} do arquivo não batia com as marcas por questão e foi recalculada.`;
+    const repetidas = new Set(lidas.map((t) => t.id)).size - novas.size - trocadas.size;
     if (repetidas) msg += ` ${repetidas} já estava${repetidas === 1 ? '' : 'm'} no histórico.`;
     if (cadNovas) msg += ` ${cadNovas} anotaç${cadNovas === 1 ? 'ão nova' : 'ões novas'} na Revisão.`;
     if (ruins.length) msg += ` Não foi possível ler: ${ruins.join(', ')}.`;
     if (novas.size && arquivos.length > 1) msg += ' Exporte tudo para guardar em um único arquivo.';
-    toast(msg, ruins.length && !lidas.length ? 'erro' : undefined);
+    toast(msg.trim(), ruins.length && !lidas.length ? 'erro' : undefined);
     viewDesempenho();
   });
   const bs = document.getElementById('btn-sync');
@@ -4498,7 +4546,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261220c');
+  if (!modDrive) modDrive = import('./drive.js?v=20261220d');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4694,7 +4742,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261220c')
+    modPlanilha = import('./planilha.js?v=20261220d')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;

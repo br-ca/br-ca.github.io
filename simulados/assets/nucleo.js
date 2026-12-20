@@ -160,20 +160,35 @@ export function idValido(v) {
   return typeof v === 'string' && RE_ID.test(v) && !(v in Object.prototype);
 }
 
-/** Uma tentativa vinda de fora, limpa; null se não for um simulado entregue válido. */
-export function sanearTentativa(t) {
+/** Nota de uma questão a partir das marcas por item (C certo, E errado, B branco, A anulado), como na correção. */
+function rqDeMarcas(tipo, marcas) {
+  const conta = (x) => marcas.split(x).length - 1;
+  const t = tipo === 'A' || tipo === 'B' ? tipo : marcas.length > 1 ? 'A' : 'B';
+  if (t === 'B') return marcas === 'C' ? 1 : 0;
+  const ni = marcas.length - conta('A');
+  return ni ? (conta('C') - conta('E')) / ni : 0;
+}
+
+/**
+ * Uma tentativa vinda de fora, limpa; null se não for um simulado entregue válido.
+ * A nota não é confiada ao arquivo: sai das marcas de cada questão (rq, total e itens são recalculados).
+ * info (opcional): info.ajustadas (Set) recebe o id das tentativas cuja nota guardada não batia com as marcas.
+ */
+export function sanearTentativa(t, info = null) {
   if (!t || typeof t !== 'object' || !idValido(t.id) || typeof t.materia !== 'string' || !temChave(MATERIAS, t.materia)) return null;
   const r = t.resultado;
   if (!r || typeof r !== 'object' || !Array.isArray(r.det) || !Array.isArray(t.questoes)) return null;
+  let ajustou = false;
   const det = r.det
     .filter((d) => d && typeof d === 'object' && idValido(d.id))
     .slice(0, 100)
     .map((d) => {
       const x = {
         id: d.id,
-        rq: entre(d.rq, -1, 1),
+        rq: rqDeMarcas(d.t, typeof d.marcas === 'string' && /^[CEBA]{1,10}$/.test(d.marcas) ? d.marcas : 'B'),
         marcas: typeof d.marcas === 'string' && /^[CEBA]{1,10}$/.test(d.marcas) ? d.marcas : 'B',
       };
+      if (Math.abs(x.rq - numero(d.rq)) > 1e-6) ajustou = true;
       if (d.t === 'A' || d.t === 'B') x.t = d.t;
       if (typeof d.tc === 'string' && RE_COD.test(d.tc)) x.tc = d.tc;
       return x;
@@ -199,7 +214,34 @@ export function sanearTentativa(t) {
   if (typeof c.busca === 'string') config.busca = c.busca.slice(0, 80);
   const it = r.itens && typeof r.itens === 'object' ? r.itens : {};
   const nu = r.numericas && typeof r.numericas === 'object' ? r.numericas : {};
-  const n = contagem(r.n, 100) || det.length;
+  // totais a partir das marcas (o que o arquivo diz sobre eles não vale)
+  const n = det.length;
+  const cm = (m, x) => m.split(x).length - 1;
+  const tipoDe = (d) => d.t || (d.marcas.length > 1 ? 'A' : 'B');
+  const dA = det.filter((d) => tipoDe(d) === 'A');
+  const dB = det.filter((d) => tipoDe(d) === 'B');
+  const rp = det.reduce((s, d) => s + d.rq, 0);
+  const rp10 = (rp * 10) / n;
+  const itensCalc = {
+    c: dA.reduce((s, d) => s + cm(d.marcas, 'C'), 0),
+    e: dA.reduce((s, d) => s + cm(d.marcas, 'E'), 0),
+    b: dA.reduce((s, d) => s + cm(d.marcas, 'B'), 0),
+    ni: dA.reduce((s, d) => s + d.marcas.length - cm(d.marcas, 'A'), 0),
+  };
+  const numCalc = { c: dB.filter((d) => d.marcas === 'C').length, total: dB.length };
+  if (
+    Math.abs(rp - numero(r.rp)) > 1e-6 ||
+    Math.abs(rp10 - numero(r.rp10)) > 1e-6 ||
+    ['c', 'e', 'b', 'ni'].some((k) => itensCalc[k] !== it[k]) ||
+    numCalc.c !== nu.c ||
+    numCalc.total !== nu.total
+  ) {
+    ajustou = true;
+  }
+  if (ajustou && info) {
+    if (!info.ajustadas) info.ajustadas = new Set();
+    info.ajustadas.add(t.id);
+  }
   const limpa = {
     id: t.id,
     materia: t.materia,
@@ -216,10 +258,10 @@ export function sanearTentativa(t) {
     porTempo: !!t.porTempo,
     resultado: {
       n,
-      rp: entre(r.rp, -n, n),
-      rp10: entre(r.rp10, -10, 10),
-      itens: { c: contagem(it.c), e: contagem(it.e), b: contagem(it.b), ni: contagem(it.ni) },
-      numericas: { c: contagem(nu.c), total: contagem(nu.total) },
+      rp,
+      rp10,
+      itens: itensCalc,
+      numericas: numCalc,
       det,
     },
     enviada: !!t.enviada, // para as médias no Supabase
@@ -268,8 +310,8 @@ export function sanearTentativa(t) {
 }
 
 /** Lista de tentativas vinda de fora, limpa (as inválidas ficam de fora). */
-export function sanearTentativas(lista) {
-  return Array.isArray(lista) ? lista.map(sanearTentativa).filter(Boolean) : [];
+export function sanearTentativas(lista, info = null) {
+  return Array.isArray(lista) ? lista.map((t) => sanearTentativa(t, info)).filter(Boolean) : [];
 }
 
 // ---------------------------------------------------------------------------
