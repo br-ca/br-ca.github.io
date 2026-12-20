@@ -1548,30 +1548,34 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   /* abas fixas embaixo, ao alcance do polegar; o nome volta para o alto */
   .brand-name { display: inline; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; }
   .brand-link { gap: 8px; }
-  .brand-marca { width: 26px; height: 26px; }
+  .brand-marca { width: 24px; height: 24px; }
+  /* cabeçalho mais baixo no celular (60 → 46 px) */
+  :root { --header-h: 46px; }
+  .control-btn { height: 36px; min-width: 38px; padding: 0 8px; }
+  .header-controls { gap: 5px; }
   /* tema no canto direito do alto */
   .header-controls { margin-left: auto; }
   .nav-menu {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 120; margin: 0; padding: 3px 8px calc(3px + env(safe-area-inset-bottom));
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 120; margin: 0; padding: 2px 8px calc(2px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--panel) 82%, transparent); border-top: 1px solid var(--line);
     -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
   }
   .nav-list { gap: 0; }
   .nav-list li { flex: 1; }
   .nav-link, .nav-link.active {
-    display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0 3px; border-radius: 0;
-    background: none; font-size: 0.6875rem; line-height: 1.2; font-weight: 500; letter-spacing: 0.01em; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 0; padding: 2px 0; border-radius: 0;
+    background: none; font-size: 0.65rem; line-height: 1.15; font-weight: 500; letter-spacing: 0.01em; color: var(--muted);
   }
   .nav-link.active { color: var(--accent); font-weight: 600; }
   .nav-ico {
-    display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7;
+    display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7;
     stroke-linecap: round; stroke-linejoin: round;
   }
   /* a aba ativa ganha uma cápsula atrás do ícone, além da cor */
-  .nav-ico { box-sizing: content-box; padding: 2px 14px; border-radius: 999px; transition: background-color var(--rapido) ease; }
+  .nav-ico { box-sizing: content-box; padding: 1px 13px; border-radius: 999px; transition: background-color var(--rapido) ease; }
   .nav-link.active .nav-ico { stroke-width: 2.1; background: var(--accent-soft); }
-  .site-wrapper { padding-bottom: calc(50px + env(safe-area-inset-bottom)); }
-  .toasts { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .site-wrapper { padding-bottom: calc(44px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(56px + env(safe-area-inset-bottom)); }
   /* durante a prova: sem abas (o cabeçalho já rola em qualquer tela) */
   body[data-rota="prova"] .nav-menu { display: none; }
   body[data-rota="prova"] .site-wrapper { padding-bottom: 0; }
@@ -1714,11 +1718,11 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   .brand-link { gap: 6px; }
   .brand-marca { width: 24px; height: 24px; }
   .header-controls { gap: 4px; }
-  .header-controls .control-btn { min-width: 40px; padding-left: 7px; padding-right: 7px; }
+  .header-controls .control-btn { min-width: 36px; padding-left: 7px; padding-right: 7px; }
 }
 @media (max-width: 380px) {
   .brand-name { font-size: 0.875rem; }
-  .nav-link, .nav-link.active { padding: 3px 0; font-size: 0.6875rem; }
+  .nav-link, .nav-link.active { padding: 2px 0; font-size: 0.65rem; }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) {
   .modal { animation-name: aparece; }
