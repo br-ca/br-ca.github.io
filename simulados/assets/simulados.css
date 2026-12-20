@@ -1546,7 +1546,9 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
 }
 @media (max-width: 600px) {
   /* abas fixas embaixo, ao alcance do polegar; o nome volta para o alto */
-  .brand-name { display: inline; }
+  .brand-name { display: inline; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; }
+  .brand-link { gap: 8px; }
+  .brand-marca { width: 26px; height: 26px; }
   /* tema no canto direito do alto */
   .header-controls { margin-left: auto; }
   .nav-menu {
@@ -1706,9 +1708,17 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
   body[data-rota="inicio"] .destaques { margin-top: 2px; }
 }
 @keyframes folha-entra { from { opacity: 0.6; transform: translateY(40px); } }
+/* celulares bem estreitos (320 px): o nome do site cabe inteiro ao lado dos botões */
+@media (max-width: 340px) {
+  .brand-link .brand-name { font-size: 0.8125rem; }
+  .brand-link { gap: 6px; }
+  .brand-marca { width: 24px; height: 24px; }
+  .header-controls { gap: 4px; }
+  .header-controls .control-btn { min-width: 40px; padding-left: 7px; padding-right: 7px; }
+}
 @media (max-width: 380px) {
-  .brand-name { font-size: 1rem; }
-  .nav-link, .nav-link.active { padding: 3px 0 1px; font-size: 0.6875rem; }
+  .brand-name { font-size: 0.875rem; }
+  .nav-link, .nav-link.active { padding: 3px 0; font-size: 0.6875rem; }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) {
   .modal { animation-name: aparece; }

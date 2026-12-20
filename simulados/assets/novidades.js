@@ -15,6 +15,7 @@ export const NOVIDADES = [
       'No celular, a escolha da prova e os botões Começar já e Próximo aparecem logo na primeira tela, sem rolar.',
       'As Dicas ficam numa linha só, e as provas em duas colunas.',
       'O menu de baixo ficou mais baixo, e sobra mais tela para o conteúdo.',
+      'Na primeira visita, o tour abre sozinho. O nome do site no alto ficou menor e cabe inteiro em celulares estreitos.',
     ],
   },
   {
