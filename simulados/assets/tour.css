@@ -18,14 +18,14 @@ body.dark .tour-foco { box-shadow: 0 0 0 2px var(--accent), 0 0 0 200vmax rgba(0
 body.dark .tour-foco.sem-alvo { box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.62); }
 
 .tour-balao {
-  position: fixed; z-index: 1; left: 50%; top: 50%; width: min(360px, calc(100vw - 32px)); padding: 18px 20px 16px;
+  position: fixed; z-index: 1; left: 50%; top: 50%; width: min(400px, calc(100vw - 32px)); padding: 18px 20px 16px;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-lg);
   box-shadow: 0 1px 2px rgba(10, 14, 24, 0.08), 0 22px 50px -12px rgba(10, 14, 24, 0.38); pointer-events: auto;
   transition: left 0.34s var(--saida), top 0.34s var(--saida), opacity 0.16s ease-out;
 }
 .tour-balao:focus { outline: none; }
 .tour-balao:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tour.carregando .tour-balao { opacity: 0.6; }
+.tour.carregando .tour-balao { opacity: 1; }
 /* computador: enquanto a página rola até o alvo (e antes do primeiro passo), o balão some e não desliza; reaparece
    já no lugar. No celular ele é uma folha presa embaixo e não depende do alvo. */
 @media (min-width: 601px) {
@@ -39,13 +39,13 @@ body.dark .tour-foco.sem-alvo { box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.62); }
 .tour-passo { margin: 0; min-height: 1em; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
 .tour-tit { margin: 4px 28px 6px 0; font-size: 1.0625rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
 .tour-txt { margin: 0; font-size: 0.9375rem; line-height: 1.55; color: var(--ink-2); }
-.tour-pe { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
-.tour-pontos { display: flex; gap: 5px; margin-right: auto; }
+.tour-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; }
+.tour-pontos { display: flex; flex-shrink: 0; gap: 4px; margin-right: auto; }
 .tour-pontos i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: background-color 0.2s, width 0.2s var(--saida); }
 .tour-pontos i.feito { background: var(--accent-line); }
-.tour-pontos i.on { width: 16px; border-radius: 3px; background: var(--accent); }
+.tour-pontos i.on { width: 14px; border-radius: 3px; background: var(--accent); }
 .tour-botoes { display: flex; gap: 8px; margin-left: auto; }
-.tour-botoes .btn { padding-top: 8px; padding-bottom: 8px; }
+.tour-botoes .btn { padding: 8px 14px; }
 .tour-balao.final { width: min(400px, calc(100vw - 32px)); }
 .tour-balao.final .tour-tit { font-size: 1.25rem; }
 

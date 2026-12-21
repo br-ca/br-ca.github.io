@@ -4,7 +4,7 @@
 // O histórico é a fonte das tentativas: cada simulado entregue já guarda o resultado de cada item.
 // O caderno só guarda o que não dá para tirar dele: o motivo, a anotação, a favorita, quando a
 // questão foi guardada à mão e se foi tirada das revisões.
-import * as N from './nucleo.js?v=20261220h';
+import * as N from './nucleo.js?v=20261221a';
 
 export const CHAVE = 'anpec_sim_v1_caderno'; // { versao: 1, itens: { [questaoId]: Anotacao } }
 // Anotacao: { em, atualizado, motivo, nota, fav, arquivada (instante ou null) }
@@ -257,7 +257,7 @@ const ORDEM_ESTADO = { revisar: 0, aguardando: 1, dominada: 2, arquivada: 3 };
 
 /** Ordem de prioridade: revisões chegadas (as mais atrasadas antes), depois as próximas, erros repetidos antes. */
 export function ordenar(lista) {
-  return lista.slice().sort((a, b) => ORDEM_ESTADO[a.estado] - ORDEM_ESTADO[b.estado] || a.prox - b.prox || b.erros - a.erros);
+  return lista.toSorted((a, b) => ORDEM_ESTADO[a.estado] - ORDEM_ESTADO[b.estado] || a.prox - b.prox || b.erros - a.erros);
 }
 
 /** Quais questões entram num simulado do caderno. */

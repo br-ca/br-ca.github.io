@@ -2,7 +2,7 @@
    (o app carrega este arquivo junto com novidades.js ou sugestao.js, antes de abrir a janela). */
 
 /* "O que mudou": a linha do tempo das versões */
-.modal-novidades { max-width: 680px; }
+.modal-novidades { width: min(680px, calc(100vw - 32px)); max-width: 680px; }
 .nv-intro { font-size: 0.875rem; color: var(--muted); }
 .nv-lista { list-style: none; margin: 6px 0 0; padding: 0; }
 .nv { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 0 14px; padding-bottom: 22px; }
@@ -28,7 +28,7 @@
 .modal-corpo .nv-pe p { margin: 0; font-weight: 600; }
 
 /* "Sugestão ou problema" */
-.modal-sug { max-width: 520px; }
+.modal-sug { width: min(520px, calc(100vw - 32px)); max-width: 520px; }
 .sug-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 18px; padding: 4px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); }
 .sug-tipo { position: relative; }
 .sug-tipo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }

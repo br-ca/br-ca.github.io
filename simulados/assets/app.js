@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261220h';
-import { Nuvem } from './nuvem.js?v=20261220h';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261220h';
-import { brCode, qrSvg } from './pix.js?v=20261220h';
-import * as C from './caderno.js?v=20261220h';
+import * as N from './nucleo.js?v=20261221a';
+import { Nuvem } from './nuvem.js?v=20261221a';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221a';
+import { brCode, qrSvg } from './pix.js?v=20261221a';
+import * as C from './caderno.js?v=20261221a';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -27,7 +27,7 @@ if (emOutroSite) {
 const CFG = window.SIMULADOS_CONFIG || {};
 // Versão do site para quem usa: cada dia com atualização ganha o número seguinte (2.3 → 2.4); o primeiro
 // número só muda nos saltos grandes (3.0). Ao mudar, acrescente a entrada no alto de novidades.js.
-const VERSAO_NUM = '2.3';
+const VERSAO_NUM = '2.4';
 // a "build" é o ?v= com que este arquivo foi carregado (muda a cada publicação; serve ao cache e aos relatos de problema)
 const VERSAO_SITE = new URL(import.meta.url).searchParams.get('v') || '';
 const CHAVE_NOVIDADES = 'anpec_sim_v1_novidades'; // a última versão cujas novidades a pessoa viu
@@ -496,7 +496,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261220h').catch((e) => {
+    modDicas = import('./dicas.js?v=20261221a').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -559,7 +559,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261220h');
+    const L = await import('./legal.js?v=20261221a');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -598,7 +598,6 @@ function viewInicio() {
     </section>
     ${dqNoTopo ? htmlDestaquesInicio(false) : ''}
     </div>
-    ${!atual && !hist.tentativas.length && !guiaVisto('inicio') ? htmlGuiaInicio() : ''}
     ${atual ? `<div class="novo-cab"><h2 class="novo-tit">Novo simulado</h2>
       <button type="button" class="btn btn-sec btn-montar" id="btn-montar" aria-expanded="false" aria-controls="config">Montar novo simulado</button></div>` : ''}
     <section class="assistente${atual ? ' recolhivel' : ''}" id="config" aria-label="Montar o simulado">
@@ -608,7 +607,8 @@ function viewInicio() {
       </ol>
 
       <div class="passo" data-passo="0">
-        <h2 class="passo-tit" tabindex="-1">Qual prova?</h2>
+        <div class="passo-cab"><h2 class="passo-tit" tabindex="-1">Qual prova?</h2>
+          <span class="passo-padrao">Padrão ANPEC: ${N_PADRAO} questões · ${N.fmtDuracao(N_PADRAO * MIN_POR_Q * 60)}</span></div>
         <div class="materias" role="radiogroup" aria-label="Prova" id="cfg-materia">
           ${E.manifest.materias.map((m) => htmlOpcaoMateria(m)).join('')}
         </div>
@@ -617,7 +617,7 @@ function viewInicio() {
             <span class="mudo" id="cfg-oficial-info"></span></span>
           <span class="oficial-acoes"><label class="sr-only" for="cfg-oficial-ano">Ano da prova</label><select id="cfg-oficial-ano"></select>
             <button type="button" class="btn btn-sec btn-peq" id="btn-oficial">Fazer esta prova</button>
-            <button type="button" class="btn btn-sec btn-peq" id="btn-papel" title="Resolveu a prova impressa? Marque só as suas respostas, numa grade, e veja a correção">Fiz no papel</button></span>
+            <button type="button" class="link-btn btn-papel-link" id="btn-papel" title="Resolveu a prova impressa? Marque só as suas respostas, numa grade, e veja a correção">Fiz no papel</button></span>
         </div>
         <form class="oficial busca-atalho" id="form-busca" role="search">
           <span class="oficial-txt"><label for="cfg-busca"><strong>Ou busque um assunto em todas as provas</strong></label>
@@ -687,9 +687,10 @@ function viewInicio() {
       </div>
     </section>
     ${dqNoTopo ? '' : htmlDestaquesInicio(true)}
-    ${contaDisponivel() && !E.usuario
-      ? `<p class="nota">Quer continuar em outro aparelho? <button type="button" class="link-btn" data-entrar>${googleAtivo() ? 'Entre com Google' : 'Entre com seu e-mail'}</button> ${googleAtivo() ? 'e guarde os dados no seu Drive.' : 'para sincronizar o histórico.'}</p>`
-      : ''}
+    <p class="nota nota-local"><span>Seu histórico fica salvo neste navegador · <a href="#/desempenho">Exportar backup (JSON)</a>.</span>${contaDisponivel() && !E.usuario
+      ? ` <span>Quer sincronizar em outro aparelho? <button type="button" class="link-btn" data-entrar>${googleAtivo() ? 'Entrar com Google (opcional)' : 'Entrar com e-mail'}</button>.</span>`
+      : ''}</p>
+    ${!atual && !hist.tentativas.length && !guiaVisto('inicio') ? htmlGuiaInicio() : ''}
     ${htmlSobreSite()}
   `;
   ligarSobreSite();
@@ -765,7 +766,7 @@ function viewInicio() {
     if (soA) cfg.tipos = 'AB';
     document.querySelectorAll('input[name="tipos"]').forEach((r) => (r.checked = r.value === cfg.tipos));
     // prova completa: o ano mais recente já escolhido
-    elOfAno.innerHTML = anos.slice().reverse().map((a) => `<option value="${a}">${a}</option>`).join('');
+    elOfAno.innerHTML = anos.toReversed().map((a) => `<option value="${a}">${a}</option>`).join('');
     descreverOficial();
   }
 
@@ -1003,14 +1004,6 @@ function viewInicio() {
       iniciarTour('site');
     });
   }
-  // primeira visita: o tour abre sozinho (uma vez só: depois fica no "?" e no cartão acima)
-  if (guia) {
-    setTimeout(() => {
-      if (!guia.isConnected) return; // saiu da página nesse meio tempo
-      marcarGuiaVisto('inicio');
-      iniciarTour('site');
-    }, 600);
-  }
   const bMontar = document.getElementById('btn-montar');
   if (bMontar) {
     bMontar.addEventListener('click', () => {
@@ -1138,60 +1131,80 @@ function mesesDoHistorico(ts) {
 }
 
 function fmtHoras(h) {
+  if (h > 0 && h * 60 < 1) return '< 1 min';
   if (h < 1) return `${Math.round(h * 60)} min`;
   return `${N.fmtNum(h, h < 10 ? 1 : 0)} h`;
 }
 
 /** Barras verticais simples (uma série): questões ou horas por mês. */
 function svgBarrasMes(meses, chave, fmt, titulo) {
-  const W = 320, H = 150, topo = 16, base = 124, esq = 4;
+  const W = 560, H = 220, topo = 28, base = 186, esq = 16, dir = 16;
   const max = Math.max(...meses.map((m) => m[chave]), 0) || 1;
-  const larg = (W - esq) / meses.length;
+  const larg = (W - esq - dir) / meses.length;
+  const grade = [0.5, 1]
+    .map((f) => `<line class="evo-grade" x1="${esq}" y1="${(base - (base - topo) * f).toFixed(1)}" x2="${W - dir}" y2="${(base - (base - topo) * f).toFixed(1)}"/>`)
+    .join('');
   const barras = meses
     .map((m, i) => {
       const v = m[chave];
-      const h = v > 0 ? Math.max(((base - topo) * v) / max, 2) : 0;
+      const h = v > 0 ? Math.max(((base - topo) * v) / max, 3) : 0;
       const x = esq + i * larg;
-      const bw = Math.min(larg * 0.62, 28);
+      const bw = Math.min(larg * 0.6, 40);
       const bx = x + (larg - bw) / 2;
       const dica = `${m.nome}: ${fmt(v)}${chave !== 'simulados' ? ` em ${m.simulados} simulado${m.simulados === 1 ? '' : 's'}` : ''}`;
-      return `<g class="evo-mark"><rect class="evo-alvo" x="${x.toFixed(1)}" y="${topo}" width="${larg.toFixed(1)}" height="${base - topo + 22}"><title>${dica}</title></rect>
-        ${h ? `<path class="evo-barra" d="M${bx.toFixed(1)},${base} v${-(h - 2).toFixed(1)} q0,-2 2,-2 h${(bw - 4).toFixed(1)} q2,0 2,2 v${(h - 2).toFixed(1)} z"/>` : ''}
-        ${v > 0 && (v === max || i === meses.length - 1) ? `<text class="evo-val" x="${(x + larg / 2).toFixed(1)}" y="${(base - h - 5).toFixed(1)}" text-anchor="middle">${fmt(v)}</text>` : ''}
-        <text class="evo-rot" x="${(x + larg / 2).toFixed(1)}" y="${base + 15}" text-anchor="middle">${m.rotulo}</text></g>`;
+      return `<g class="evo-mark"><rect class="evo-alvo" x="${x.toFixed(1)}" y="${topo}" width="${larg.toFixed(1)}" height="${base - topo + 28}"><title>${dica}</title></rect>
+        ${h ? `<path class="evo-barra" d="M${bx.toFixed(1)},${base} v${-(Math.max(h - 3, 0)).toFixed(1)} q0,-3 3,-3 h${(bw - 6).toFixed(1)} q3,0 3,3 v${(Math.max(h - 3, 0)).toFixed(1)} z"/>` : ''}
+        ${v > 0 && (v === max || i === meses.length - 1) ? `<text class="evo-val" x="${(x + larg / 2).toFixed(1)}" y="${(base - h - 7).toFixed(1)}" text-anchor="middle">${fmt(v)}</text>` : ''}
+        <text class="evo-rot" x="${(x + larg / 2).toFixed(1)}" y="${base + 20}" text-anchor="middle">${m.rotulo}</text></g>`;
     })
     .join('');
   return `<svg class="evo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${N.esc(titulo)}">
-    <line class="evo-eixo" x1="${esq}" y1="${base}" x2="${W}" y2="${base}"/>${barras}</svg>`;
+    ${grade}<line class="evo-eixo" x1="${esq}" y1="${base}" x2="${W - dir}" y2="${base}"/>${barras}</svg>`;
 }
 
 /** Linha com pontos (uma série); valores null ficam de fora. */
 function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo }) {
-  const W = 320, H = 150, topo = 12, base = 124, esq = 30, dir = 8;
+  const W = 560, H = 220, topo = 24, base = 186, esq = 44, dir = 20;
   const py = (v) => base - ((v - min) / (max - min || 1)) * (base - topo);
   const passo = (W - esq - dir) / Math.max(pontos.length - 1, 1);
   const px = (i) => (pontos.length === 1 ? (esq + W - dir) / 2 : esq + i * passo);
   const validos = pontos.map((p, i) => ({ ...p, i })).filter((p) => p.v !== null && p.v !== undefined);
   const grade = [min, (min + max) / 2, max]
     .map((v) => `<line class="evo-grade" x1="${esq}" y1="${py(v).toFixed(1)}" x2="${W - dir}" y2="${py(v).toFixed(1)}"/>
-      <text class="evo-rot" x="${esq - 5}" y="${(py(v) + 3).toFixed(1)}" text-anchor="end">${fmtEixo(v)}</text>`)
+      <text class="evo-rot" x="${esq - 8}" y="${(py(v) + 4).toFixed(1)}" text-anchor="end">${fmtEixo(v)}</text>`)
     .join('');
   const linhasRef = refs
     .filter((r) => r.v >= min && r.v <= max)
-    .map((r) => `<line class="evo-ref" x1="${esq}" y1="${py(r.v).toFixed(1)}" x2="${W - dir}" y2="${py(r.v).toFixed(1)}"/>
-      <text class="evo-rot evo-rot-ref" x="${W - dir}" y="${(py(r.v) - 4).toFixed(1)}" text-anchor="end">${N.esc(r.rotulo)}</text>`)
+    .map((r) => {
+      const yr = py(r.v);
+      const acima = yr - topo > 18;
+      return `<line class="evo-ref" x1="${esq}" y1="${yr.toFixed(1)}" x2="${W - dir}" y2="${yr.toFixed(1)}"/>
+        <text class="evo-rot evo-rot-ref" x="${W - dir}" y="${(acima ? yr - 6 : yr + 14).toFixed(1)}" text-anchor="end">${N.esc(r.rotulo)}</text>`;
+    })
     .join('');
   const caminho = validos.map((p, k) => `${k ? 'L' : 'M'}${px(p.i).toFixed(1)},${py(p.v).toFixed(1)}`).join(' ');
+  const area = validos.length > 1
+    ? `${caminho} L${px(validos[validos.length - 1].i).toFixed(1)},${base} L${px(validos[0].i).toFixed(1)},${base} Z`
+    : '';
   const marcas = validos
-    .map((p) => `<g class="evo-mark"><circle class="evo-alvo" cx="${px(p.i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="11"><title>${N.esc(p.dica)}</title></circle>
-      <circle class="evo-ponto" cx="${px(p.i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="4"/></g>`)
+    .map((p) => `<g class="evo-mark"><circle class="evo-alvo" cx="${px(p.i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="14"><title>${N.esc(p.dica)}</title></circle>
+      <circle class="evo-ponto" cx="${px(p.i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="4.5"/></g>`)
     .join('');
+  let rotUltimo = '';
+  if (validos.length) {
+    const u = validos[validos.length - 1];
+    const ux = px(u.i), uy = py(u.v);
+    const valTxt = fmtEixo(u.v).includes('%') ? `${Math.round(u.v)}%` : N.fmtNum(u.v, 2);
+    const dy = uy - topo < 18 ? 18 : -10;
+    const anchor = validos.length === 1 ? 'middle' : ux > W - dir - 36 ? 'end' : 'middle';
+    rotUltimo = `<text class="evo-val" x="${ux.toFixed(1)}" y="${(uy + dy).toFixed(1)}" text-anchor="${anchor}">${N.esc(valTxt)}</text>`;
+  }
   const rotX = pontos
     .map((p, i) => (p.rotulo && (pontos.length <= 12 || i === 0 || i === pontos.length - 1)
-      ? `<text class="evo-rot" x="${px(i).toFixed(1)}" y="${base + 15}" text-anchor="middle">${N.esc(p.rotulo)}</text>` : ''))
+      ? `<text class="evo-rot" x="${px(i).toFixed(1)}" y="${base + 20}" text-anchor="middle">${N.esc(p.rotulo)}</text>` : ''))
     .join('');
   return `<svg class="evo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${N.esc(titulo)}">
-    ${grade}${linhasRef}${validos.length > 1 ? `<path class="evo-linha" d="${caminho}"/>` : ''}${marcas}${rotX}</svg>`;
+    ${grade}${linhasRef}${area ? `<path class="evo-area" d="${area}"/>` : ''}${validos.length > 1 ? `<path class="evo-linha" d="${caminho}"/>` : ''}${marcas}${rotUltimo}${rotX}</svg>`;
 }
 
 function ligarBotoesEntrar() {
@@ -1256,7 +1269,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261220h').catch((e) => {
+      modTour = import('./tour.js?v=20261221a').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1364,6 +1377,7 @@ async function viewProva() {
     </div>
   `;
   renderTex(app);
+  if (!(Number(atual.focoI) > 0)) window.scrollTo({ top: 0, behavior: 'instant' });
 
   const lista = document.getElementById('questoes');
   const conteudo = document.getElementById('prova-conteudo');
@@ -2018,7 +2032,7 @@ function htmlQuestaoProva(q, i, resp, duvida = false, duvItens = []) {
   const cab = `<div class="q-cab"><span class="q-num">Questão ${i + 1}</span>
     <span class="q-fonte">ANPEC ${q.a} · questão ${q.n} · ${q.t === 'A' ? 'tipo A (V/F)' : 'tipo B (numérica)'}</span>
     <button type="button" class="q-duvida nao-imprimir${duvida ? ' on' : ''}" aria-pressed="${duvida}"
-      title="Marque para lembrar de voltar a ela antes de entregar">${ICO_DUVIDA}Em dúvida</button></div>`;
+      title="Marque para lembrar de voltar a ela antes de entregar">${ICO_DUVIDA}Questão em dúvida</button></div>`;
   let corpo = `<div class="q-enun">${q.e}</div>`;
   if (q.t === 'A') {
     corpo += `<ol class="itens">${q.i
@@ -2388,7 +2402,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261220h').catch((e) => {
+    modLevar = import('./levar.js?v=20261221a').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2415,7 +2429,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261220h').catch((e) => {
+      modBusca = import('./busca.js?v=20261221a').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2438,7 +2452,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261220h').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261221a').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2531,41 +2545,44 @@ async function viewResultado(id) {
       (t.pausas_s >= 60 ? ` · pausas: ${N.fmtDuracao(t.pausas_s)}` : '') +
       (t.impresso ? ' · feito no papel' : '');
 
+  const numBranco = r.det.filter((d) => (d.t === 'B' || (!d.t && String(d.marcas || '').length === 1)) && d.marcas === 'B').length;
+  const totalItens = (r.itens.ni || 0) + (r.numericas.total || 0);
+  const totalBranco = (r.itens.b || 0) + numBranco;
+  const ehParcial = totalItens > 0 && totalBranco / totalItens >= 0.5;
   app.innerHTML = `
     <div class="so-impressao cab-impressao"><strong>Simulado ANPEC — ${N.esc(nomeMat)}</strong>
       <span>${N.fmtData(t.fim)} · ${N.esc(URL_APP)}</span></div>
     <section class="res-topo">
-      <div><h1 class="page-title">Resultado em ${N.esc(nomeMat)}</h1>
+      <div><div class="res-tit-linha"><h1 class="page-title">Resultado em ${N.esc(nomeMat)}</h1>${ehParcial ? `<span class="selo-parcial">Parcial · ${totalBranco} em branco</span>` : ''}</div>
         <p class="lead-sm">${N.fmtData(t.fim)} · ${r.n} ${r.n === 1 ? 'questão' : 'questões'} · ${N.esc(filtros)} · tempo: ${N.esc(tempo)}</p></div>
     </section>
+    <div class="acoes-res nao-imprimir">
+      ${erradas.length && !doCaderno(t) ? `<button type="button" class="btn" id="btn-erros">Refazer os erros (${erradas.length})</button>` : ''}
+      <button type="button" class="btn${erradas.length && !doCaderno(t) ? ' btn-sec' : ''}" id="btn-novo">${doCaderno(t) ? 'Voltar à Revisão' : 'Novo simulado'}</button>
+      ${t.desafio || r.n > DESAFIO_MAX_Q ? '' : '<button type="button" class="btn btn-sec" id="btn-desafio">Desafiar amigos</button>'}
+      <button type="button" class="btn btn-sec menu-exportar-btn" id="menu-exportar-btn" popovertarget="menu-exportar-lista">Exportar e compartilhar<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="menu-exportar-lista" id="menu-exportar-lista" popover="auto">
+        <button type="button" id="btn-pdf"><strong>PDF da correção</strong><span>para imprimir ou guardar</span></button>
+        <button type="button" id="btn-insta"><strong>Imagem para os Stories</strong><span>a nota num cartão 9:16</span></button>
+        <button type="button" id="btn-salvar-sim"><strong>Arquivo deste simulado (.json)</strong><span>cópia para importar depois</span></button>
+      </div>
+    </div>
     ${htmlAvisoRecorrecao(t)}
     <section class="card res-hero">
       <div class="res-nota">
         <div class="placar"><span class="placar-num">${N.fmtNum(r.rp10)}</span><span class="placar-de">/ 10</span></div>
         <p class="placar-leg">Resultado da prova (RP, soma dos RQ)${r.n !== 10 ? ` na escala de 10 questões · soma em ${r.n} ${r.n === 1 ? 'questão' : 'questões'}: ${N.fmtNum(r.rp)}` : ''}</p>
         <ul class="metricas">
-          <li class="met-ok"><strong>${r.itens.c}</strong><span>itens certos</span></li>
-          <li class="met-erro"><strong>${r.itens.e}</strong><span>errados</span></li>
+          <li class="met-ok"><strong>${r.itens.c}</strong><span>${r.itens.c === 1 ? 'item certo' : 'itens certos'}</span></li>
+          <li class="met-erro"><strong>${r.itens.e}</strong><span>${r.itens.e === 1 ? 'errado' : 'errados'}</span></li>
           <li><strong>${r.itens.b}</strong><span>em branco</span></li>
-          ${r.numericas.total ? `<li><strong>${r.numericas.c}/${r.numericas.total}</strong><span>numéricas</span></li>` : ''}
+          ${r.numericas.total ? `<li><strong>${r.numericas.c}/${r.numericas.total}</strong><span>numéricas${numBranco ? ` (${numBranco} em branco)` : ''}</span></li>` : ''}
         </ul>
+        ${!doCaderno(t) && erradas.length ? `<p class="res-ponte-rev"><strong>${erradas.length} ${erradas.length === 1 ? 'questão entrou' : 'questões entraram'} na Revisão automática</strong> · <a href="#/caderno">Abrir Revisão →</a></p>` : ''}
       </div>
       <div class="res-est">${doCaderno(t) ? htmlRevisaoCaderno(t) : htmlEstimativa(est, r.rp10)}</div>
     </section>
     ${t.desafio ? '<section class="card desafio-card nao-imprimir" id="desafio-card" aria-labelledby="desafio-tit"><p class="carregando">Carregando o placar…</p></section>' : ''}
-    <div class="acoes-res nao-imprimir">
-      ${erradas.length && !doCaderno(t) ? `<button type="button" class="btn" id="btn-erros">Refazer os erros (${erradas.length})</button>` : ''}
-      <button type="button" class="btn${erradas.length && !doCaderno(t) ? ' btn-sec' : ''}" id="btn-novo">${doCaderno(t) ? 'Voltar à Revisão' : 'Novo simulado'}</button>
-      ${t.desafio || r.n > DESAFIO_MAX_Q ? '' : '<button type="button" class="btn btn-sec" id="btn-desafio">Desafiar amigos</button>'}
-      <details class="menu-exportar" id="menu-exportar">
-        <summary class="btn btn-sec">Exportar e compartilhar<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
-        <div class="menu-exportar-lista">
-          <button type="button" id="btn-pdf"><strong>PDF da correção</strong><span>para imprimir ou guardar</span></button>
-          <button type="button" id="btn-insta"><strong>Imagem para os Stories</strong><span>a nota num cartão 9:16</span></button>
-          <button type="button" id="btn-salvar-sim"><strong>Arquivo deste simulado (.json)</strong><span>cópia para importar depois</span></button>
-        </div>
-      </details>
-    </div>
     ${htmlAlertaBackup()}
     <div class="res-grade">
       <section class="card"><h2 class="card-sub">Por tema</h2>${htmlTemasResultado(t)}</section>
@@ -2592,25 +2609,19 @@ async function viewResultado(id) {
   ligarApoioCartao();
   ligarAlertaBackup();
 
-  // menu Exportar e compartilhar: fecha ao escolher, ao clicar fora e com Esc
-  const menuExp = document.getElementById('menu-exportar');
-  menuExp.addEventListener('click', (ev) => {
-    if (ev.target.closest('.menu-exportar-lista button')) menuExp.open = false;
+  // menu Exportar e compartilhar: popover nativo (top-layer, Esc e clique fora pelo navegador)
+  const menuBtn = document.getElementById('menu-exportar-btn');
+  const menuLista = document.getElementById('menu-exportar-lista');
+  const temPopover = Object.hasOwn(HTMLElement.prototype, 'popover');
+  menuLista.addEventListener('click', (ev) => {
+    if (!ev.target.closest('button')) return;
+    if (temPopover) menuLista.hidePopover();
+    else menuLista.classList.remove('aberto');
   });
-  const fecharMenuExp = (ev) => {
-    if (!menuExp.isConnected) {
-      document.removeEventListener('pointerdown', fecharMenuExp);
-      document.removeEventListener('keydown', fecharMenuExp);
-      return;
-    }
-    if (!menuExp.open) return;
-    if (ev.type === 'keydown' ? ev.key === 'Escape' : !menuExp.contains(ev.target)) {
-      menuExp.open = false;
-      if (ev.type === 'keydown') menuExp.querySelector('summary').focus();
-    }
-  };
-  document.addEventListener('pointerdown', fecharMenuExp);
-  document.addEventListener('keydown', fecharMenuExp);
+  if (!temPopover) {
+    menuLista.removeAttribute('popover');
+    menuBtn.addEventListener('click', () => menuLista.classList.toggle('aberto'));
+  }
 
   document.getElementById('btn-pdf').addEventListener('click', async () => {
     await qrApoioPronto();
@@ -2750,12 +2761,13 @@ function htmlEstimativa(est, rp10) {
 }
 
 function svgCurva(est, rp10) {
-  const W = 320, H = 92, base = 76, alt = 62;
+  const W = 420, H = 116, base = 94, alt = 72, pad = 14;
   const a = Math.max(-10, Math.min(est.media - 3.2 * est.dp, rp10 - 0.5));
   const b = Math.min(10, Math.max(est.media + 3.2 * est.dp, rp10 + 0.5));
-  const px = (v) => 8 + ((v - a) / (b - a)) * (W - 16);
+  const px = (v) => pad + ((v - a) / (b - a)) * (W - pad * 2);
   const py = (v) => base - Math.exp(-0.5 * ((v - est.media) / est.dp) ** 2) * alt;
   const xr = Math.max(a, Math.min(b, rp10));
+  const xv = px(xr), xm = px(est.media);
   let curva = '', area = `M${px(a).toFixed(1)} ${base}`;
   for (let i = 0; i <= 120; i++) {
     const v = a + ((b - a) * i) / 120;
@@ -2765,34 +2777,52 @@ function svgCurva(est, rp10) {
     const v = a + ((xr - a) * i) / 120;
     area += `L${px(v).toFixed(1)} ${py(v).toFixed(1)}`;
   }
-  area += `L${px(xr).toFixed(1)} ${base}Z`;
+  area += `L${xv.toFixed(1)} ${base}Z`;
+  const ladoEsq = xv < xm ? true : xv > W - pad - 42;
+  const txVoce = ladoEsq ? Math.max(pad, xv - 6) : Math.min(W - pad, xv + 6);
+  const ancVoce = ladoEsq ? 'end' : 'start';
   return `<svg class="curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sua posição na distribuição estimada">
     <path d="${area}" class="curva-area"/><path d="${curva}" class="curva-linha"/>
-    <line x1="8" y1="${base}" x2="${W - 8}" y2="${base}" class="curva-eixo"/>
-    <line x1="${px(est.media).toFixed(1)}" y1="12" x2="${px(est.media).toFixed(1)}" y2="${base}" class="curva-media"/>
-    <line x1="${px(xr).toFixed(1)}" y1="3" x2="${px(xr).toFixed(1)}" y2="${base}" class="curva-voce"/>
-    <text x="${px(est.media).toFixed(1)}" y="${H - 2}" text-anchor="middle" class="curva-txt">média ${N.fmtNum(est.media)}</text>
-    <text x="${(px(xr) + (px(xr) > W / 2 ? -5 : 5)).toFixed(1)}" y="10" text-anchor="${px(xr) > W / 2 ? 'end' : 'start'}"
-      class="curva-txt curva-txt-voce">você</text>
+    <line x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}" class="curva-eixo"/>
+    <line x1="${xm.toFixed(1)}" y1="16" x2="${xm.toFixed(1)}" y2="${base}" class="curva-media"/>
+    <line x1="${xv.toFixed(1)}" y1="6" x2="${xv.toFixed(1)}" y2="${base}" class="curva-voce"/>
+    <text x="${xm.toFixed(1)}" y="${H - 4}" text-anchor="middle" class="curva-txt">média ${N.fmtNum(est.media)}</text>
+    <text x="${txVoce.toFixed(1)}" y="14" text-anchor="${ancVoce}" class="curva-txt curva-txt-voce">você</text>
   </svg>`;
 }
 
 /** Mini gráfico com o RQ de cada questão (de −1 a +1). */
 function svgBarrasRQ(det) {
-  const W = 300, H = 100, meio = 44, esc = 36;
-  const larg = W / Math.max(det.length, 1);
+  const W = 480, H = 150, esq = 28, dir = 10, topo = 16, base = 126;
+  const meio = (topo + base) / 2;
+  const esc = (base - topo) / 2;
+  const larg = (W - esq - dir) / Math.max(det.length, 1);
+  const grade = [
+    { v: 1, rot: '+1' },
+    { v: 0, rot: '0' },
+    { v: -1, rot: '−1' },
+  ]
+    .map(({ v, rot }) => {
+      const y = meio - v * esc;
+      return `<line x1="${esq}" y1="${y.toFixed(1)}" x2="${W - dir}" y2="${y.toFixed(1)}" class="${v === 0 ? 'barra-eixo' : 'barra-grade'}"/>
+        <text class="barra-num" x="${esq - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${rot}</text>`;
+    })
+    .join('');
   const barras = det
     .map((d, i) => {
-      const h = Math.max(Math.abs(d.rq) * esc, 1.5);
+      const h = Math.max(Math.abs(d.rq) * esc, 2);
       const y = d.rq >= 0 ? meio - h : meio;
       const cls = d.rq > 0.0001 ? 'pos' : d.rq < -0.0001 ? 'neg' : 'zero';
-      return `<rect class="barra-${cls}" x="${(i * larg + larg * 0.2).toFixed(1)}" y="${y.toFixed(1)}" width="${(larg * 0.6).toFixed(1)}"
-        height="${h.toFixed(1)}" rx="1.5"><title>Questão ${i + 1}: RQ ${N.fmtSinal(d.rq)}</title></rect>
-        <text class="barra-num" x="${(i * larg + larg / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle">${i + 1}</text>`;
+      const x = esq + i * larg;
+      const bw = Math.min(larg * 0.58, 28);
+      const bx = x + (larg - bw) / 2;
+      return `<rect class="barra-${cls}" x="${bx.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}"
+        height="${h.toFixed(1)}" rx="2"><title>Questão ${i + 1}: RQ ${N.fmtSinal(d.rq)}</title></rect>
+        <text class="barra-num" x="${(x + larg / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle">${i + 1}</text>`;
     })
     .join('');
   return `<svg class="barras-rq" viewBox="0 0 ${W} ${H}" role="img" aria-label="Resultado de cada questão, de −1 a +1">
-    <line x1="0" y1="${meio}" x2="${W}" y2="${meio}" class="barra-eixo"/>${barras}</svg>`;
+    ${grade}${barras}</svg>`;
 }
 
 /**
@@ -3540,7 +3570,8 @@ async function viewCaderno() {
               <button type="button" class="btn btn-peq" data-revisar="${m}">Revisar</button></li>`)
             .join('')}</ul>`
         : `<h2 class="card-title">Tudo em dia</h2>
-          <p class="mudo">Nenhuma revisão para hoje.${proxima ? ` A próxima: ${textoEstado(proxima).replace('Revisar ', '')}.` : ''}</p>`}
+          <div class="cad-hoje-vazio"><p class="mudo">Nenhuma revisão para hoje.${proxima ? ` A próxima: ${textoEstado(proxima).replace('Revisar ', '')}.` : ''}</p>
+          ${proxima && E.porId[proxima.id] ? '<button type="button" class="btn btn-sec btn-peq" id="btn-antecipar-rev">Antecipar próximas revisões</button>' : ''}</div>`}
       <p class="cad-resumo"><strong>${ativos}</strong> ${ativos === 1 ? 'questão' : 'questões'} · <strong>${conta((s) => s.estado === 'revisar')}</strong> para revisar ·
         <strong>${conta((s) => s.erros >= 2 && s.estado !== 'arquivada')}</strong> erradas mais de uma vez ·
         <strong>${conta((s) => s.estado === 'dominada')}</strong> dominadas</p>
@@ -3659,11 +3690,11 @@ async function viewCaderno() {
       nTot += tot;
       nIt += inteira ? tot : tot - C.itensFixos(q, s).length;
     }
-    document.getElementById('cad-modo-txt').textContent = !n
-      ? ''
-      : inteira
-        ? 'Você responde todos os itens de novo; cada item conta na revisão dele.'
-        : `Você responde ${nIt} de ${nTot} itens; os que já acertou aparecem respondidos, só para dar o contexto.`;
+    document.getElementById('cad-modo-txt').textContent = inteira
+      ? 'Você responde todos os itens de novo; cada item conta na revisão dele.'
+      : n
+        ? `Você responde ${nIt} de ${nTot} itens; os que já acertou aparecem respondidos, só para dar o contexto.`
+        : 'Você refaz só os itens errados ou em dúvida; os já acertados ficam preenchidos como contexto.';
     document.getElementById('cad-sim-comecar').disabled = !n;
     info.innerHTML = !todas.length
       ? '<span class="aviso-txt">Nenhuma questão com essas escolhas.</span>'
@@ -3706,6 +3737,13 @@ async function viewCaderno() {
       comecarDoCaderno(b.dataset.revisar, ids, false);
     })
   );
+  const bAntecipar = document.getElementById('btn-antecipar-rev');
+  if (bAntecipar && proxima) {
+    bAntecipar.addEventListener('click', () => {
+      const ids = lista.filter((s) => s.estado === 'aguardando' && s.materia === proxima.materia && E.porId[s.id]).slice(0, estadoCaderno.simN).map((s) => s.id);
+      if (ids.length) comecarDoCaderno(proxima.materia, ids, false);
+    });
+  }
 
   elLista.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
@@ -3822,12 +3860,20 @@ function svgEvolucao(ts, materia, metrica) {
     const ref = materia && REF.provas && REF.provas[materia];
     const lo = Math.floor(Math.min(0, ...notas, ref ? ref.media : 0));
     const hi = Math.ceil(Math.max(...notas, ref ? ref.media : 0, lo + 2));
+    const diaTotal = {};
+    const dias = ultimos.map((t) => `${new Date(t.fim).getDate()}/${new Date(t.fim).getMonth() + 1}`);
+    dias.forEach((d) => { diaTotal[d] = (diaTotal[d] || 0) + 1; });
+    const diaIdx = {};
     return svgLinha(
-      ultimos.map((t) => ({
-        v: t.resultado.rp10,
-        rotulo: `${new Date(t.fim).getDate()}/${new Date(t.fim).getMonth() + 1}`,
-        dica: `${N.fmtData(t.fim, false)} · ${N.MATERIAS[t.materia]}: ${N.fmtNum(t.resultado.rp10)}`,
-      })),
+      ultimos.map((t, i) => {
+        const d = dias[i];
+        diaIdx[d] = (diaIdx[d] || 0) + 1;
+        return {
+          v: t.resultado.rp10,
+          rotulo: diaTotal[d] > 1 ? `${d} #${diaIdx[d]}` : d,
+          dica: `${N.fmtData(t.fim, false)} · ${N.MATERIAS[t.materia]}: ${N.fmtNum(t.resultado.rp10)}`,
+        };
+      }),
       {
         min: lo, max: hi, fmtEixo: (v) => N.fmtNum(v, 0), titulo: 'Nota de cada simulado',
         refs: ref ? [{ v: ref.media, rotulo: `média ANPEC ${REF.edicao || ''}`.trim() }] : [],
@@ -3873,7 +3919,7 @@ function htmlPorMateria(hist) {
         <div class="pm-nome"><strong>${N.esc(m.nome)}</strong>
           <span>${ts.length ? `${ts.length} simulado${ts.length === 1 ? '' : 's'} · ` : ''}${N.fmtInt(feitas)} de ${N.fmtInt(m.total)} questões feitas</span></div>
         <div class="pm-barra" role="img" aria-label="${pct === null ? 'sem simulados' : `${N.fmtPct(pct)} dos itens certos`}"><i style="width:${pct === null ? 0 : (pct * 100).toFixed(1)}%"></i></div>
-        <span class="pm-pct">${pct === null ? '—' : N.fmtPct(pct)}</span></li>`;
+        ${pct === null ? `<button type="button" class="link-btn pm-simular" data-simular-mat="${m.id}">Simular</button>` : `<span class="pm-pct">${N.fmtPct(pct)}</span>`}</li>`;
     })
     .join('');
   return `<section class="card"><h2 class="card-title">Por matéria <span class="card-tit-sub">itens certos</span></h2>
@@ -4181,6 +4227,14 @@ async function viewDesempenho() {
       const cfg = { ...configPadrao(m), temas: [tc], cronometro: ult.cronometro !== false, origem: 'tema' };
       const pool = N.filtrarBanco(banco, cfg);
       comecarSimulado({ ...cfg, n: Math.min(cfg.n, pool.length) }, pool);
+    } else if (b.dataset.simularMat) {
+      const m = b.dataset.simularMat;
+      const banco = await bancoOuNada(m);
+      if (!banco) return;
+      const ult = E.prefs.ultimaConfig || {};
+      const cfg = { ...configPadrao(m), cronometro: ult.cronometro !== false };
+      const pool = N.filtrarBanco(banco, cfg);
+      comecarSimulado({ ...cfg, n: Math.min(cfg.n, pool.length) }, pool);
     } else if (b.dataset.revisarMat) {
       const ids = cad.filter((s) => s.estado === 'revisar' && s.materia === b.dataset.revisarMat).slice(0, 20).map((s) => s.id);
       comecarDoCaderno(b.dataset.revisarMat, ids, false);
@@ -4336,7 +4390,7 @@ function ligarSeusDados() {
 }
 
 function faixaAnos(anos) {
-  const a = [...anos].sort((x, y) => x - y);
+  const a = anos.toSorted((x, y) => x - y);
   const seguidos = a.every((v, i) => i === 0 || v === a[i - 1] + 1);
   if (a.length === 2) return `${a[0]} e ${a[1]}`;
   return a.length > 2 && seguidos ? `${a[0]} a ${a[a.length - 1]}` : a.join(', ');
@@ -4389,13 +4443,13 @@ function montarFaixaApoio() {
       <button type="button" class="faixa-recolher nao-imprimir" aria-controls="faixa-qr"><svg viewBox="0 0 16 16"
         aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button>
     </div>`;
-  const lembrada = lerChave(localStorage) === 'recolhida' || lerChave(sessionStorage) === 'recolhida';
-  recolherFaixa(lembrada);
+  const aberta = lerChave(localStorage) === 'aberta';
+  recolherFaixa(!aberta);
   faixa.querySelector('.faixa-recolher').addEventListener('click', () => {
     const recolher = !faixa.classList.contains('recolhida');
     recolherFaixa(recolher);
     faixaFixa = !recolher; // aberta à mão: não se recolhe sozinha nesta visita
-    gravarChave(localStorage, recolher ? 'recolhida' : null); // recolhida à mão: continua assim nas próximas visitas
+    gravarChave(localStorage, recolher ? 'recolhida' : 'aberta');
     gravarChave(sessionStorage, null);
     if (!recolher) qrApoioPronto();
   });
@@ -4556,7 +4610,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261220h');
+  if (!modDrive) modDrive = import('./drive.js?v=20261221a');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4752,7 +4806,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261220h')
+    modPlanilha = import('./planilha.js?v=20261221a')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
@@ -5029,9 +5083,11 @@ let modalAtual = null;
 
 function abrirModal({ titulo, corpo, acoes = [], aoFechar }) {
   fecharModal();
-  const fundo = document.createElement('div');
+  const fundo = document.createElement('dialog');
   fundo.className = 'modal-fundo';
-  fundo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+  fundo.setAttribute('closedby', 'any');
+  fundo.setAttribute('aria-labelledby', 'modal-titulo');
+  fundo.innerHTML = `<div class="modal">
     <div class="modal-cab"><h2 class="modal-titulo" id="modal-titulo">${N.esc(titulo)}</h2>
       <button type="button" class="modal-fechar" aria-label="Fechar">&times;</button></div>
     <div class="modal-corpo">${corpo}</div>
@@ -5040,23 +5096,26 @@ function abrirModal({ titulo, corpo, acoes = [], aoFechar }) {
       .join('')}</div>` : ''}
   </div>`;
   document.body.appendChild(fundo);
-  const anterior = document.activeElement;
-  const fechar = () => {
+  const limpar = () => {
     if (!fundo.isConnected) return;
     fundo.remove();
-    document.removeEventListener('keydown', esc);
     if (aoFechar) aoFechar();
     if (modalAtual && modalAtual.fundo === fundo) modalAtual = null;
-    if (anterior && anterior.focus) anterior.focus();
   };
-  const esc = (ev) => {
-    if (ev.key === 'Escape') fechar();
-    else if (ev.key === 'Tab') prenderFoco(ev, fundo);
+  const fechar = () => {
+    if (fundo.open) fundo.close();
+    else limpar();
   };
-  document.addEventListener('keydown', esc);
-  fundo.addEventListener('click', (ev) => {
-    if (ev.target === fundo) fechar();
-  });
+  fundo.addEventListener('close', limpar);
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const fora = (ev) => {
+      const r = fundo.getBoundingClientRect();
+      return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    };
+    let pressionouFora = false;
+    fundo.addEventListener('pointerdown', (ev) => { pressionouFora = fora(ev); });
+    fundo.addEventListener('pointerup', (ev) => { if (pressionouFora && fora(ev)) fechar(); });
+  }
   fundo.querySelector('.modal-fechar').addEventListener('click', fechar);
   fundo.querySelectorAll('.modal-acoes .btn').forEach((b) =>
     b.addEventListener('click', async () => {
@@ -5065,6 +5124,7 @@ function abrirModal({ titulo, corpo, acoes = [], aoFechar }) {
       if (a.fn) await a.fn();
     })
   );
+  fundo.showModal();
   const foco = fundo.querySelector('input, .modal-acoes .btn, .modal-fechar');
   if (foco) foco.focus();
   modalAtual = { fundo, fechar };
@@ -5073,19 +5133,6 @@ function abrirModal({ titulo, corpo, acoes = [], aoFechar }) {
 
 function fecharModal() {
   if (modalAtual) modalAtual.fechar();
-}
-
-/** Mantém o foco do teclado (Tab / Shift+Tab) dentro da janela aberta. */
-function prenderFoco(ev, raiz) {
-  const focaveis = [...raiz.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(
-    (x) => !x.disabled && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden'
-  );
-  if (!focaveis.length) return;
-  const i = focaveis.indexOf(document.activeElement);
-  if (i === -1 || (ev.shiftKey && i === 0) || (!ev.shiftKey && i === focaveis.length - 1)) {
-    ev.preventDefault();
-    focaveis[ev.shiftKey ? focaveis.length - 1 : 0].focus();
-  }
 }
 
 function confirmar({ titulo, texto, sim = 'Confirmar', nao = 'Cancelar', perigo = false }) {

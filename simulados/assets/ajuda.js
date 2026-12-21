@@ -20,8 +20,15 @@ export function abrir(ctx) {
       Clique no relógio para esconder os números. <strong>Em dúvida</strong> marca uma questão para você voltar a ela antes de
       entregar; a bandeira ao lado do V e do F marca só um item, e a correção mostra se o seu palpite nesses itens compensou. Prefere o papel? Imprima a prova com folha de respostas. Para trocar de aparelho no meio da prova, use
       <strong>Continuar em outro aparelho</strong>: um QR Code leva as respostas e o tempo que resta.</p>
-      <p class="ajuda-teclas">No teclado: <kbd>V</kbd> e <kbd>F</kbd> marcam o item, <kbd>D</kbd> logo depois põe esse item em dúvida,
-      <kbd>0</kbd> a <kbd>4</kbd> escolhem o item e <kbd>←</kbd> <kbd>→</kbd> trocam de questão.</p>`],
+      <div class="ajuda-teclas">
+        <p class="ajuda-teclas-tit">Atalhos no teclado</p>
+        <dl class="ajuda-atalhos">
+          <div><dt><kbd>V</kbd> <kbd>F</kbd></dt><dd>marcam o item</dd></div>
+          <div><dt><kbd>D</kbd></dt><dd>item em dúvida</dd></div>
+          <div><dt><kbd>0</kbd>–<kbd>4</kbd></dt><dd>escolhem o item</dd></div>
+          <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>trocam de questão</dd></div>
+        </dl>
+      </div>`],
     ['caderno', 'Revisão automática', `<p>Todo item que você erra (ou acerta em dúvida) entra na <strong>Revisão</strong> e volta
       ${C.INTERVALOS.slice(0, -1).join(', ')} e ${fim} dias depois. Você refaz só esses itens; os outros aparecem já respondidos.
       Acertou, o intervalo cresce; errou, o item volta no dia seguinte.

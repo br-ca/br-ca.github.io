@@ -7,7 +7,7 @@
 //   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
 //   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
 
-import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261220h';
+import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261221a';
 
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
@@ -110,7 +110,7 @@ const assinatura = (d, p) => blocoDe(d, p).split('|').slice(2).join('|'); // tem
 const repetida = (d, p) => /[VF0-9]/.test(assinatura(d, p).split('|')[1] || '') && d.pessoas.some((x) => x.pid !== p.pid && assinatura(d, x) === assinatura(d, p));
 function juntarRepetidas(d, euPid) {
   const sem = (p) => assinatura(d, p);
-  const ordem = [...d.pessoas].sort((a, b) => (b.pid === euPid) - (a.pid === euPid));
+  const ordem = d.pessoas.toSorted((a, b) => (b.pid === euPid) - (a.pid === euPid));
   const vistas = new Set();
   const ficam = new Set();
   for (const p of ordem) {

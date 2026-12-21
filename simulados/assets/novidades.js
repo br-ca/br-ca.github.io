@@ -8,6 +8,19 @@
 
 export const NOVIDADES = [
   {
+    versao: '2.4',
+    data: '2026-12-21',
+    titulo: 'Redesenho da tela inicial, gráficos, revisão e modais',
+    itens: [
+      'A tela inicial deixa todo o montador de simulado acima da dobra: faixa de apoio recolhida por padrão, tour sob demanda, padrão ANPEC (10 questões · 1h30) visível, "Fiz no papel" como link discreto e aviso de backup local.',
+      'Na tela de resultado, as ações principais ficam logo acima do placar, com ponte direta para a Revisão automática, selo "Parcial" quando há muitos itens em branco e detalhe das numéricas em branco.',
+      'Gráficos mais legíveis: Evolução com datas diferenciadas no mesmo dia e rótulo direto no último ponto, RQ com eixo Y (+1, 0, −1) e curva normal sem sobreposição.',
+      'Na Revisão, botão "Antecipar próximas revisões" quando tudo está em dia e explicação sempre visível do modo selecionado. Em Desempenho, tempos curtos aparecem como "< 1 min" e matérias sem histórico têm atalho "Simular".',
+      'Na prova, o cabeçalho diferencia "Questão em dúvida" e a bandeira por item ganhou mais contraste e área de toque. Na Ajuda, os atalhos de teclado estão em grade visual.',
+      'Modais migrados para <dialog> nativo, menu de exportação em popover ancorado, abertura da prova garantida no topo, barra inferior mobile com 48 px e botão Próximo do tour corrigido.',
+    ],
+  },
+  {
     versao: '2.3',
     data: '2026-12-20',
     titulo: 'Página inicial mais compacta no celular',
