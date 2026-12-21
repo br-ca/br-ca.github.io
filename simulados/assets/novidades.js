@@ -18,6 +18,7 @@ export const NOVIDADES = [
       'Na primeira visita, o tour abre sozinho. O nome do site no alto ficou menor e cabe inteiro em celulares estreitos.',
       'No celular, o cabeçalho, o menu de baixo e a escolha da prova ficaram mais baixos.',
       'O novo simulado já vem com "Só questões inéditas para você" marcado. Quem desmarcar continua com a sua escolha.',
+      'Acabamento: mais espaço para a questão no celular, em pé e deitado. A Revisão mostra o nome da prova inteiro, e alguns textos pequenos ficaram mais fáceis de ler.',
     ],
   },
   {

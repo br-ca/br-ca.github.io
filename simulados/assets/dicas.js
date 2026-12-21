@@ -3,9 +3,9 @@
 // (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
 // 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
 // esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261220g';
+import { esc } from './nucleo.js?v=20261220h';
 
-const VERSAO = '20261220g';
+const VERSAO = '20261220h';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
 // Movimento pleno (cubo 3D entre destaques, entrada com deslocamento, raio-X e pulso em loop): ligado por padrão
 // para todos, mesmo que o aparelho peça movimento reduzido (decisão do dono do site). Quem quiser desliga na
