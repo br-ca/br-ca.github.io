@@ -19,6 +19,7 @@ export const NOVIDADES = [
       'Na prova, o cabeçalho diferencia "Questão em dúvida" e a bandeira por item ganhou mais contraste e área de toque. Na Ajuda, os atalhos de teclado estão em grade visual.',
       'Modais migrados para <dialog> nativo, menu de exportação em popover ancorado, abertura da prova garantida no topo, barra inferior mobile com 48 px e botão Próximo do tour corrigido.',
       'Ajustes: o gráfico de nota mostra todos os simulados e rola para ver os antigos, sem encolher. O texto "Padrão ANPEC" saiu da escolha da prova. Quem está com a conta Google não vê mais o aviso de backup na página inicial.',
+      'Revisão geral: a questão 12 de Microeconomia (2003) mostra o símbolo do jogo no lugar de um código em vermelho, e no celular o logo, o rodapé e as abas do gráfico ficaram mais fáceis de tocar. O menu de exportar ganhou foco visível no teclado.',
     ],
   },
   {

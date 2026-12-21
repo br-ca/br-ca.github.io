@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261221c';
-import { Nuvem } from './nuvem.js?v=20261221c';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221c';
-import { brCode, qrSvg } from './pix.js?v=20261221c';
-import * as C from './caderno.js?v=20261221c';
+import * as N from './nucleo.js?v=20261221d';
+import { Nuvem } from './nuvem.js?v=20261221d';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221d';
+import { brCode, qrSvg } from './pix.js?v=20261221d';
+import * as C from './caderno.js?v=20261221d';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -63,6 +63,8 @@ const KATEX_MACROS = {
   '\\arctg': '\\operatorname{arctg}',
   '\\arcsen': '\\operatorname{arcsen}',
   '\\senh': '\\operatorname{senh}',
+  // MICRO 2003 Q12: a ação "Leão" do jogo é o símbolo ♌ (o seletor U+FE0E evita que vire emoji colorido)
+  '\\leo': '\\text{\u264C\uFE0E}',
 };
 
 iniciar();
@@ -496,7 +498,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261221c').catch((e) => {
+    modDicas = import('./dicas.js?v=20261221d').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -559,7 +561,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261221c');
+    const L = await import('./legal.js?v=20261221d');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -686,7 +688,7 @@ function viewInicio() {
       </div>
     </section>
     ${dqNoTopo ? '' : htmlDestaquesInicio(true)}
-    ${E.usuario ? '' : `<p class="nota nota-local"><span>Seu histórico fica salvo neste navegador · <a href="#/desempenho">Exportar backup (JSON)</a>.</span>${contaDisponivel()
+    ${contaEntrou() ? '' : `<p class="nota nota-local"><span>Seu histórico fica salvo neste navegador · <a href="#/desempenho">Exportar backup (JSON)</a>.</span>${contaDisponivel()
       ? ` <span>Quer sincronizar em outro aparelho? <button type="button" class="link-btn" data-entrar>${googleAtivo() ? 'Entrar com Google (opcional)' : 'Entrar com e-mail'}</button>.</span>`
       : ''}</p>`}
     ${!atual && !hist.tentativas.length && !guiaVisto('inicio') ? htmlGuiaInicio() : ''}
@@ -1279,7 +1281,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261221c').catch((e) => {
+      modTour = import('./tour.js?v=20261221d').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2412,7 +2414,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261221c').catch((e) => {
+    modLevar = import('./levar.js?v=20261221d').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2439,7 +2441,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261221c').catch((e) => {
+      modBusca = import('./busca.js?v=20261221d').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2462,7 +2464,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261221c').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261221d').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -3626,8 +3628,10 @@ async function viewCaderno() {
       </div>
       <ul class="cad-lista" id="cad-lista"></ul>
     </section>
-    <p class="nota">A Revisão fica neste navegador, com o histórico. Para guardar uma cópia ou levar para outro aparelho, use
-      <a href="#/desempenho">Desempenho</a> → Exportar tudo: o arquivo leva a Revisão junto.</p>`;
+    <p class="nota">${contaEntrou()
+      ? 'A Revisão é guardada na sua conta, junto com o histórico, e aparece em qualquer aparelho em que você entrar.'
+      : `A Revisão fica neste navegador, com o histórico. Para guardar uma cópia ou levar para outro aparelho, use
+      <a href="#/desempenho">Desempenho</a> → Exportar tudo: o arquivo leva a Revisão junto.`}</p>`;
 
   const elLista = document.getElementById('cad-lista');
   const elTema = document.getElementById('cad-fil-tema');
@@ -4081,10 +4085,13 @@ function exportarTudo() {
 // Sem login, tudo fica no navegador: depois de alguns simulados sem cópia, um lembrete discreto
 // (na página inicial e no resultado). "Agora não" adia por uma semana; exportar zera a conta.
 const BACKUP_A_CADA = 3;
+/** Já entrou com a conta? Ela termina de carregar depois da página: a chave no navegador já diz que sim. */
+function contaEntrou() {
+  return !!(E.usuario || (googleAtivo() && localStorage.getItem(CHAVE_DRIVE)));
+}
 function simuladosSemBackup() {
-  // conectado, os dados já têm cópia na conta. A conta Google termina de carregar depois da página:
-  // a chave dela no navegador já diz que a pessoa entrou.
-  if (E.usuario || (googleAtivo() && localStorage.getItem(CHAVE_DRIVE))) return 0;
+  // conectado, os dados já têm cópia na conta
+  if (contaEntrou()) return 0;
   const p = N.lerPrefs() || {};
   if (p.backupAdiado && Date.now() < p.backupAdiado) return 0;
   const desde = p.ultimoBackup || 0;
@@ -4642,7 +4649,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261221c');
+  if (!modDrive) modDrive = import('./drive.js?v=20261221d');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4838,7 +4845,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261221c')
+    modPlanilha = import('./planilha.js?v=20261221d')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
