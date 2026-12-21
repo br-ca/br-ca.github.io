@@ -1,8 +1,3 @@
-// O "?" do alto da página: tudo numa folha só, com o trecho da página aberta em destaque.
-// Só é baixado quando alguém toca no "?".
-//
-// ctx (vem do app): { N, C, N_PADRAO, MIN_POR_Q, google, versao, abrirModal, iniciarTour, ligarSobreSite }
-
 export function abrir(ctx) {
   const { N, C, N_PADRAO, MIN_POR_Q, abrirModal } = ctx;
   const rota = document.body.dataset.rota || 'inicio';
@@ -50,7 +45,6 @@ export function abrir(ctx) {
         e deixe um e-mail se quiser saber quando for resolvido. Você está na versão ${N.esc(ctx.versao)}.</p>
         <div class="sobre-acoes ajuda-contato"><button type="button" class="btn btn-sec btn-peq" data-sugestao>Sugestão ou problema</button>
         <button type="button" class="btn btn-sec btn-peq" data-novidades>O que mudou</button></div></section></div>`,
-    // na prova, o tour mostra a prova por dentro; nas outras páginas, o site inteiro
     acoes: [
       { rotulo: 'Fazer o tour', fn: () => ctx.iniciarTour(rota === 'prova' ? 'prova' : 'site') },
       { rotulo: 'Entendi', primario: true },

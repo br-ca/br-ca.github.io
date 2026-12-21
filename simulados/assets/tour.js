@@ -1,21 +1,10 @@
-// Tour guiado pelo site: destaca cada parte com um balão, troca de página sozinho e, no fim, mostra a prova
-// por dentro num simulado curto. Este arquivo (e o tour.css) só é baixado quando alguém pede o tour.
-//
-// ctx (vem do app): { N, E, C, MIN_POR_Q, N_PADRAO, resumoBanco, testar }
-//   testar(materia): começa o simulado de 5 questões (devolve false se não começou)
-
-import { rotaAtual, ir } from './nucleo.js?v=20261221e';
-
-const VERSAO = '20261221e';
-/** A página aberta, no formato dos passos ('#/', '#/prova'...). */
+import { rotaAtual, ir } from './nucleo.js?v=20261221f';
+const VERSAO = '20261221f';
 const aqui = () => '#/' + rotaAtual();
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOLGA = 6; // espaço entre o destaque e a borda do que ele destaca
 const RESPIRO = 28; // no computador: 12 px entre o balão e o alvo, 16 px até a borda da tela
-
 let estado = null; // tour aberto: { ctx, passos, i, el..., rota, ... }
-
-/** Começa o tour. parte: 'site' (página inicial, revisão, desempenho) ou 'prova' (a prova aberta). */
 export async function iniciar(ctx, parte = 'site') {
   encerrar();
   await carregarCss();
@@ -24,7 +13,6 @@ export async function iniciar(ctx, parte = 'site') {
   montar();
   irPara(0);
 }
-
 function carregarCss() {
   if (document.getElementById('tour-css')) return Promise.resolve();
   return new Promise((ok) => {
@@ -37,21 +25,15 @@ function carregarCss() {
     document.head.appendChild(l);
   });
 }
-
-// ---------------------------------------------------------------------------
-// Passos
-// ---------------------------------------------------------------------------
 function passosSite(ctx) {
   const { N, C, MIN_POR_Q, N_PADRAO } = ctx;
   const b = ctx.resumoBanco();
   const iv = C.INTERVALOS;
   const abrirMontagem = () => {
-    // com um simulado em andamento, no celular, a montagem de outro fica recolhida atrás de um botão
     const bm = document.getElementById('btn-montar');
     if (bm && !bm.hidden && !document.getElementById('config').classList.contains('aberto')) bm.click();
     abrirPasso(0);
   };
-  // um passo da montagem (0 prova, 1 temas, 2 anos, 3 questões), como se a pessoa tocasse nele
   const abrirPasso = (k) => {
     const bt = document.querySelector(`#passos [data-ir="${k}"]`);
     const sec = document.querySelector(`.passo[data-passo="${k}"]`);
@@ -158,7 +140,6 @@ function passosSite(ctx) {
     { final: true },
   ];
 }
-
 function passosProva(ctx, doTour) {
   const { N } = ctx;
   const mexa = doTour ? ' Experimente.' : '';
@@ -213,11 +194,6 @@ function passosProva(ctx, doTour) {
     },
   ];
 }
-
-// ---------------------------------------------------------------------------
-// Montagem: o véu escurece a página e deixa um buraco no que está em destaque; quatro blocos invisíveis em
-// volta do buraco seguram os cliques fora dele (no buraco, só nos passos em que dá para experimentar).
-// ---------------------------------------------------------------------------
 function montar() {
   const raiz = document.createElement('div');
   raiz.className = 'tour rolando'; // o balão só aparece quando o primeiro passo estiver no lugar
@@ -242,7 +218,6 @@ function montar() {
   estado.foco = raiz.querySelector('.tour-foco');
   estado.balao = raiz.querySelector('.tour-balao');
   raiz.querySelector('.tour-sair').addEventListener('click', () => encerrar());
-
   estado.teclas = (ev) => {
     if (!estado) return;
     if (ev.key === 'Escape') {
@@ -250,7 +225,6 @@ function montar() {
       ev.stopImmediatePropagation();
       encerrar();
     } else if ((ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && !ev.target.closest('input, select, textarea')) {
-      // as setas da prova (trocar de questão) ficam com o tour enquanto ele está aberto
       ev.preventDefault();
       ev.stopImmediatePropagation();
       const p = estado.passos[estado.i];
@@ -262,18 +236,14 @@ function montar() {
       ev.preventDefault();
       if (!estado.passos[estado.i].final) avancar();
     } else if (ev.key.length === 1 && !(estado.passos[estado.i] || {}).interativo) {
-      // fora dos passos de experimentar, as teclas da prova (V, F, 0 a 4) não marcam nada por baixo do tour
       ev.stopImmediatePropagation();
     }
   };
   window.addEventListener('keydown', estado.teclas, true);
-  // a pessoa saiu da página por conta própria (voltar do navegador, por exemplo): o tour termina
   estado.aoMudarRota = () => {
     if (estado && !estado.navegando && aqui() !== estado.rota) encerrar(false);
   };
   window.addEventListener('popstate', estado.aoMudarRota);
-  // o destaque acompanha o alvo (rolagem, animações, fórmulas que terminam de desenhar); rolagem e
-  // redimensionamento também avisam direto, para quando o navegador espaça os quadros (economia de bateria)
   const seguir = () => {
     if (!estado) return;
     posicionar();
@@ -283,8 +253,6 @@ function montar() {
   estado.aoRolar = () => posicionar();
   for (const ev of ['scroll', 'scrollend', 'resize']) window.addEventListener(ev, estado.aoRolar, { passive: true });
 }
-
-/** Termina o tour. focar: devolve o foco a quem abriu. */
 export function encerrar(focar = true) {
   if (!estado) return;
   const s = estado;
@@ -299,16 +267,12 @@ export function encerrar(focar = true) {
     setTimeout(() => s.raiz.remove(), MOVIMENTO ? 180 : 0);
   }
   if (!focar) return;
-  // quem abriu o tour (o cartão Como funciona, a folha de ajuda) pode já ter saído da página: o foco vai para o ?
   const volta = s.origem && s.origem.isConnected && s.origem !== document.body ? s.origem : document.getElementById('btn-ajuda');
   if (volta && volta.focus) volta.focus({ preventScroll: true });
 }
-
 function avancar() {
   irPara(estado.i + 1, 1);
 }
-
-/** Vai ao passo i (pulando os que não estão na tela, no sentido dir). */
 async function irPara(i, dir = 1) {
   const s = estado;
   if (!s) return;
@@ -318,7 +282,6 @@ async function irPara(i, dir = 1) {
   s.carregando = true;
   s.raiz.classList.add('carregando');
   if (p.rota && aqui() !== p.rota) {
-    // a prova que a pessoa escolheu no primeiro passo é a do simulado de teste no fim
     const sel = document.querySelector('#cfg-materia [aria-checked="true"]');
     if (sel) s.materia = sel.dataset.mat;
     s.navegando = true;
@@ -332,7 +295,6 @@ async function irPara(i, dir = 1) {
     el = await esperarAlvo(p);
     if (estado !== s) return;
     if (!el) {
-      // não está nesta tela (outra configuração, prova pausada...): pula
       const j = i + dir;
       if (j >= 0 && j < s.passos.length) return irPara(j, dir);
       return encerrar();
@@ -349,8 +311,6 @@ async function irPara(i, dir = 1) {
   else mostrarBalao();
   s.balao.focus({ preventScroll: true });
 }
-
-/** O balão some enquanto a página rola até o alvo e volta já no lugar (nunca aparece por cima do destaque). */
 function esperarRolagem() {
   const s = estado;
   if (s.pararEspera) s.pararEspera(); // uma rolagem nova substitui a anterior
@@ -370,15 +330,12 @@ function esperarRolagem() {
   window.addEventListener('scrollend', fim);
   s.pararEspera = parar;
 }
-
 function mostrarBalao() {
   const s = estado;
   if (!s.raiz.classList.contains('rolando')) return;
   void s.balao.offsetWidth; // o balão chega ao lugar sem deslizar; só o aparecer é animado
   s.raiz.classList.remove('rolando');
 }
-
-/** Espera o app trocar de página (o popstate dele roda antes deste). */
 function mudouRota() {
   return new Promise((ok) => {
     const f = () => {
@@ -389,8 +346,6 @@ function mudouRota() {
     setTimeout(f, 400);
   });
 }
-
-/** Espera o alvo aparecer na tela (a página pode estar carregando), por até 4 s. */
 function esperarAlvo(p) {
   const s = estado;
   const achar = () => {
@@ -406,7 +361,6 @@ function esperarAlvo(p) {
     const tentar = () => {
       if (estado !== s) return ok(null);
       const el = achar();
-      // a página entra com uma animação curta (e abrir a montagem pode rolar a página): espera assentar antes de medir
       if (el) return setTimeout(() => esperarParada().then(() => ok(el)), 120);
       if (performance.now() - t0 > 4000) return ok(null);
       requestAnimationFrame(tentar);
@@ -414,8 +368,6 @@ function esperarAlvo(p) {
     tentar();
   });
 }
-
-/** Espera a página parar de rolar (a posição igual em duas leituras seguidas), por até 1 s. */
 function esperarParada() {
   return new Promise((ok) => {
     const t0 = performance.now();
@@ -428,7 +380,6 @@ function esperarParada() {
     setTimeout(ver, 80);
   });
 }
-
 function desenharBalao(p, el) {
   const s = estado;
   const reais = s.passos.filter((x) => !x.final);
@@ -461,8 +412,6 @@ function desenharBalao(p, el) {
     botoes.querySelector('[data-t="prox"]').addEventListener('click', () => (ultimo ? encerrar() : avancar()));
   }
 }
-
-/** Fim da parte do site: abre a prova (a de 5 questões ou a que já está em andamento) e mostra ela por dentro. */
 async function irParaProva(temAtual) {
   const s = estado;
   s.navegando = true;
@@ -479,11 +428,6 @@ async function irParaProva(temAtual) {
   s.passos = passosProva(s.ctx, !temAtual);
   irPara(0);
 }
-
-/**
- * Rola a página para o alvo e o balão ficarem inteiros à vista (no celular, o alvo acima da folha).
- * Devolve true se começou uma rolagem suave (o balão espera ela terminar para aparecer).
- */
 function rolarAte(el) {
   const b = el.getBoundingClientRect();
   const topo = alturaFixaNoTopo(el);
@@ -493,7 +437,6 @@ function rolarAte(el) {
   const bh = estado.balao.offsetHeight + (celular() ? 12 : RESPIRO); // o balão e o espaço em volta dele
   const aVista = celular() ? t >= topo && f <= H - bh : (t >= topo && H - f >= bh) || (t - topo >= bh && f <= H);
   if (aVista) return false;
-  // centraliza o alvo com o balão embaixo; se não couber, mostra o começo do alvo
   const area = H - topo - bh;
   const y = f - t <= area ? t - topo - (area - (f - t)) / 2 : t - topo - 12;
   const destino = Math.max(0, Math.min(window.scrollY + y, document.documentElement.scrollHeight - H));
@@ -501,8 +444,6 @@ function rolarAte(el) {
   window.scrollTo({ top: destino, behavior: MOVIMENTO ? 'smooth' : 'instant' });
   return MOVIMENTO; // rolagem instantânea: o posicionar logo depois já acerta
 }
-
-/** Quanto do alto da tela fica coberto por barras presas (cabeçalho, barra da prova), sem contar o próprio alvo. */
 function alturaFixaNoTopo(el) {
   let h = 0;
   for (const sel of ['.site-header', '#barra']) {
@@ -516,12 +457,9 @@ function alturaFixaNoTopo(el) {
   }
   return h;
 }
-
 function celular() {
   return window.matchMedia('(max-width: 600px)').matches;
 }
-
-/** Põe o destaque, os blocos e o balão no lugar (chamado a cada quadro enquanto o tour está aberto). */
 function posicionar(forcar = false) {
   const s = estado;
   if (!s || !s.balao) return;
@@ -531,15 +469,12 @@ function posicionar(forcar = false) {
   let r = null;
   if (s.el && !s.carregando) {
     if (!s.el.isConnected) {
-      // a página redesenhou o alvo (outra aba, troca de modo...): procura de novo
       s.el = null;
       irPara(s.i, 1);
       return;
     }
     const b = s.el.getBoundingClientRect();
     r = { x: b.left - FOLGA, y: b.top - FOLGA, w: b.width + FOLGA * 2, h: b.height + FOLGA * 2 };
-    // o alvo mudou de lugar na página (uma figura acabou de carregar acima dele): rola de novo, se saiu da vista.
-    // Rolar a página não muda esta posição, então quem rolou por conta própria não é puxado de volta.
     const yPagina = b.top + window.scrollY;
     if (s.yPagina != null && Math.abs(yPagina - s.yPagina) > 4 && rolarAte(s.el)) esperarRolagem();
     s.yPagina = yPagina;
@@ -547,7 +482,6 @@ function posicionar(forcar = false) {
   const chave = r ? `${r.x.toFixed(1)},${r.y.toFixed(1)},${r.w.toFixed(1)},${r.h.toFixed(1)},${W},${H}` : `-,${W},${H},${s.i}`;
   if (!forcar && chave === s.ultimaChave) return;
   s.ultimaChave = chave;
-
   const f = s.foco;
   f.classList.toggle('sem-alvo', !r);
   if (r) {
@@ -563,8 +497,6 @@ function posicionar(forcar = false) {
     s.blocos.forEach((x, k) => (x.style.cssText = k === 0 ? `left:0;top:0;width:${W}px;height:${H}px` : 'display:none'));
     s.tampa.style.cssText = 'display:none';
   }
-
-  // balão: no celular, preso embaixo (o CSS cuida); no computador, abaixo ou acima do alvo
   const b = s.balao;
   if (celular()) {
     b.style.left = '';
@@ -578,7 +510,6 @@ function posicionar(forcar = false) {
     x = (W - bw) / 2;
     y = (H - bh) / 2;
   } else {
-    // acima do alvo, o balão não cobre o cabeçalho preso no alto
     if (H - (r.y + r.h) >= bh + RESPIRO) y = r.y + r.h + 12;
     else if (r.y - alturaFixaNoTopo(s.el) >= bh + RESPIRO) y = r.y - bh - 12;
     else y = H - bh - 16; // alvo grande: o balão fica no canto de baixo, por cima
@@ -589,8 +520,6 @@ function posicionar(forcar = false) {
   b.style.left = `${Math.round(x)}px`;
   b.style.top = `${Math.round(y)}px`;
 }
-
-/** Tab e Shift+Tab ficam entre o balão e o que está em destaque (nos passos em que dá para mexer). */
 function prenderFoco(ev) {
   const s = estado;
   const p = s.passos[s.i];
@@ -603,4 +532,4 @@ function prenderFoco(ev) {
     ev.preventDefault();
     focaveis[ev.shiftKey ? focaveis.length - 1 : 0].focus();
   }
-}
+}

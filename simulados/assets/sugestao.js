@@ -1,20 +1,11 @@
-// Janela "Sugestão ou problema": a mensagem vai para a planilha do Google do responsável (aba "sugestoes", ver
-// apps-script/Codigo.gs). O e-mail é opcional e serve só para responder; depois da resposta, ele é apagado da
-// planilha. Se a planilha não responder, a janela oferece o formulário do Google, com o texto já preenchido.
-// Só é baixado quando alguém abre a janela.
-
-import { Planilha } from './planilha.js?v=20261221e';
-
+import { Planilha } from './planilha.js?v=20261221f';
 const MAX = 2000;
 const RE_EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,100}\.[a-z]{2,}$/i;
 const DICA = {
   sugestao: 'O que poderia ser melhor, ou o que você gostaria de ver no site?',
   problema: 'O que aconteceu, em que parte do site, e o que você esperava que acontecesse?',
 };
-// o texto fica guardado enquanto a página estiver aberta: fechar a janela sem querer não perde nada
 let rascunho = { tipo: 'sugestao', mensagem: '', email: '' };
-
-/** ctx (vem do app): { N, CFG, abrirModal, versao, build } */
 export function abrir(ctx) {
   const { N, abrirModal } = ctx;
   const m = abrirModal({
@@ -46,7 +37,6 @@ export function abrir(ctx) {
   msg.value = rascunho.mensagem;
   em.value = rascunho.email;
   msg.focus();
-
   const tipoAtual = () => form.querySelector('input[name="tipo"]:checked').value;
   form.addEventListener('input', () => {
     rascunho = { tipo: tipoAtual(), mensagem: msg.value, email: em.value };
@@ -56,13 +46,11 @@ export function abrir(ctx) {
     if (ev.target.name === 'tipo') msg.placeholder = DICA[tipoAtual()];
   });
   form.querySelector('[data-cancelar]').addEventListener('click', () => m.fechar());
-
   const erro = (html, campo) => {
     elErro.innerHTML = html;
     elErro.hidden = false;
     if (campo) campo.focus();
   };
-
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const tipo = tipoAtual();
@@ -91,7 +79,6 @@ export function abrir(ctx) {
     } catch (e) {
       bEnviar.disabled = false;
       bEnviar.textContent = 'Enviar';
-      // a planilha recusou por um motivo que a pessoa pode corrigir (e-mail, muitos envios): diz qual
       const motivo = /e-mail|muitas|mensagem/.test(e.message || '') ? ` (${N.esc(e.message)})` : '';
       const link = linkFormulario(ctx.CFG, dados);
       erro(`<p>Não foi possível enviar agora${motivo}. Tente de novo daqui a pouco${link ? ', ou mande pelo formulário do Google: o seu texto já vai preenchido.' : '.'}</p>
@@ -99,7 +86,6 @@ export function abrir(ctx) {
     }
   });
 }
-
 function sucesso(m, ctx, protocolo, email) {
   const { N } = ctx;
   const corpo = m.el.querySelector('.modal-corpo');
@@ -117,8 +103,6 @@ function sucesso(m, ctx, protocolo, email) {
   ok.addEventListener('click', () => m.fechar());
   ok.focus();
 }
-
-/** O formulário de contato do Google, já com o assunto, a mensagem e o e-mail (config.js → contato). */
 function linkFormulario(CFG, d) {
   const c = CFG.contato || {};
   const curto = typeof c.formulario === 'string' && /^https:\/\//.test(c.formulario) ? c.formulario : '';

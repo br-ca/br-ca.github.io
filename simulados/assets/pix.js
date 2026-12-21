@@ -1,23 +1,15 @@
-// Pix "copia e cola" (BR Code estático, padrão EMV-QRCPS do Banco Central) e QR Code.
-// O QR é desenhado com a biblioteca qrcode-generator (carregada sob demanda via CDN).
-
-// versão fixa e conferida pelo hash (SRI): se o arquivo da CDN mudar, o navegador não o executa
 const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 const QR_LIB_SRI = 'sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=';
-
 function semAcento(s) {
   return String(s || '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^\x20-\x7E]/g, '');
 }
-
 function campo(id, valor) {
   const v = String(valor);
   return id + String(v.length).padStart(2, '0') + v;
 }
-
-/** CRC16/CCITT-FALSE (polinômio 0x1021, valor inicial 0xFFFF), como exige o BR Code. */
 export function crc16(texto) {
   let crc = 0xffff;
   for (const byte of new TextEncoder().encode(texto)) {
@@ -28,11 +20,6 @@ export function crc16(texto) {
   }
   return crc.toString(16).toUpperCase().padStart(4, '0');
 }
-
-/**
- * @param {{chave: string, nome: string, cidade: string, descricao?: string, valor?: number, txid?: string}} p
- * @returns {string} código "copia e cola"
- */
 export function brCode({ chave, nome, cidade, descricao = '', valor = null, txid = '***' }) {
   const k = String(chave || '').trim();
   if (!k) return '';
@@ -53,7 +40,6 @@ export function brCode({ chave, nome, cidade, descricao = '', valor = null, txid
     '6304';
   return payload + crc16(payload);
 }
-
 let libPromessa = null;
 function carregarLib() {
   if (window.qrcode) return Promise.resolve(window.qrcode);
@@ -71,8 +57,6 @@ function carregarLib() {
   }
   return libPromessa;
 }
-
-/** SVG do QR Code (módulos pretos sobre branco). nivel: correção de erros (L, M, Q, H). */
 export async function qrSvg(texto, tamanho = 220, { rotulo = 'QR Code Pix', nivel = 'M' } = {}) {
   const qrcode = await carregarLib();
   const qr = qrcode(0, nivel);

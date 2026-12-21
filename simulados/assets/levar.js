@@ -1,18 +1,8 @@
-// Continuar o simulado em outro aparelho: tudo vai num link, depois do "#" (essa parte não é enviada ao
-// servidor), e o link vira QR Code. Sem servidor e sem login. Este arquivo só é baixado quando alguém
-// usa o botão "Continuar em outro aparelho" ou abre um desses links.
-//
-//   v=1 & m=MICRO & i=<id> & q=201003VF-FV.201007.201012 42 ... & t=<s restantes> & e=<s de prova> & d=<nºs em dúvida>
-//   Cada questão: ano e número (MICRO_2010_Q03 -> 201003) seguidos da resposta (V/F/- ou os dois dígitos).
-
-import { MATERIAS, RE_DESAFIO, BASE, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261221e';
-
+import { MATERIAS, RE_DESAFIO, BASE, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261221f';
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const ORIGENS = ['caderno', 'tema', 'oficial', 'desafio'];
 const RE_TEMA = /^[A-Za-z0-9]{1,12}$/;
 const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
-
-/** O simulado em andamento como texto de link (sem o endereço do site); null se não der para levar. */
 export function codificarLevar(atual, agora = Date.now()) {
   if (!atual || !temChave(MATERIAS, atual.materia) || !Array.isArray(atual.questoes) || !atual.questoes.length) return null;
   const qs = [];
@@ -39,7 +29,6 @@ export function codificarLevar(atual, agora = Date.now()) {
   if (temas.length) p.push('x=' + temas.join('.'));
   if (atual.impresso) p.push('pp=1');
   if (typeof atual.desafio === 'string' && RE_DESAFIO.test(atual.desafio)) p.push('dz=' + atual.desafio);
-  // revisão só dos itens pendentes: "questão-itens" já acertados, como 3-024 (questão 3, itens 0, 2 e 4)
   const fx = {};
   for (const s of atual.itensFixos || []) {
     const i = atual.questoes.indexOf(String(s).slice(0, -2)) + 1;
@@ -49,11 +38,6 @@ export function codificarLevar(atual, agora = Date.now()) {
   if (fxs.length) p.push('fx=' + fxs.join('.'));
   return p.join('&');
 }
-
-/**
- * Lê o link vindo de outro aparelho. Só passa o que tem o formato certo (o link pode ter sido alterado);
- * a página ainda confere as questões e as respostas no banco. null se não for um link de simulado.
- */
 export function decodificarLevar(texto) {
   const p = {};
   for (const par of String(texto || '').slice(0, 4000).split('&')) {
@@ -107,8 +91,6 @@ export function decodificarLevar(texto) {
     desafio: RE_DESAFIO.test(p.dz || '') ? p.dz : null,
   };
 }
-
-/** O simulado em andamento montado a partir do link: chega pausado, com o mesmo tempo que restava. */
 export function atualDoLink(d, agora = Date.now()) {
   const a = {
     id: d.id || 't' + agora.toString(36) + Math.random().toString(36).slice(2, 7),
@@ -129,12 +111,6 @@ export function atualDoLink(d, agora = Date.now()) {
   if (d.itensFixos && d.itensFixos.length) a.itensFixos = d.itensFixos;
   return a;
 }
-
-// ---------------------------------------------------------------------------
-// Telas. "ctx" traz o que vem do app: { app, E, N, abrirModal, toast, copiarTexto, carregarBanco, rotear, qrSvg }
-// ---------------------------------------------------------------------------
-
-/** QR Code e link que levam o simulado em andamento (já pausado aqui) para outro aparelho. */
 export function abrirLevar(ctx, atual, aoFechar) {
   const { N } = ctx;
   const cod = codificarLevar(atual);
@@ -161,7 +137,6 @@ export function abrirLevar(ctx, atual, aoFechar) {
         try {
           await navigator.share({ title: `Simulado ANPEC: ${nome}`, text: `Continuar o simulado de ${nome}`, url: link });
         } catch {
-          // cancelado pela pessoa
         }
       },
     });
@@ -188,8 +163,6 @@ export function abrirLevar(ctx, atual, aoFechar) {
     })
     .catch(() => box.closest('.levar-modal').classList.add('sem-qr'));
 }
-
-/** Página aberta pelo link (ou QR Code) de outro aparelho: mostra o simulado e pergunta antes de trazê-lo. */
 export async function viewLevar(ctx, texto) {
   const { app, E, N } = ctx;
   const pagina = (corpo) => {
@@ -207,8 +180,6 @@ export async function viewLevar(ctx, texto) {
     return falha('Não foi possível carregar as questões', N.esc(e.message));
   }
   if (document.body.dataset.rota !== 'levar') return; // saiu da página enquanto carregava
-
-  // confere no banco: só entram questões que existem, com a resposta no formato de cada uma
   const questoes = d.questoes.filter((id) => E.porId[id]);
   if (!questoes.length) return falha('Link incompleto', `As questões deste link não estão no banco. ${refazer}`);
   const respostas = {};
@@ -219,14 +190,12 @@ export async function viewLevar(ctx, texto) {
     if (limpa.replace(/-/g, '')) respostas[id] = limpa;
   }
   const dados = { ...d, questoes, respostas, duvidas: d.duvidas.filter((id) => questoes.includes(id)) };
-
   if (dados.id && N.lerHistorico().tentativas.some((t) => t.id === dados.id)) {
     return pagina(`<h1 class="levar-tit" id="levar-tit">Este simulado já foi entregue</h1>
       <p>Ele foi entregue neste aparelho e está no seu histórico.</p>
       <div class="levar-acoes"><a class="btn" href="#/resultado/${encodeURIComponent(dados.id)}">Ver o resultado</a>
         <a class="btn btn-sec" href="#/">Ir para os simulados</a></div>`);
   }
-
   const feitas = (a) => a.questoes.filter((id) => String((a.respostas || {})[id] || '').replace(/-/g, '')).length;
   const n = questoes.length;
   const det = [`${feitas(dados)} de ${n} ${n === 1 ? 'respondida' : 'respondidas'}`];
@@ -253,8 +222,7 @@ export async function viewLevar(ctx, texto) {
     </div>`);
   document.getElementById('btn-levar-ok').addEventListener('click', () => {
     N.gravarJSON(N.CHAVES.atual, { ...atualDoLink(dados), versaoBanco: E.manifest.versao });
-    // o endereço deixa de carregar o simulado: voltar ou recarregar a página não o traz de novo
     history.replaceState(null, '', BASE + location.search + '#/prova');
     ctx.rotear();
   });
-}
+}

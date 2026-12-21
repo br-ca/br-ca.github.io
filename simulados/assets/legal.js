@@ -1,25 +1,18 @@
-// Política de Privacidade (LGPD) e Termos de Uso. Só é baixado quando alguém abre uma das páginas.
-// Ao mudar o que o site coleta ou envia, atualize o texto e a data abaixo.
 const ATUALIZADO = '17 de dezembro de 2026';
-
 function contato(cfg) {
   const f = cfg.contato && cfg.contato.formulario;
   return f
     ? `pelo <a href="${f.replace(/"/g, '&quot;')}" target="_blank" rel="noopener">formulário de contato</a>`
     : 'pelo formulário de contato (o link será publicado aqui)';
 }
-
 const pagina = (titulo, corpo) => `
   <section class="hero hero-sm">
     <h1 class="page-title">${titulo}</h1>
     <p class="lead mudo">Última atualização: ${ATUALIZADO}</p>
   </section>
   <article class="card legal">${corpo}</article>`;
-
 export function htmlPrivacidade(cfg) {
-  // os trechos sobre o login com Google só aparecem quando ele está ligado (config.js → google.clientId)
   const google = !!(cfg.google && typeof cfg.google.clientId === 'string' && cfg.google.clientId.trim());
-  // placar online dos desafios e médias da comunidade numa planilha do Google (config.js → planilha.url)
   const planilha = !!(cfg.planilha && typeof cfg.planilha.url === 'string' && cfg.planilha.url.trim());
   const ondeMedias = planilha
     ? 'numa planilha do Google do responsável (Google Planilhas e Apps Script, com servidores do Google)'
@@ -188,7 +181,6 @@ export function htmlPrivacidade(cfg) {
     <p class="legal-rodape">Veja também os <a href="termos/">Termos de Uso</a>.</p>`
   );
 }
-
 export function htmlTermos(cfg) {
   const googleT = !!(cfg.google && typeof cfg.google.clientId === 'string' && cfg.google.clientId.trim());
   const planilhaT = !!(cfg.planilha && typeof cfg.planilha.url === 'string' && cfg.planilha.url.trim());

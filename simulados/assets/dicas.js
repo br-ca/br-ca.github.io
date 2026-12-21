@@ -1,16 +1,6 @@
-// Dicas no formato de destaques (stories): o visualizador em tela cheia e a página Dicas.
-// Só é baixado quando alguém abre um destaque ou a página. Os dados vêm de data/dicas.json
-// (scripts/gerar_dicas.mjs). Cada tela tem o formato de um story (9:16) e é desenhada numa grade de
-// 360 unidades de largura que acompanha o tamanho da tela: nada rola. Tocar à direita avança, à
-// esquerda volta, segurar pausa, arrastar para baixo fecha; no teclado: setas, espaço (pausa) e Esc.
-import { esc } from './nucleo.js?v=20261221e';
-
-const VERSAO = '20261221e';
+import { esc } from './nucleo.js?v=20261221f';
+const VERSAO = '20261221f';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
-// Movimento pleno (cubo 3D entre destaques, entrada com deslocamento, raio-X e pulso em loop): ligado por padrão
-// para todos, mesmo que o aparelho peça movimento reduzido (decisão do dono do site). Quem quiser desliga na
-// página Dicas; desligado, as telas aparecem prontas, sem movimento algum além da barra de tempo (o
-// visualizador ganha .reduz).
 const CHAVE_MOVIMENTO = 'anpec_sim_v1_movimento'; // '0' = a pessoa desligou as animações
 function lerMovimento() {
   try {
@@ -28,7 +18,6 @@ export function definirMovimento(sim) {
   } catch {}
   MOVIMENTO = !!sim;
 }
-
 const ICONES = {
   livro: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>',
   calendario: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
@@ -38,16 +27,12 @@ const ICONES = {
   relogio: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   raiox: '<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M8.5 16v-3M12 16V8.5M15.5 16v-5"/>',
 };
-
 const icone = (nome, cls = 'dq-ico') =>
   `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ICONES.lampada}</svg>`;
-
-/** O que vai dentro do círculo: um ícone (ou a sigla, nos destaques antigos). */
 export function htmlCapa(d) {
   if (d.sigla) return `<span class="dq-sigla">${esc(d.sigla)}</span>`;
   return icone(d.icone);
 }
-
 export function lerVistos() {
   try {
     return JSON.parse(localStorage.getItem(CHAVE_VISTOS)) || {};
@@ -55,7 +40,6 @@ export function lerVistos() {
     return {};
   }
 }
-
 function marcarVisto(d) {
   const v = lerVistos();
   if (v[d.slug] === d.versao) return;
@@ -65,7 +49,6 @@ function marcarVisto(d) {
   } catch {}
   document.querySelectorAll(`.dq[data-dica="${CSS.escape(d.slug)}"]`).forEach((b) => b.classList.add('visto'));
 }
-
 function carregarCss() {
   if (document.getElementById('dicas-css')) return Promise.resolve();
   return new Promise((ok) => {
@@ -78,23 +61,15 @@ function carregarCss() {
     document.head.appendChild(l);
   });
 }
-
-// ---------------------------------------------------------------------------
-// Telas do story
-// ---------------------------------------------------------------------------
 const fmt1 = (x) => Number(x).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmtInt = (x) => Number(x).toLocaleString('pt-BR');
-/** Número que conta do zero até o valor quando a tela aparece. */
 const conta = (v, dec, atraso) =>
   `<b class="conta" data-v="${v}" data-dec="${dec}" data-atraso="${atraso}">${dec ? fmt1(v) : fmtInt(v)}</b>`;
 const an = (i) => `an" style="--i:${i}`; // class="... an" com o atraso da entrada em sequência
-
 const chip = (s) =>
   `<span class="rx-chip ${an(0)}"><span class="rx-chip-sig">${esc(s.sigla)}</span>${esc(s.nome)}</span>`;
-
 const dicaToque = (i) =>
   `<p class="st-toque ${an(i)}"><span class="st-pulso" aria-hidden="true"></span>Toque à direita para avançar · segure para pausar</p>`;
-
 function telaCapa(d, s) {
   return `<div class="st-c rx-capa">
     <span class="st-selo ${an(0)}">${icone(d.icone, 'st-selo-ico')}</span>
@@ -115,8 +90,6 @@ function telaCapa(d, s) {
     ${dicaToque(5)}
   </div>`;
 }
-
-/** Um tema na lista: posição, nome, média por prova, barra e em quantas provas caiu. */
 function htmlTemas(s, ent0, atraso0) {
   const max = Math.max(s.max || 0, ...s.itens.map((i) => i.media), 0.1);
   return `<ol class="rx-lista">${s.itens
@@ -131,7 +104,6 @@ function htmlTemas(s, ent0, atraso0) {
     )
     .join('')}</ol>`;
 }
-
 function telaProva(s) {
   const soma = s.segs.reduce((x, g) => x + g.media, 0) || 1;
   const wForte = s.segs.filter((g) => g.forte).reduce((x, g) => x + g.media, 0);
@@ -154,7 +126,6 @@ function telaProva(s) {
     <button type="button" class="btn st-acao-btn ${an(4 + s.itens.length)}" data-acao="">${esc(s.rotulo)}</button>
   </div>`;
 }
-
 function telaResto(s) {
   return `<div class="st-c rx-resto">
     ${chip(s)}
@@ -165,7 +136,6 @@ function telaResto(s) {
       em branco: em branco vale zero, e um item V ou F errado anula um certo.</p>
   </div>`;
 }
-
 function telaFim(d, s) {
   const passos = [
     'Comece pelos temas em <b>azul forte</b>: somados, passam de metade da prova.',
@@ -182,7 +152,6 @@ function telaFim(d, s) {
       .join('')}</div>
   </div>`;
 }
-
 function telaAbertura(d, s) {
   return `<div class="st-c st-abertura">
     <span class="st-selo ${an(0)}">${icone(d.icone, 'st-selo-ico')}</span>
@@ -191,12 +160,10 @@ function telaAbertura(d, s) {
     ${dicaToque(3)}
   </div>`;
 }
-
 function iniciais(autor) {
   const p = autor.split(/[\s,]+/).filter((x) => x && !/^(e|de|da|do|dos|das|org\.?|\(org\.\))$/i.test(x));
   return (p[0] || '?').slice(0, 2);
 }
-
 function telaLivros(d, s) {
   const livros = s.livros
     .map(
@@ -213,16 +180,12 @@ function telaLivros(d, s) {
     <ul class="lv-lista">${livros}</ul>
   </div>`;
 }
-
-// Livros do edital: a capa (ou uma capa desenhada com as iniciais) e a referência completa
 const urlCapa = (arq) => new URL(`./capas/${arq}`, import.meta.url).href;
 const htmlCapaLivro = (l) =>
   l.capa
     ? `<img class="lr-img" src="${esc(urlCapa(l.capa.arq))}" width="${l.capa.w}" height="${l.capa.h}" alt="" decoding="async">`
     : `<span class="lv-capa"><span>${esc(l.sig)}</span></span>`;
-
 const chipProva = (s, i = 0) => `<span class="rx-chip ${an(i)}"><span class="rx-chip-sig">${esc(s.sigla)}</span>${esc(s.nome)}</span>`;
-
 function telaLvLista(s) {
   return `<div class="st-c lr-c">
     ${chipProva(s)}
@@ -238,7 +201,6 @@ function telaLvLista(s) {
       .join('')}</ul>
   </div>`;
 }
-
 function telaLvTemas(s) {
   return `<div class="st-c lt-c">
     ${chipProva(s)}
@@ -259,8 +221,6 @@ function telaLvTemas(s) {
     ${s.nota ? `<p class="lt-nota ${an(2 + s.itens.length)}">${s.nota}</p>` : ''}
   </div>`;
 }
-
-// Datas do edital: uma linha do tempo; o "calendário" se repete só quando o dia muda
 function telaDatas(s) {
   let antes = '';
   return `<div class="st-c dt-c">
@@ -280,7 +240,6 @@ function telaDatas(s) {
       .join('')}</ol>
   </div>`;
 }
-
 function htmlTela(d, s) {
   if (s.tipo === 'dt-lista') return telaDatas(s);
   if (s.tipo === 'rx-capa') return telaCapa(d, s);
@@ -293,8 +252,6 @@ function htmlTela(d, s) {
   if (s.tipo === 'lv-temas') return telaLvTemas(s);
   return `<div class="st-c st-texto ${an(0)}">${s.html || ''}</div>`; // gerado pelo script, já escapado
 }
-
-/** Tempo de cada tela (ms): o bastante para ler. A tela final (botões) espera a pessoa. */
 function duracao(s) {
   if (s.tipo === 'rx-fim') return 0;
   if (s.tipo === 'rx-capa') return 11000;
@@ -307,10 +264,6 @@ function duracao(s) {
   const palavras = (s.html || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
   return Math.min(16000, Math.max(6000, 3000 + palavras * 260));
 }
-
-/** Os números contam do zero. Pausar não os
- *  prende no meio: a contagem segue até o valor, e um relógio de reserva escreve o valor final mesmo se a aba
- *  parar de desenhar (aba em segundo plano). */
 function animarNumeros(raiz) {
   if (!MOVIMENTO) return; // sem animações: os números já vêm escritos com o valor final
   const sai = (t) => 1 - Math.pow(1 - t, 3);
@@ -335,8 +288,6 @@ function animarNumeros(raiz) {
     requestAnimationFrame(passo);
   });
 }
-
-/** Se a tela não couber (texto grande demais, tela muito baixa), tudo encolhe um pouco: nunca rola. */
 function caber(a) {
   const c = a.tela.firstElementChild;
   if (!c) return;
@@ -349,14 +300,8 @@ function caber(a) {
     c.style.setProperty('--k', String(k));
   }
 }
-
-// ---------------------------------------------------------------------------
-// Visualizador
-// ---------------------------------------------------------------------------
 let aberto = null;
 let pedidos = 0;
-
-/** Abre o destaque i da lista (e segue para os próximos ao terminar, como nos stories). */
 export async function abrir(ctx, destaques, i, origem = document.activeElement) {
   const pedido = ++pedidos;
   fechar(false);
@@ -393,7 +338,6 @@ export async function abrir(ctx, destaques, i, origem = document.activeElement) 
   mostrarDestaque(a, i, 0);
   a.palco.focus({ preventScroll: true });
 }
-
 export function fechar(focar = true) {
   const a = aberto;
   if (!a) return;
@@ -407,7 +351,6 @@ export function fechar(focar = true) {
   setTimeout(sai, 220);
   if (focar && a.origem && a.origem.isConnected) a.origem.focus({ preventScroll: true });
 }
-
 function mostrarDestaque(a, i, j, visto = true, estatico = false) {
   const d = a.destaques[i];
   a.i = i;
@@ -418,19 +361,12 @@ function mostrarDestaque(a, i, j, visto = true, estatico = false) {
   if (visto) marcarVisto(d);
   mostrarTela(a, j, estatico);
 }
-
-// ---------------------------------------------------------------------------
-// Cubo: de um destaque para outro, a tela gira como a face de um cubo (como nos stories). A tela que sai é uma
-// cópia parada; a que entra é o palco de verdade, já com o novo destaque. Só transform e opacidade.
-// ---------------------------------------------------------------------------
 const GIRO_MS = 460;
 const GIRO_CURVA = 'cubic-bezier(0.22, 0.75, 0.25, 1)';
 const SOMBRA = 0.45;
 const face3d = (W, ang) => `translateZ(${-W / 2}px) rotateY(${ang}deg) translateZ(${W / 2}px)`;
 const sombraDe = (el) =>
   el.querySelector(':scope > .st-sombra') || el.appendChild(Object.assign(document.createElement('i'), { className: 'st-sombra' }));
-
-/** Cópia parada da tela atual, no mesmo lugar, para sair girando. */
 function fotografar(a) {
   const r = a.palco.getBoundingClientRect();
   const f = a.palco.cloneNode(true);
@@ -449,8 +385,6 @@ function fotografar(a) {
   a.raiz.appendChild(f);
   return f;
 }
-
-/** Gira de g.p até p1 (0 = volta ao destaque de antes; 1 = fica no novo) e chama fim. */
 function girar(a, g, p1, ms, fim) {
   const W = a.palco.offsetWidth;
   const pos = (p) => ({ fora: face3d(W, -90 * p * g.dir), dentro: face3d(W, 90 * (1 - p) * g.dir) });
@@ -481,10 +415,7 @@ function girar(a, g, p1, ms, fim) {
   a.cubo = cubo;
   anims[1].onfinish = () => cubo.limpar();
 }
-
 const acabarCubo = (a) => a.cubo && a.cubo.limpar();
-
-/** Troca de destaque: com o cubo se houver movimento; senão, direto. */
 function irDestaque(a, i, j) {
   acabarCubo(a);
   if (!MOVIMENTO || i === a.i) return mostrarDestaque(a, i, j);
@@ -492,14 +423,11 @@ function irDestaque(a, i, j) {
   mostrarDestaque(a, i, j);
   girar(a, g, 1, GIRO_MS);
 }
-
-/** Quanto da barra da tela atual já andou (para voltar ao mesmo ponto se o giro for desfeito). */
 function tempoBarra(a) {
   const f = a.barras.querySelector('.atual i');
   const x = f && f.getAnimations ? f.getAnimations()[0] : null;
   return x ? x.currentTime : null;
 }
-
 function mostrarTela(a, j, estatico = false) {
   const d = a.destaques[a.i];
   const s = d.slides[j];
@@ -518,7 +446,6 @@ function mostrarTela(a, j, estatico = false) {
   a.tela.querySelectorAll('[data-acao]').forEach((b) =>
     b.addEventListener('click', () => agir(a, b.dataset.acao === '' ? s.acao : s.provas[Number(b.dataset.acao)].acao))
   );
-  // barras: as anteriores cheias, a atual anima pelo tempo da tela (o fim da animação avança)
   [...a.barras.children].forEach((b, k) => {
     b.className = k < j ? 'cheia' : k === j ? 'atual' : '';
     const fill = b.firstChild;
@@ -533,7 +460,6 @@ function mostrarTela(a, j, estatico = false) {
   } else a.barras.children[j].className = 'cheia';
   pausar(a, a.pausado);
 }
-
 function avancar(a) {
   if (aberto !== a) return;
   const d = a.destaques[a.i];
@@ -541,14 +467,11 @@ function avancar(a) {
   else if (a.i < a.destaques.length - 1) irDestaque(a, a.i + 1, 0);
   else fechar();
 }
-
 function voltar(a) {
   if (a.j > 0) mostrarTela(a, a.j - 1);
   else if (a.i > 0) irDestaque(a, a.i - 1, a.destaques[a.i - 1].slides.length - 1);
   else mostrarTela(a, 0); // primeira tela: recomeça
 }
-
-// Arrastar para o lado: o cubo segue o dedo e, ao soltar, termina o giro (ou volta) a partir de onde parou.
 function comecarGiro(a, t, dx) {
   const dir = dx < 0 ? 1 : -1; // para a esquerda: próximo destaque
   const alvo = a.i + dir;
@@ -560,14 +483,12 @@ function comecarGiro(a, t, dx) {
   mostrarDestaque(a, alvo, 0, false);
   return g;
 }
-
 function moverGiro(a, g, dx) {
   const W = a.palco.offsetWidth;
   const s = (-dx * g.dir) / W;
   g.s = s;
   if (g.simples) return;
   if (g.vazio) {
-    // não há destaque desse lado: o cubo resiste e volta
     const r = Math.max(0, s);
     if (MOVIMENTO) a.palco.style.transform = face3d(W, -g.dir * 14 * (r / (r + 0.35)));
     return;
@@ -578,7 +499,6 @@ function moverGiro(a, g, dx) {
   sombraDe(g.face).style.opacity = String(SOMBRA * g.p);
   sombraDe(a.palco).style.opacity = String(SOMBRA * (1 - g.p));
 }
-
 function soltarGiro(a, g, vel, cancelado) {
   if (g.vazio || g.simples) {
     if (g.simples && !cancelado && g.s * a.palco.offsetWidth > 60) mostrarDestaque(a, g.alvo, 0);
@@ -596,14 +516,12 @@ function soltarGiro(a, g, vel, cancelado) {
   const ms = Math.max(140, Math.min(GIRO_MS, falta * GIRO_MS * 1.1));
   girar(a, g, fica ? 1 : 0, ms, () => {
     if (fica) return marcarVisto(a.destaques[a.i]);
-    // desfeito: o destaque de antes volta, na mesma tela e com a barra onde estava
     mostrarDestaque(a, g.i0, g.j0, false, true);
     const f = a.barras.children[g.j0] && a.barras.children[g.j0].firstChild;
     const x = f && f.getAnimations ? f.getAnimations()[0] : null;
     if (x && g.barra != null) x.currentTime = g.barra;
   });
 }
-
 function pausar(a, sim) {
   a.pausado = sim;
   a.raiz.classList.toggle('pausado', sim || a.oculto);
@@ -613,13 +531,11 @@ function pausar(a, sim) {
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="cheio" d="M8 5.5v13l10.5-6.5z"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>';
 }
-
 async function agir(a, acao) {
   if (!acao) return;
   fechar(false);
   if (acao.tipo === 'praticar') await a.ctx.praticar(acao);
 }
-
 function ligar(a) {
   a.raiz.querySelector('.st-fechar').addEventListener('click', () => fechar());
   a.raiz.querySelector('.st-fundo').addEventListener('click', () => fechar());
@@ -628,8 +544,6 @@ function ligar(a) {
   a.raiz.querySelector('.st-lado-prox').addEventListener('click', () => avancar(a));
   a.redimensionar = () => caber(a);
   window.addEventListener('resize', a.redimensionar);
-
-  // toque: curto avança/volta pelo lado; segurar pausa; arrastar para baixo fecha; para o lado troca de destaque
   let toque = null;
   a.palco.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0 || ev.target.closest('button, a')) return;
@@ -670,7 +584,6 @@ function ligar(a) {
     clearTimeout(t.timer);
     a.raiz.classList.remove('segurando', 'arrastando');
     if (t.giro) {
-      // velocidade dos últimos ~100 ms (px/ms)
       const r = t.rastro.filter((p) => performance.now() - p.t < 100);
       const vel = r.length > 1 ? (r[r.length - 1].x - r[0].x) / Math.max(1, r[r.length - 1].t - r[0].t) : 0;
       return soltarGiro(a, t.giro, vel, ev.type === 'pointercancel');
@@ -689,7 +602,6 @@ function ligar(a) {
   };
   a.palco.addEventListener('pointerup', soltar);
   a.palco.addEventListener('pointercancel', soltar);
-
   a.teclas = (ev) => {
     if (aberto !== a) return;
     const emBotao = !!(ev.target.closest && ev.target.closest('button'));
@@ -725,19 +637,13 @@ function ligar(a) {
   };
   document.addEventListener('visibilitychange', a.visib);
 }
-
-// ---------------------------------------------------------------------------
-// Página Dicas: os círculos e as mesmas dicas em texto corrido
-// ---------------------------------------------------------------------------
 const htmlCirculo = (d, i, vistos) =>
   `<button type="button" class="dq${vistos[d.slug] === d.versao ? ' visto' : ''}" data-dica="${esc(d.slug)}" data-i="${i}"
     aria-label="${esc(d.titulo)}"><span class="dq-aro">${htmlCapa(d)}</span><span class="dq-rot">${esc(d.rotulo)}</span></button>`;
-
 export function htmlCirculos(destaques) {
   const vistos = lerVistos();
   return `<ul class="dq-lista">${destaques.map((d, i) => `<li>${htmlCirculo(d, i, vistos)}</li>`).join('')}</ul>`;
 }
-
 function htmlTexto(d, s) {
   const lista = (itens) =>
     `<ol start="${itens[0].pos}">${itens.map((t) => `<li>${esc(t.nome)}: ${fmt1(t.media)} por prova (caiu em ${t.provas} de 10 provas)</li>`).join('')}</ol>`;
@@ -755,7 +661,6 @@ function htmlTexto(d, s) {
       .join('')}</ul>`;
   }
   if (s.tipo === 'dt-lista') {
-    // a data escrita por extenso no começo de cada linha; o texto já vem escapado do gerador
     const quando = (t) => {
       const d = t.faixa || (t.topo === 'até' ? `até ${t.dia} ${t.mes}` : `${t.dia} ${t.mes}`);
       return [d, t.hora].filter(Boolean).map(esc).join(', ');
@@ -765,7 +670,6 @@ function htmlTexto(d, s) {
       .join('')}</ul>`;
   }
   if (s.tipo === 'lv-lista') {
-    // referência já escapada pelo gerador (negrito no título)
     return `<h3>${esc(s.nome)}: livros do edital${s.parte ? ` (parte ${esc(s.parte)})` : ''}</h3><ul>${s.livros
       .map((l) => `<li>${l.base ? '<b>Comece por este:</b> ' : ''}${l.ref}</li>`)
       .join('')}</ul>`;
@@ -783,13 +687,11 @@ function htmlTexto(d, s) {
   if (s.tipo === 'texto') return s.html;
   return '';
 }
-
 export async function viewDicas(ctx, dados, abrirSlug) {
   const { app } = ctx;
   await carregarCss();
   const ds = dados.destaques;
   const vistos = lerVistos();
-  // um cartão por destaque: o círculo abre as telas; "Ler em texto" mostra o mesmo conteúdo sem tempo correndo
   app.innerHTML = `
     <section class="hero hero-sm">
       <h1 class="page-title">Dicas</h1>
@@ -817,4 +719,4 @@ export async function viewDicas(ctx, dados, abrirSlug) {
     const i = ds.findIndex((d) => d.slug === abrirSlug);
     if (i >= 0) abrir(ctx, ds, i, app.querySelector(`.dq[data-i="${i}"]`));
   }
-}
+}

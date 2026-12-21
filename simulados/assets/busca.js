@@ -1,20 +1,10 @@
-// Busca no banco inteiro (todas as provas e anos): palavras ou expressões no enunciado e nos itens,
-// com filtro de prova, tema/subtema e "só inéditas"; o resultado vira um simulado. Este arquivo só é
-// baixado quando alguém abre a busca. O índice (texto sem acentos de cada questão) é montado aos
-// pedaços, devolvendo a vez ao navegador a cada ~50 ms, para a página não travar.
-import { urlDaRota } from './nucleo.js?v=20261221e';
-
+import { urlDaRota } from './nucleo.js?v=20261221f';
 const POR_PAGINA = 30;
-// escolhas mantidas enquanto a página fica aberta
 const estado = { mat: '', tema: '', ineditas: false, n: 10, crono: false };
 const indice = new Map(); // id -> texto normalizado (enunciado + itens)
-
 const ENTIDADES = { lt: '<', gt: '>', amp: '&', nbsp: ' ', ensp: ' ', emsp: ' ', quot: '"' };
 const RE_TRACO = /[‐-―−\-_/]/;
-
 const decodificar = (s) => s.replace(/&(\w+);/g, (m, e) => (e in ENTIDADES ? ENTIDADES[e] : m));
-
-/** Texto corrido de um trecho de HTML da questão (as fórmulas ficam como o código do TeX). */
 function textoPlano(html) {
   return decodificar(
     String(html || '')
@@ -24,17 +14,9 @@ function textoPlano(html) {
     .replace(/\s+/g, ' ')
     .trim();
 }
-
-// fórmula na questão: <span class="tex">código do TeX</span> (ou div.tex-d, em destaque), sem nada dentro
 const RE_TEX = /<(span|div) class="tex( tex-d)?">([^<]*)<\/\1>/g;
-
-/**
- * Texto corrido da questão (enunciado e itens) e onde ficam as fórmulas nele:
- * { txt, tex: [[início, fim, emDestaque]] }. As em destaque (align*, matrizes…) só o KaTeX "display" desenha.
- */
 function planoComFormulas(q) {
   const fontes = [];
-  // cada fórmula vira uma marca que o texto corrido não mexe; depois volta como o código do TeX
   const html = [q.e, ...(q.i || []).map((x, k) => `(${k}) ${x}`)]
     .join(' ')
     .replace(RE_TEX, (m, tag, d, src) => `\uE000${fontes.push({ src, d: Boolean(d) }) - 1}\uE001`);
@@ -54,11 +36,6 @@ function planoComFormulas(q) {
   }
   return { txt: txt + sem.slice(ult), tex };
 }
-
-/**
- * Minúsculo, sem acentos, traços e barras como espaço, espaços repetidos juntos; com o mapa da posição de
- * cada letra no texto original (para destacar o trecho encontrado).
- */
 function normalizar(s, comMapa = false) {
   let out = '';
   const mapa = comMapa ? [] : null;
@@ -77,8 +54,6 @@ function normalizar(s, comMapa = false) {
   }
   return comMapa ? { out, mapa } : out;
 }
-
-/** Termos da busca: "expressões entre aspas" e palavras soltas; palavras com traço (IS-LM) valem como expressão. */
 function termos(busca) {
   const lista = [];
   const re = /"([^"]+)"|(\S+)/g;
@@ -89,11 +64,8 @@ function termos(busca) {
   }
   return [...new Set(lista)];
 }
-
-// devolve a vez ao navegador (scheduler.yield onde existe; setTimeout nos outros)
 const ceder = () =>
   globalThis.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise((ok) => setTimeout(ok, 0));
-
 async function indexar(qs) {
   let limite = performance.now() + 50;
   for (const q of qs) {
@@ -105,18 +77,11 @@ async function indexar(qs) {
     }
   }
 }
-
 function contar(txt, t) {
   let n = 0;
   for (let p = txt.indexOf(t); p >= 0; p = txt.indexOf(t, p + t.length)) n++;
   return n;
 }
-
-/**
- * Trecho em volta do primeiro termo encontrado, com os termos destacados. As fórmulas entram inteiras
- * (o corte nunca cai no meio de uma) e saem como span.tex, para o KaTeX desenhar; uma fórmula que
- * contém um termo fica destacada inteira.
- */
 function trecho(N, q, ts) {
   const { txt: plano, tex } = planoComFormulas(q);
   const { out, mapa } = normalizar(plano, true);
@@ -131,7 +96,6 @@ function trecho(N, q, ts) {
   let fim = Math.min(plano.length, ini + (achados.length ? 260 : 220));
   const corta = (x) => tex.find(([a, b]) => a < x && x < b);
   const espaco = (i) => /\s/.test(plano[i] || ' ');
-  // sem cortar palavras: o começo anda até o próximo espaço (sem passar do termo achado), o fim volta até o anterior
   if (ini > 0 && !corta(ini) && !espaco(ini - 1)) {
     const sp = plano.indexOf(' ', ini);
     if (sp >= 0 && sp - ini <= 20 && (!achados.length || sp < achados[0][0])) ini = sp + 1;
@@ -143,8 +107,6 @@ function trecho(N, q, ts) {
   let f = corta(ini);
   if (f) ini = f[0];
   f = corta(fim);
-  // fórmula cortada no fim: entra se for curta, se é a primeira coisa do trecho ou se tem o primeiro termo
-  // achado; senão o trecho para antes dela
   const temAchado = (g) => achados.length > 0 && achados[0][0] < g[1] && achados[0][1] > g[0];
   if (f) fim = f[1] - fim <= 80 || f[0] <= ini || temAchado(f) ? f[1] : f[0];
   while (fim > ini && espaco(fim - 1)) fim--; // sem espaço antes das reticências
@@ -167,14 +129,12 @@ function trecho(N, q, ts) {
     html += marcar(pos, a);
     const achou = achados.some(([x, y]) => x < b && y > a);
     const src = N.esc(plano.slice(a, b));
-    // em destaque, como na questão (um bloco: o realce vai no próprio bloco, não num <mark> em volta)
     if (d) html += `<span class="tex tex-d${achou ? ' br-marca' : ''}">${src}</span>`;
     else html += achou ? `<mark><span class="tex">${src}</span></mark>` : `<span class="tex">${src}</span>`;
     pos = b;
   }
   return html + marcar(pos, fim) + (fim < plano.length ? '…' : '');
 }
-
 export async function viewBusca(ctx, texto) {
   const { app, E, N } = ctx;
   const mats = E.manifest.materias;
@@ -191,6 +151,8 @@ export async function viewBusca(ctx, texto) {
           enterkeyhint="search" aria-describedby="b-dica">
         <button type="submit" class="btn">Buscar</button>
       </div>
+      <div class="busca-exemplos" id="b-exemplos"${texto.trim() ? ' hidden' : ''}><span class="mudo">Experimente:</span>${
+        ['Slutsky', 'IS-LM', 'verossimilhança', '"efeito renda"'].map((x) => `<button type="button" class="chip-filtro" data-ex="${N.esc(x)}">${N.esc(x)}</button>`).join('')}</div>
       <p class="nota-anos" id="b-dica">Todas as palavras precisam aparecer. Use aspas para a expressão exata, como "efeito renda". Acentos e maiúsculas não importam.</p>
       <div class="busca-filtros">
         <label class="sr-only" for="b-mat">Prova</label>
@@ -208,7 +170,6 @@ export async function viewBusca(ctx, texto) {
     <ol class="busca-lista" id="b-lista"></ol>
     <div class="busca-mais"><button type="button" class="btn btn-sec" id="b-mais" hidden>Mostrar mais</button></div>
   `;
-
   const elQ = document.getElementById('b-q');
   const elMat = document.getElementById('b-mat');
   const elTema = document.getElementById('b-tema');
@@ -220,12 +181,10 @@ export async function viewBusca(ctx, texto) {
   const elMais = document.getElementById('b-mais');
   elMat.value = estado.mat;
   elIned.checked = estado.ineditas;
-
   let achadas = [];
   let mostradas = 0;
   let vez = 0; // só a busca mais recente desenha
   const vistos = N.questoesVistas(N.lerHistorico());
-
   function desenharTemas() {
     const info = mats.find((m) => m.id === estado.mat);
     elTema.disabled = !info;
@@ -247,7 +206,6 @@ export async function viewBusca(ctx, texto) {
     if (![...elTema.options].some((o) => o.value === estado.tema)) estado.tema = '';
     elTema.value = estado.tema;
   }
-
   function passaFiltros(q) {
     if (estado.mat && q.m !== estado.mat) return false;
     if (estado.tema.startsWith('t:') && q.tc !== estado.tema.slice(2)) return false;
@@ -255,7 +213,6 @@ export async function viewBusca(ctx, texto) {
     if (estado.ineditas && vistos[q.id]) return false;
     return true;
   }
-
   function htmlItem(q, ts) {
     const info = mats.find((m) => m.id === q.m);
     const tema = ctx.nomeTema(q);
@@ -271,10 +228,6 @@ export async function viewBusca(ctx, texto) {
       <div class="br-questao" hidden></div>
     </li>`;
   }
-
-  // fórmula mais larga que a tela (uma fração grande não quebra linha): o trecho dela rola de lado. Cada trecho
-  // é medido quando chega perto da tela, já desenhado; medir os 30 novos de uma vez refazia o layout da lista
-  // inteira (segundos, numa lista longa)
   const vigia = window.IntersectionObserver ? new IntersectionObserver(medirLargos, { rootMargin: '200px 0px' }) : null;
   function medirLargos(vistos) {
     const largos = [];
@@ -288,11 +241,9 @@ export async function viewBusca(ctx, texto) {
   function vigiarLargos(ps) {
     if (!vigia) return;
     const observar = () => ps.forEach((p) => vigia.observe(p));
-    // sem o KaTeX ainda, as fórmulas são desenhadas no load (o renderTex já esperou por ele antes)
     if (window.katex) observar();
     else window.addEventListener('load', observar, { once: true });
   }
-
   function mostrarMais(ts) {
     const novas = achadas.slice(mostradas, mostradas + POR_PAGINA);
     const tmp = document.createElement('template');
@@ -306,9 +257,7 @@ export async function viewBusca(ctx, texto) {
     elMais.hidden = mostradas >= achadas.length;
     elMais.textContent = `Mostrar mais (${N.fmtInt(achadas.length - mostradas)} restantes)`;
   }
-
   function desenharSimular() {
-    // o simulado é de uma prova só: com várias, a pessoa escolhe qual
     const porMat = {};
     for (const q of achadas) porMat[q.m] = (porMat[q.m] || 0) + 1;
     const lista = Object.keys(porMat);
@@ -345,10 +294,10 @@ export async function viewBusca(ctx, texto) {
       ctx.comecarSimulado({ ...ctx.configPadrao(mat), n: nq, cronometro: estado.crono, origem: 'busca', busca }, achadas);
     });
   }
-
   async function buscar() {
     const minha = ++vez;
     const txt = elQ.value.trim();
+    document.getElementById('b-exemplos').hidden = !!txt; // os exemplos só enquanto o campo está vazio
     history.replaceState(null, '', urlDaRota('busca' + (txt ? '/' + encodeURIComponent(txt) : '')));
     const ts = termos(txt).filter((t) => t.length >= 2);
     if (vigia) vigia.disconnect(); // os trechos da busca anterior saem da página
@@ -401,7 +350,6 @@ export async function viewBusca(ctx, texto) {
     desenharSimular();
     mostrarMais(ts);
   }
-
   let espera = null;
   const buscarLogo = () => {
     clearTimeout(espera);
@@ -413,6 +361,13 @@ export async function viewBusca(ctx, texto) {
     buscar();
   });
   elQ.addEventListener('input', buscarLogo);
+  document.getElementById('b-exemplos').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-ex]');
+    if (!b) return;
+    elQ.value = b.dataset.ex;
+    clearTimeout(espera);
+    buscar();
+  });
   elMat.addEventListener('change', () => {
     estado.mat = elMat.value;
     estado.tema = '';
@@ -435,7 +390,6 @@ export async function viewBusca(ctx, texto) {
     buscar();
   });
   elMais.addEventListener('click', () => mostrarMais(termos(elQ.value.trim()).filter((t) => t.length >= 2)));
-  // ver a questão inteira (com as fórmulas) e, se quiser, o gabarito
   elLista.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-ver]');
     if (b) {
@@ -466,8 +420,7 @@ export async function viewBusca(ctx, texto) {
       g.textContent = txt.hidden ? 'Mostrar o gabarito' : 'Esconder o gabarito';
     }
   });
-
   desenharTemas();
   if (texto) buscar();
   else elQ.focus();
-}
+}

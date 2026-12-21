@@ -1,11 +1,3 @@
-// Tela "O que mudou": as versões do site, da mais recente para a mais antiga. Só é baixado quando alguém abre a
-// tela (no fim da página inicial ou na folha de ajuda).
-//
-// Numeração: um número por dia com atualização publicada (2.2 → 2.3); tudo o que sai no mesmo dia entra na
-// mesma versão. O primeiro número só muda nos saltos grandes (3.0). correcao: true marca as versões só de
-// correções. Num dia novo, acrescente a entrada no alto e troque VERSAO_NUM no app.js; no mesmo dia, só
-// acrescente itens à entrada do alto. Texto simples: tudo é escapado antes de aparecer.
-
 export const NOVIDADES = [
   {
     versao: '2.4',
@@ -23,6 +15,8 @@ export const NOVIDADES = [
       'Em Desempenho, os gráficos de acerto, questões e horas agora são por semana (de segunda a domingo): "sem 1", "sem 2"… com o mês marcado onde ele começa. A nota continua por simulado.',
       'Toque (ou passe o mouse) num ponto ou numa barra do gráfico para ver o detalhe: a prova, a nota, as questões e as horas. No eixo, cada dia aparece uma vez só, e uma faixa cinza junta os simulados do mesmo dia.',
       'Celular deitado: as abas passam para a lateral direita, ao alcance do polegar. A tela inicial ganha um painel com o Começar já ao lado, e na prova o relógio, o Entregar e as questões ficam numa coluna ao lado do texto, sem tomar a altura da tela.',
+      'Páginas secundárias mais limpas: em Apoiar, o Pix virou três passos com o botão "Copiar código Pix" à mão (no celular o QR Code fica recolhido); no resultado, atalhos fixos no alto (Resumo, Análises, Correção) levam direto a cada parte; no desafio, o QR Code e a explicação do placar ficam recolhidos no celular; na busca, há exemplos para tocar.',
+      'No gráfico de acerto por semana, o detalhe mostra quantos simulados entram na média da semana (todos os itens somados).',
     ],
   },
   {
@@ -112,12 +106,9 @@ export const NOVIDADES = [
     ],
   },
 ];
-
 const fmtData = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
 const tipoDe = (n) => (n.versao === '1.0' ? 'lancamento' : /\.0$/.test(n.versao) ? 'grande' : n.correcao ? 'correcao' : 'novidade');
 const ROTULO = { lancamento: 'Lançamento', grande: 'Grande atualização', novidade: 'Novidades', correcao: 'Correções' };
-
-/** Abre a tela. ctx (vem do app): { N, abrirModal, versao, sugerir } */
 export function abrir(ctx) {
   const { N, abrirModal, versao } = ctx;
   const itens = NOVIDADES.map((n) => {

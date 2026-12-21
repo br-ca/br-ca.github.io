@@ -1,27 +1,15 @@
-// Desafio entre amigos, sem servidor. O desafio vai inteiro num link, depois do "#" (parte que o navegador não
-// envia a servidor nenhum): as questões, na ordem, se o tempo é oficial e o placar, com o nome e as respostas
-// de cada pessoa. A nota de cada um é recalculada aqui, com o gabarito do banco. Este arquivo só é baixado
-// quando alguém desafia, abre um desafio ou vê o placar.
-//
-//   #/desafio/v=1 & d=<código> & m=MICRO & q=201003.201007... & c=1 (tempo oficial) & p=<placar>
-//   placar: base64url (UTF-8) de pessoas separadas por "~", cada uma "id|nome|segundos|resp.resp..."
-//   As respostas não ficam legíveis no link, para não entregar nada a quem ainda vai fazer.
-
-import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261221e';
-
+import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261221f';
 const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const RE_PID = /^[a-z0-9]{6}$/;
 const MAX_PESSOAS = 12; // no link: quem criou e as 11 mais recentes
 const MAX_GUARDADOS = 40;
 const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
-
 function aleatorio(n) {
   const a = new Uint8Array(n);
   crypto.getRandomValues(a);
   return [...a].map((b) => (b % 36).toString(36)).join('');
 }
-
 export function limparNome(s) {
   return String(s ?? '')
     .replace(/[\u0000-\u001f\u007f|~<>]/g, '')
@@ -29,28 +17,20 @@ export function limparNome(s) {
     .trim()
     .slice(0, 24);
 }
-
 function paraB64(texto) {
   let bin = '';
   for (const b of new TextEncoder().encode(texto)) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-
 function deB64(s) {
   const bin = atob(String(s).replace(/-/g, '+').replace(/_/g, '/'));
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
-
-/** Resposta como texto de link: só V, F, "-" e dígitos, sem os "-" do fim. */
 const respTexto = (r) => String(r ?? '').replace(/[^VF0-9-]/g, '').replace(/-+$/, '').slice(0, 12);
-
-/** Quem vai no link: quem criou o desafio e as pessoas mais recentes. */
 function pessoasDoLink(pessoas) {
   if (pessoas.length <= MAX_PESSOAS) return pessoas;
   return [pessoas[0], ...pessoas.slice(-(MAX_PESSOAS - 1))];
 }
-
-/** O desafio como texto de link (sem o endereço do site); null se não der. */
 export function codificarDesafio(d) {
   if (!d || !RE_DESAFIO.test(d.id) || !temChave(MATERIAS, d.materia) || !d.questoes.length) return null;
   const cod = [];
@@ -64,8 +44,6 @@ export function codificarDesafio(d) {
   if (pessoas.length) partes.push('p=' + paraB64(pessoas.join('~')));
   return partes.join('&');
 }
-
-/** Lê um link de desafio. Só passa o que tem o formato certo (o link pode ter sido alterado); null se não servir. */
 export function decodificarDesafio(texto) {
   const p = {};
   for (const par of String(texto || '').slice(0, 8000).split('&')) {
@@ -95,17 +73,9 @@ export function decodificarDesafio(texto) {
   }
   return { id: p.d, materia: p.m, questoes, cronometro: p.c === '1', pessoas };
 }
-
-/** Uma pessoa do placar como texto: "pid|nome|segundos|resp.resp...", igual no link e no placar online. */
 function blocoDe(d, p) {
   return [p.pid, limparNome(p.nome) || 'Sem nome', Math.max(0, Math.round(p.dur || 0)), d.questoes.map((id) => respTexto((p.resp || {})[id])).join('.')].join('|');
 }
-
-/**
- * A mesma tentativa entrou no placar mais de uma vez quando a pessoa abriu o resultado em outro aparelho
- * (antes de o código no placar ir junto pela conta). Mesmas respostas em todas as questões e mesmo tempo,
- * ao segundo, é a mesma pessoa: fica uma entrada só, de preferência a deste aparelho. Devolve se tirou alguma.
- */
 const assinatura = (d, p) => blocoDe(d, p).split('|').slice(2).join('|'); // tempo e respostas, sem quem
 const repetida = (d, p) => /[VF0-9]/.test(assinatura(d, p).split('|')[1] || '') && d.pessoas.some((x) => x.pid !== p.pid && assinatura(d, x) === assinatura(d, p));
 function juntarRepetidas(d, euPid) {
@@ -123,7 +93,6 @@ function juntarRepetidas(d, euPid) {
   d.pessoas = d.pessoas.filter((p) => ficam.has(p));
   return true;
 }
-
 function lerBloco(bloco, questoes) {
   const [pid, nome, dur, rs] = String(bloco || '').split('|');
   if (!RE_PID.test(pid || '')) return null;
@@ -134,20 +103,13 @@ function lerBloco(bloco, questoes) {
   });
   return { pid, nome: limparNome(nome) || 'Sem nome', dur: /^\d{1,7}$/.test(dur || '') ? Number(dur) : 0, resp };
 }
-
-// ---------------------------------------------------------------------------
-// Placar online (planilha do Google, config.js → planilha.url): quem termina manda o próprio resultado, e o
-// placar aberto busca o dos outros a cada 30 s. Sem a planilha, tudo continua só pelo link.
-// ---------------------------------------------------------------------------
 const A_CADA = 30000;
 const RODAPE_ONLINE = 'O placar se atualiza sozinho: a nota de quem terminar o desafio aparece aqui em até meio minuto.';
-
 async function enviarOnline(ctx, id, pid) {
   if (!ctx.online) return;
   const s = lerDesafios();
   const rec = s.lista[id];
   const p = rec && rec.pessoas.find((x) => x.pid === pid);
-  // sem nome é a cópia de outro aparelho que ainda não recebeu o nome pela conta: não vai ao placar
   if (!p || p.nome === 'Sem nome') return;
   const bloco = blocoDe(rec, p);
   if (rec.online === bloco) return; // já está lá assim
@@ -162,8 +124,6 @@ async function enviarOnline(ctx, id, pid) {
     console.warn('Placar online: não foi possível enviar o resultado.', e);
   }
 }
-
-/** Traz do placar online quem fez o desafio. Devolve { novos: [nomes] } se algo mudou; null se nada mudou. */
 async function buscarOnline(ctx, id, euPid) {
   const blocos = await (await ctx.planilha()).placar(id);
   const s = lerDesafios();
@@ -173,7 +133,6 @@ async function buscarOnline(ctx, id, euPid) {
   let mudou = false;
   for (const b of blocos.slice(0, 60)) {
     const p = lerBloco(b, rec.questoes);
-    // "Sem nome" só existiu como cópia duplicada de quem entrou pela conta em outro aparelho
     if (!p || p.pid === euPid || p.nome === 'Sem nome') continue;
     const i = rec.pessoas.findIndex((x) => x.pid === p.pid);
     if (i < 0) {
@@ -189,8 +148,6 @@ async function buscarOnline(ctx, id, euPid) {
   if (mudou) gravarDesafios(s);
   return mudou ? { novos } : null;
 }
-
-/** Enquanto `box` estiver na página: busca agora e a cada 30 s (com a aba à vista); `aoMudar` redesenha. */
 function vigiarOnline(ctx, box, id, euPid, aoMudar) {
   if (!ctx.online || !box || box.dataset.vigia) return;
   box.dataset.vigia = '1';
@@ -219,10 +176,6 @@ function vigiarOnline(ctx, box, id, euPid, aoMudar) {
   document.addEventListener('visibilitychange', aoVoltar);
   rodar();
 }
-
-// ---------------------------------------------------------------------------
-// Os desafios guardados neste navegador
-// ---------------------------------------------------------------------------
 export function lerDesafios() {
   let s = null;
   try {
@@ -242,7 +195,6 @@ export function lerDesafios() {
   if (juntou) gravarDesafios(s);
   return s;
 }
-
 function gravarDesafios(s) {
   const ids = Object.keys(s.lista).filter((k) => RE_DESAFIO.test(k));
   if (ids.length > MAX_GUARDADOS) {
@@ -252,11 +204,8 @@ function gravarDesafios(s) {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(s));
   } catch {
-    // armazenamento cheio ou bloqueado: o placar só não fica guardado
   }
 }
-
-/** Junta ao desafio as pessoas que vieram no link; devolve os nomes de quem entrou agora (fora você). */
 export function mesclar(rec, pessoas, euPid) {
   const novos = [];
   for (const p of pessoas) {
@@ -266,13 +215,8 @@ export function mesclar(rec, pessoas, euPid) {
   }
   return novos;
 }
-
-/** Põe (ou atualiza) no placar o resultado desta tentativa, feita neste aparelho. */
 function registrarTentativa(s, t) {
-  // A tentativa guarda com que código de pessoa e nome entrou no placar. Ela vai junto para outro aparelho
-  // (conta Google); lá, este navegador adota esse código, em vez de aparecer de novo como outra pessoa.
   if (RE_PID.test(t.dpid || '') && t.dpid !== s.eu.pid) {
-    // (a cópia que este aparelho já tinha posto no placar para esta mesma tentativa não conta: é a duplicada)
     const jaParticipo = Object.values(s.lista).some((r) => (r.pessoas || []).some((p) => p.pid === s.eu.pid && p.tid !== t.id));
     if (!jaParticipo) {
       const r = s.lista[t.desafio];
@@ -300,8 +244,6 @@ function registrarTentativa(s, t) {
   marcarTentativa(t.id, s.eu.pid, nome);
   return rec;
 }
-
-/** Anota na tentativa (no histórico, que a conta Google sincroniza) o código e o nome no placar. */
 function marcarTentativa(tid, pid, nome) {
   const hist = lerHistorico();
   const x = hist.tentativas.find((y) => y.id === tid);
@@ -312,18 +254,11 @@ function marcarTentativa(tid, pid, nome) {
   x.atualizada = Date.now(); // para esta versão prevalecer ao juntar com a cópia da conta
   gravarHistorico(hist);
 }
-
-// ---------------------------------------------------------------------------
-// Placar
-// ---------------------------------------------------------------------------
 const lista = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`);
 const fmtRQ = (x) => (x > 0.0001 ? '+' : x < -0.0001 ? '−' : '') + Math.abs(x).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-
 function tempoDoDesafio(ctx, rec, n) {
   return rec.cronometro ? `tempo oficial (${ctx.N.fmtDuracao(n * ctx.MIN_POR_Q * 60)})` : 'sem limite de tempo';
 }
-
-/** Nota de cada pessoa, recalculada com o gabarito atual, em ordem de classificação. */
 function classificar(ctx, rec) {
   const { E, N } = ctx;
   const qs = rec.questoes.map((id) => E.porId[id]).filter(Boolean);
@@ -339,7 +274,6 @@ function classificar(ctx, rec) {
   });
   return { qs, pessoas };
 }
-
 function htmlPlacar(ctx, rec, euPid) {
   const { N } = ctx;
   const { qs, pessoas } = classificar(ctx, rec);
@@ -400,8 +334,6 @@ function htmlPlacar(ctx, rec, euPid) {
   }
   return `<ol class="dp-lista">${linhas}</ol>${tabela}`;
 }
-
-/** A marcação de cada pessoa em cada item da questão (ou a resposta numérica), certa ou errada. */
 function linhasDeItens(ctx, q, pessoas) {
   const { N } = ctx;
   const SR = { pos: 'certo', neg: 'errado', zero: 'em branco', anul: 'anulado' };
@@ -417,7 +349,6 @@ function linhasDeItens(ctx, q, pessoas) {
       });
       const anulado = g === 'A';
       const todosErraram = !anulado && marcas.every((m) => m && m !== g);
-      // discordância entre quem respondeu (deixar em branco não conta)
       const dis = !anulado && (new Set(marcas.filter(Boolean)).size > 1 || todosErraram);
       if (dis) discutir++;
       const cel = marcas.map((m) => celula(m || '–', anulado ? 'anul' : !m ? 'zero' : m === g ? 'pos' : 'neg')).join('');
@@ -435,8 +366,6 @@ function linhasDeItens(ctx, q, pessoas) {
   }
   return { html, discutir };
 }
-
-/** Liga a tabela "Questão a questão": abrir cada questão, o filtro e o enunciado. */
 function ligarPlacar(ctx, raiz) {
   const box = raiz && raiz.querySelector('.dp-qq');
   if (!box) return;
@@ -474,12 +403,7 @@ function ligarPlacar(ctx, raiz) {
     }
   });
 }
-
-// ---------------------------------------------------------------------------
-// Compartilhar: link, QR Code e o menu de compartilhamento do celular
-// ---------------------------------------------------------------------------
 function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
-  // anota quando o placar saiu daqui (link copiado ou enviado), para a correção parar de pedir
   const enviou = () => {
     const s2 = lerDesafios();
     const r = s2.lista[rec.id];
@@ -528,6 +452,15 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
       : `Placar do desafio de ${nomeMat} no Simulados ANPEC. Veja quem está ganhando ou faça também:`;
   const acoes = [
     {
+      rotulo: 'Mostrar QR Code',
+      classe: 'so-celular',
+      fechar: false,
+      fn: () => {
+        const aberto = m.el.querySelector('.dp-modal').classList.toggle('qr-aberto');
+        m.el.querySelector('.so-celular').textContent = aberto ? 'Esconder QR Code' : 'Mostrar QR Code';
+      },
+    },
+    {
       rotulo: 'Copiar link',
       primario: !navigator.share,
       fechar: false,
@@ -553,7 +486,6 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
           await navigator.share({ title: `Desafio ANPEC: ${nomeMat}`, text: texto(), url: link });
           enviou();
         } catch {
-          // cancelado pela pessoa
         }
       },
     });
@@ -569,6 +501,7 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
           <p>${novo
             ? `Quem abrir o link faz as mesmas ${n} ${n === 1 ? 'questão' : 'questões'}, na mesma ordem e com o mesmo tempo. A sua nota fica escondida até a pessoa terminar.`
             : 'Mande para quem te desafiou ou no grupo onde o desafio começou: quem já fez e abrir o link vê a sua nota no placar. Quem ainda não fez recebe o desafio, com as notas escondidas até terminar.'}</p>
+          <details class="dp-como"><summary>Como funciona o placar</summary>
           <p class="nota">${ctx.online
             ? `${novo ? 'Quando alguém terminar, a nota aparece sozinha no seu placar.' : 'Quem já fez vê as notas novas sozinho, no placar online.'}
             O placar online (uma planilha do Google do responsável pelo site) guarda o nome no placar, o tempo e o que cada um marcou,
@@ -577,7 +510,7 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
               ? 'As notas dos seus amigos não chegam sozinhas: quando alguém terminar, peça para a pessoa te mandar o placar (botão Compartilhar o placar) e abra o link.'
               : 'O placar não se atualiza sozinho: cada pessoa só vê a sua nota depois de abrir este link no aparelho dela.'}
             O link leva as questões, os nomes e as respostas de quem já fez, sem passar por servidor nenhum.`}
-            O placar mostra o que cada um marcou, mas só para quem já terminou o desafio.</p>
+            O placar mostra o que cada um marcou, mas só para quem já terminou o desafio.</p></details>
         </div>
       </div>`,
     acoes,
@@ -607,14 +540,11 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
   });
   desenharQR();
 }
-
-/** "Desafiar amigos", na correção de um simulado que ainda não é desafio. */
 export function abrirDesafiar(ctx, t) {
   const { N } = ctx;
   if (t.questoes.length > ctx.MAX_Q) return ctx.toast(`O desafio vai até ${ctx.MAX_Q} questões.`, 'erro');
   const id = t.desafio || aleatorio(8);
   const prov = { id, materia: t.materia, questoes: [...t.questoes], cronometro: !!(t.config && t.config.cronometro), pessoas: [] };
-  // o desafio só passa a existir quando há um nome (e, com ele, um link ou um QR Code)
   const aoConfirmar = () => {
     if (!t.desafio) {
       t.desafio = id;
@@ -631,7 +561,6 @@ export function abrirDesafiar(ctx, t) {
   };
   abrirCompartilhar(ctx, prov, { novo: true, aoConfirmar });
 }
-
 function mostrarCardNaCorrecao(ctx, t) {
   document.getElementById('btn-desafio')?.remove();
   if (document.getElementById('desafio-card')) return;
@@ -640,8 +569,6 @@ function mostrarCardNaCorrecao(ctx, t) {
   hero.insertAdjacentHTML('afterend', '<section class="card desafio-card nao-imprimir" id="desafio-card" aria-labelledby="desafio-tit"></section>');
   montarCard(ctx, t, document.getElementById('desafio-card'));
 }
-
-/** Placar do desafio na correção de um simulado que faz parte de um. */
 export function montarCard(ctx, t, box) {
   if (!box || !t.desafio) return;
   const s = lerDesafios();
@@ -650,7 +577,6 @@ export function montarCard(ctx, t, box) {
   const outros = rec.pessoas.filter((p) => p.pid !== s.eu.pid);
   const criei = rec.pessoas[0] && rec.pessoas[0].pid === s.eu.pid;
   const novo = criei && !outros.length;
-  // sem placar online, quem foi desafiado precisa devolver o placar, senão a nota não chega a ninguém
   const devolver = !ctx.online && !criei && outros.length && !rec.enviadoEm;
   enviarOnline(ctx, rec.id, s.eu.pid);
   vigiarOnline(ctx, box, rec.id, s.eu.pid, () => montarCard(ctx, t, box));
@@ -688,20 +614,13 @@ export function montarCard(ctx, t, box) {
     )
   );
 }
-
-/** "hoje às 14:32" ou "em 07/12 às 14:32" */
 function quando(ts) {
   const d = new Date(ts);
   const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   if (d.toDateString() === new Date().toDateString()) return `hoje às ${hora}`;
   return `em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora}`;
 }
-
 const N_q = (rec) => `${rec.questoes.length} ${rec.questoes.length === 1 ? 'questão' : 'questões'}`;
-
-// ---------------------------------------------------------------------------
-// Página aberta pelo link (ou QR Code) do desafio
-// ---------------------------------------------------------------------------
 export async function viewDesafio(ctx, texto, chegaram = []) {
   const { app, E, N } = ctx;
   const pagina = (corpo) => {
@@ -726,7 +645,6 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
     rec.visto = Date.now();
     s.lista[rec.id] = rec;
     gravarDesafios(s);
-    // o endereço passa a ser só o código: recarregar a página não lê o link de novo
     history.replaceState(null, '', `${BASE}${location.search}#/desafio/${rec.id}`);
   }
   try {
@@ -737,13 +655,11 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
   if (document.body.dataset.rota !== 'desafio') return; // saiu da página enquanto carregava
   const qs = rec.questoes.filter((id) => E.porId[id]);
   if (!qs.length) return falha('Link incompleto', 'As questões deste desafio não estão no banco.');
-
   const nomeMat = N.MATERIAS[rec.materia];
   const n = qs.length;
   const minha = N.lerHistorico().tentativas.find((t) => t.desafio === rec.id);
   if (minha) registrarTentativa(s, minha);
   const fiz = !!minha || rec.pessoas.some((p) => p.pid === s.eu.pid);
-  // placar online: traz já quem fez (no convite, os nomes; as notas seguem escondidas até terminar)
   if (ctx.online) {
     try {
       const r = await Promise.race([buscarOnline(ctx, rec.id, s.eu.pid), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
@@ -757,7 +673,6 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
     if (document.body.dataset.rota !== 'desafio') return;
     if (minha) enviarOnline(ctx, rec.id, s.eu.pid);
   }
-
   if (fiz) {
     const k = rec.pessoas.length;
     pagina(`<span class="andamento-rot">Desafio entre amigos</span>
@@ -773,13 +688,10 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
         ${minha ? `<a class="btn btn-sec" href="#/resultado/${encodeURIComponent(minha.id)}">Ver a minha correção</a>` : ''}
       </div>`);
     ligarPlacar(ctx, app);
-    // a página inteira se refaz quando chega alguém novo (a seção antiga sai, e a vigia dela para)
     vigiarOnline(ctx, app.querySelector('.desafio'), rec.id, s.eu.pid, (r) => viewDesafio(ctx, rec.id, r.novos));
     document.getElementById('dp-enviar').addEventListener('click', () => abrirCompartilhar(ctx, lerDesafios().lista[rec.id] || rec, { novo: false }));
     return;
   }
-
-  // convite: as notas de quem já fez ficam escondidas até terminar
   const fizeram = rec.pessoas.map((p) => p.nome);
   const quem =
     fizeram.length === 0
@@ -823,4 +735,4 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
     const cfg = { materia: rec.materia, origem: 'desafio', temas: [], tipos: 'AB', n, cronometro: !!rec.cronometro };
     ctx.comecarSimulado(cfg, qs.map((id) => E.porId[id]), { padrao: false, desafio: rec.id });
   });
-}
+}

@@ -1,23 +1,10 @@
-// Login opcional com Google e sincronização pelo Google Drive da própria pessoa.
-// Os dados vão para a pasta oculta do aplicativo (appDataFolder), num único arquivo, simulados_anpec.json.
-// O site só enxerga essa pasta (escopo drive.appdata): nenhum outro arquivo do Drive. Não há servidor
-// nosso no meio: o navegador fala direto com o Google.
-//
-// O acesso vem do Google Identity Services (modelo de token, sem senha nem segredo aqui) e dura cerca de
-// 1 hora, sem renovação silenciosa: depois disso a sincronização espera um clique ("Sincronizar"), que
-// reabre a janelinha do Google (normalmente ela se fecha sozinha, sem pedir nada).
-// Só é baixado por quem entra (ou já entrou antes neste navegador).
-
 const GIS = 'https://accounts.google.com/gsi/client';
 const ESCOPO = 'https://www.googleapis.com/auth/drive.appdata';
 const API = 'https://www.googleapis.com/drive/v3';
 const ENVIO = 'https://www.googleapis.com/upload/drive/v3';
 const ARQUIVO = 'simulados_anpec.json';
 const CHAVE = 'anpec_sim_v1_drive'; // { email, nome, arquivo } — quem entrou, sem o acesso
-// O acesso (token, ~1 h) fica só nesta aba (sessionStorage): some ao fechar a aba e não fica guardado no
-// navegador, ao alcance de outras páginas do mesmo endereço. Recarregar a aba não pede para entrar de novo.
 const CHAVE_ACESSO = 'anpec_sim_v1_drive_acesso'; // { token, validade }
-
 const lerDe = (armazem, k) => {
   try {
     return JSON.parse(armazem.getItem(k)) || null;
@@ -45,10 +32,7 @@ function gravar(v) {
     }
   } catch {}
 }
-
-/** Alguém já entrou com Google neste navegador? (sem baixar este módulo: o app lê a mesma chave) */
 export const CHAVE_DRIVE = CHAVE;
-
 let gis = null;
 function carregarGis() {
   if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
@@ -67,7 +51,6 @@ function carregarGis() {
   }
   return gis;
 }
-
 export class ContaGoogle {
   constructor(clientId) {
     this.clientId = clientId;
@@ -75,26 +58,18 @@ export class ContaGoogle {
     this.estado = ler();
     this.cliente = null;
   }
-
   get ativa() {
     return true;
   }
-
-  /** { email, nome } de quem entrou neste navegador, ou null. */
   usuario() {
     return this.estado ? { id: this.estado.email || 'google', email: this.estado.email || '', nome: this.estado.nome || '' } : null;
   }
-
-  /** O acesso de 1 hora ainda vale? Sem ele, sincronizar pede um clique. */
   get conectada() {
     return !!(this.estado && this.estado.token && Date.now() < (this.estado.validade || 0) - 60e3);
   }
-
-  /** Carrega o script do Google antes do clique, para a janelinha abrir direto no clique (sem bloqueio de pop-up). */
   preparar() {
     return carregarGis().then(() => {
       if (!this.cliente) {
-        // as respostas vão para quem pediu por último (autorizar troca _ok e _erro a cada pedido)
         this.cliente = window.google.accounts.oauth2.initTokenClient({
           client_id: this.clientId,
           scope: ESCOPO,
@@ -104,11 +79,6 @@ export class ContaGoogle {
       }
     });
   }
-
-  /**
-   * Pede o acesso ao Google. Tem de ser chamado DENTRO do clique (a janelinha é um pop-up); por isso
-   * preparar() deve ter terminado antes. Primeira vez: a pessoa escolhe a conta e autoriza.
-   */
   autorizar() {
     if (!this.cliente) return Promise.reject(new Error('o login do Google ainda está carregando; tente de novo'));
     return new Promise((ok, falha) => {
@@ -135,7 +105,6 @@ export class ContaGoogle {
       this.cliente.requestAccessToken({ prompt: this.estado && this.estado.email ? '' : 'consent', hint: (this.estado && this.estado.email) || undefined });
     });
   }
-
   async pedir(url, opcoes = {}, tipo = 'json') {
     if (!this.conectada) throw Object.assign(new Error('é preciso entrar de novo para sincronizar'), { precisaClique: true });
     const r = await fetch(url, { ...opcoes, headers: { ...(opcoes.headers || {}), Authorization: `Bearer ${this.estado.token}` } });
@@ -155,7 +124,6 @@ export class ContaGoogle {
     if (tipo === 'nada' || r.status === 204) return null;
     return tipo === 'texto' ? r.text() : r.json();
   }
-
   async idArquivo() {
     if (this.estado.arquivo) return this.estado.arquivo;
     const q = encodeURIComponent(`name='${ARQUIVO}' and trashed=false`);
@@ -164,13 +132,10 @@ export class ContaGoogle {
     if (id) this.lembrarArquivo(id);
     return id;
   }
-
   lembrarArquivo(id) {
     this.estado = { ...this.estado, arquivo: id };
     gravar(this.estado);
   }
-
-  /** O conteúdo do arquivo no Drive (objeto), ou null se ainda não existe. */
   async baixarProgresso() {
     const id = await this.idArquivo();
     if (!id) return null;
@@ -185,7 +150,6 @@ export class ContaGoogle {
       throw e;
     }
   }
-
   async enviarProgresso(dados) {
     const corpo = JSON.stringify({ app: 'simulados-anpec', ...dados, gravadoEm: Date.now() });
     const id = await this.idArquivo();
@@ -202,7 +166,6 @@ export class ContaGoogle {
         this.lembrarArquivo(null);
       }
     }
-    // primeira gravação: cria o arquivo na pasta oculta do app (metadados + conteúdo numa requisição só)
     const limite = 'simanpec' + Math.random().toString(36).slice(2);
     const meta = JSON.stringify({ name: ARQUIVO, parents: ['appDataFolder'], mimeType: 'application/json' });
     const multipart = `--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${limite}\r\nContent-Type: application/json\r\n\r\n${corpo}\r\n--${limite}--`;
@@ -214,15 +177,11 @@ export class ContaGoogle {
     if (!r || !r.id) throw new Error('o Google Drive não confirmou a gravação');
     this.lembrarArquivo(r.id);
   }
-
-  /** Apaga o arquivo do Drive (os dados deste navegador ficam). */
   async apagarDoDrive() {
     const id = await this.idArquivo();
     if (id) await this.pedir(`${API}/files/${encodeURIComponent(id)}`, { method: 'DELETE' }, 'nada');
     this.lembrarArquivo(null);
   }
-
-  /** Sai: esquece a conta neste navegador e devolve o acesso ao Google. Os dados locais ficam. */
   async sair() {
     const t = this.estado && this.estado.token;
     this.estado = null;
@@ -234,18 +193,12 @@ export class ContaGoogle {
     }
   }
 }
-
 function haQuanto(ms) {
   const s = Math.round((Date.now() - ms) / 1000);
   if (s < 60) return 'agora há pouco';
   if (s < 3600) return `há ${Math.round(s / 60)} min`;
   return `às ${new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
-
-/**
- * A janela da conta: "Entrar com Google" (explica o que acontece e abre o Google no clique) ou, já conectado,
- * Sincronizar agora · Sair · Apagar do Drive e sair. As peças da interface vêm do app em `ui`.
- */
 export async function janelaConta(c, ui) {
   const { E, esc, abrirModal, confirmar, toast, aoMudarUsuario, sincronizar, reconectarGoogle, redesenharSeDados } = ui;
   if (E.usuario) {
