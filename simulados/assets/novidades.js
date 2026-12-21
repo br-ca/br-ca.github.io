@@ -18,6 +18,7 @@ export const NOVIDADES = [
       'Na Revisão, botão "Antecipar próximas revisões" quando tudo está em dia e explicação sempre visível do modo selecionado. Em Desempenho, tempos curtos aparecem como "< 1 min" e matérias sem histórico têm atalho "Simular".',
       'Na prova, o cabeçalho diferencia "Questão em dúvida" e a bandeira por item ganhou mais contraste e área de toque. Na Ajuda, os atalhos de teclado estão em grade visual.',
       'Modais migrados para <dialog> nativo, menu de exportação em popover ancorado, abertura da prova garantida no topo, barra inferior mobile com 48 px e botão Próximo do tour corrigido.',
+      'Ajustes: o gráfico de nota mostra todos os simulados e rola para ver os antigos, sem encolher. O texto "Padrão ANPEC" saiu da escolha da prova. Quem está com a conta Google não vê mais o aviso de backup na página inicial.',
     ],
   },
   {

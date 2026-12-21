@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261221a';
-import { Nuvem } from './nuvem.js?v=20261221a';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221a';
-import { brCode, qrSvg } from './pix.js?v=20261221a';
-import * as C from './caderno.js?v=20261221a';
+import * as N from './nucleo.js?v=20261221b';
+import { Nuvem } from './nuvem.js?v=20261221b';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221b';
+import { brCode, qrSvg } from './pix.js?v=20261221b';
+import * as C from './caderno.js?v=20261221b';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -496,7 +496,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261221a').catch((e) => {
+    modDicas = import('./dicas.js?v=20261221b').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -559,7 +559,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261221a');
+    const L = await import('./legal.js?v=20261221b');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -607,8 +607,7 @@ function viewInicio() {
       </ol>
 
       <div class="passo" data-passo="0">
-        <div class="passo-cab"><h2 class="passo-tit" tabindex="-1">Qual prova?</h2>
-          <span class="passo-padrao">Padrão ANPEC: ${N_PADRAO} questões · ${N.fmtDuracao(N_PADRAO * MIN_POR_Q * 60)}</span></div>
+        <div class="passo-cab"><h2 class="passo-tit" tabindex="-1">Qual prova?</h2></div>
         <div class="materias" role="radiogroup" aria-label="Prova" id="cfg-materia">
           ${E.manifest.materias.map((m) => htmlOpcaoMateria(m)).join('')}
         </div>
@@ -687,9 +686,9 @@ function viewInicio() {
       </div>
     </section>
     ${dqNoTopo ? '' : htmlDestaquesInicio(true)}
-    <p class="nota nota-local"><span>Seu histórico fica salvo neste navegador · <a href="#/desempenho">Exportar backup (JSON)</a>.</span>${contaDisponivel() && !E.usuario
+    ${E.usuario ? '' : `<p class="nota nota-local"><span>Seu histórico fica salvo neste navegador · <a href="#/desempenho">Exportar backup (JSON)</a>.</span>${contaDisponivel()
       ? ` <span>Quer sincronizar em outro aparelho? <button type="button" class="link-btn" data-entrar>${googleAtivo() ? 'Entrar com Google (opcional)' : 'Entrar com e-mail'}</button>.</span>`
-      : ''}</p>
+      : ''}</p>`}
     ${!atual && !hist.tentativas.length && !guiaVisto('inicio') ? htmlGuiaInicio() : ''}
     ${htmlSobreSite()}
   `;
@@ -1163,8 +1162,11 @@ function svgBarrasMes(meses, chave, fmt, titulo) {
 }
 
 /** Linha com pontos (uma série); valores null ficam de fora. */
-function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo }) {
-  const W = 560, H = 220, topo = 24, base = 186, esq = 44, dir = 20;
+function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo, passoMin = 0 }) {
+  const H = 220, topo = 24, base = 186, esq = 44, dir = 20;
+  // passoMin: com muitos pontos o gráfico não encolhe, alarga e rola (largura em px, 1:1)
+  const W = Math.max(560, esq + dir + (pontos.length - 1) * passoMin);
+  const largo = W > 560;
   const py = (v) => base - ((v - min) / (max - min || 1)) * (base - topo);
   const passo = (W - esq - dir) / Math.max(pontos.length - 1, 1);
   const px = (i) => (pontos.length === 1 ? (esq + W - dir) / 2 : esq + i * passo);
@@ -1200,10 +1202,10 @@ function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo }) {
     rotUltimo = `<text class="evo-val" x="${ux.toFixed(1)}" y="${(uy + dy).toFixed(1)}" text-anchor="${anchor}">${N.esc(valTxt)}</text>`;
   }
   const rotX = pontos
-    .map((p, i) => (p.rotulo && (pontos.length <= 12 || i === 0 || i === pontos.length - 1)
+    .map((p, i) => (p.rotulo && (pontos.length <= 12 || largo || i === 0 || i === pontos.length - 1)
       ? `<text class="evo-rot" x="${px(i).toFixed(1)}" y="${base + 20}" text-anchor="middle">${N.esc(p.rotulo)}</text>` : ''))
     .join('');
-  return `<svg class="evo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${N.esc(titulo)}">
+  return `<svg class="evo-svg${largo ? ' evo-largo' : ''}" viewBox="0 0 ${W} ${H}"${largo ? ` style="width:${W}px;height:${H}px"` : ''} role="img" aria-label="${N.esc(titulo)}">
     ${grade}${linhasRef}${area ? `<path class="evo-area" d="${area}"/>` : ''}${validos.length > 1 ? `<path class="evo-linha" d="${caminho}"/>` : ''}${marcas}${rotUltimo}${rotX}</svg>`;
 }
 
@@ -1269,7 +1271,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261221a').catch((e) => {
+      modTour = import('./tour.js?v=20261221b').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -2402,7 +2404,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261221a').catch((e) => {
+    modLevar = import('./levar.js?v=20261221b').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2429,7 +2431,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261221a').catch((e) => {
+      modBusca = import('./busca.js?v=20261221b').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2452,7 +2454,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261221a').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261221b').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -3855,7 +3857,7 @@ function htmlKpis(ts) {
 
 function svgEvolucao(ts, materia, metrica) {
   if (metrica === 'nota') {
-    const ultimos = ts.slice(-20);
+    const ultimos = ts.slice(-120);
     const notas = ultimos.map((t) => t.resultado.rp10);
     const ref = materia && REF.provas && REF.provas[materia];
     const lo = Math.floor(Math.min(0, ...notas, ref ? ref.media : 0));
@@ -3875,7 +3877,7 @@ function svgEvolucao(ts, materia, metrica) {
         };
       }),
       {
-        min: lo, max: hi, fmtEixo: (v) => N.fmtNum(v, 0), titulo: 'Nota de cada simulado',
+        min: lo, max: hi, fmtEixo: (v) => N.fmtNum(v, 0), titulo: 'Nota de cada simulado', passoMin: 60,
         refs: ref ? [{ v: ref.media, rotulo: `média ANPEC ${REF.edicao || ''}`.trim() }] : [],
       }
     );
@@ -3893,6 +3895,12 @@ function svgEvolucao(ts, materia, metrica) {
   }
   if (metrica === 'questoes') return svgBarrasMes(meses, 'questoes', (v) => N.fmtInt(v), 'Questões feitas por mês');
   return svgBarrasMes(meses, 'horas', fmtHoras, 'Horas de simulado por mês');
+}
+
+/** O gráfico largo abre nos simulados mais recentes (fim); rolar para a esquerda mostra os antigos. */
+function rolarGrafAoFim() {
+  const g = document.getElementById('des-graf');
+  if (g) g.scrollLeft = g.scrollWidth;
 }
 
 function htmlEvolucaoCard(ts, materia) {
@@ -4196,6 +4204,7 @@ async function viewDesempenho() {
     ${htmlSeusDados(hist, temCaderno)}
   `;
   ligarBotoesEntrar();
+  rolarGrafAoFim();
 
   const selMat = document.getElementById('des-mat');
   if (selMat) {
@@ -4210,6 +4219,7 @@ async function viewDesempenho() {
       const met = METRICAS.find((m) => m[0] === b.dataset.metrica);
       app.querySelectorAll('[data-metrica]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       document.getElementById('des-graf').innerHTML = svgEvolucao(simuladosDeProva(N.lerHistorico(), mat), mat, met[0]);
+      rolarGrafAoFim();
       document.getElementById('des-graf-leg').textContent = `${met[2]} Toque nos pontos e barras para ver os valores.`;
     })
   );
@@ -4610,7 +4620,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261221a');
+  if (!modDrive) modDrive = import('./drive.js?v=20261221b');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4806,7 +4816,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261221a')
+    modPlanilha = import('./planilha.js?v=20261221b')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
