@@ -805,6 +805,8 @@ body[data-rota="prova"] .questao { scroll-margin-top: 150px; }
 .evo-svg { width: 100%; height: auto; max-height: 240px; display: block; overflow: visible; }
 #des-graf { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
 .evo-svg.evo-largo { max-width: none; max-height: none; flex: none; }
+.evo-trilho { margin: 0 auto; }
+.evo-eixo-y { position: sticky; left: 0; z-index: 1; display: block; background: var(--panel); }
 .evo-eixo { stroke: var(--line); stroke-width: 1; }
 .evo-grade { stroke: var(--line-2); stroke-width: 1; }
 .evo-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
@@ -1601,7 +1603,7 @@ blockquote { margin: 0.6rem 0 0.9rem; padding: 2px 0 2px 14px; border-left: 3px 
 }
 @media (max-width: 780px) {
   .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .des-grade { grid-template-columns: 1fr; }
+  .des-grade { grid-template-columns: minmax(0, 1fr); }
   .res-grade { gap: 0; }
 }
 @media (max-width: 600px) {
