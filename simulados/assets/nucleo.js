@@ -6,9 +6,9 @@ export const MATERIAS = {
   EB: 'Economia Brasileira',
 };
 export const CHAVES = {
-  hist: 'anpec_sim_v1_hist',     // { versao, tentativas: [...] }
-  atual: 'anpec_sim_v1_atual',   // simulado em andamento
-  prefs: 'anpec_sim_v1_prefs',   // { cliente, contribuir, ultimaConfig, tutorialVisto }
+  hist: 'anpec_sim_v1_hist',
+  atual: 'anpec_sim_v1_atual',
+  prefs: 'anpec_sim_v1_prefs',
 };
 export const BASE = new URL('../', import.meta.url).pathname;
 export const TITULOS = {
@@ -32,7 +32,7 @@ export function urlDaRota(rota) {
   const r = String(rota || '').replace(/^#?\/?/, '');
   const [pag, ...resto] = r.split('/');
   if (!r) return BASE;
-  if (pag === 'historico') return BASE + 'desempenho/'; // endereço antigo
+  if (pag === 'historico') return BASE + 'desempenho/';
   if (!PAGINAS.includes(pag)) return BASE + '#/' + r;
   const arg = PARAMS[pag] ? resto.join('/') : '';
   return BASE + pag + '/' + (arg ? '?' + PARAMS[pag] + '=' + arg : '');
@@ -103,9 +103,9 @@ export function mesclarHistoricos(a, b) {
   }
   return { versao: 1, tentativas: [...mapa.values()].sort((x, y) => y.fim - x.fim) };
 }
-const RE_ID = /^[A-Za-z0-9_-]{1,64}$/; // simulado ('t' + base 36) e questão ('MICRO_1993_Q01')
-const RE_COD = /^[A-Za-z0-9._-]{1,24}$/; // código de tema
-export const RE_DESAFIO = /^[a-z0-9]{8}$/; // código de um desafio entre amigos
+const RE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const RE_COD = /^[A-Za-z0-9._-]{1,24}$/;
+export const RE_DESAFIO = /^[a-z0-9]{8}$/;
 const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
 const numero = (v, padrao = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : padrao);
 const numeroOuNulo = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -210,9 +210,9 @@ export function sanearTentativa(t, info = null) {
       numericas: numCalc,
       det,
     },
-    enviada: !!t.enviada, // para as médias no Supabase
+    enviada: !!t.enviada,
   };
-  if (t.enviadaP) limpa.enviadaP = true; // para as médias na planilha do Google
+  if (t.enviadaP) limpa.enviadaP = true;
   if (typeof t.versaoBanco === 'number' || (typeof t.versaoBanco === 'string' && /^[\w.:-]{1,40}$/.test(t.versaoBanco))) {
     limpa.versaoBanco = t.versaoBanco;
   }
@@ -229,10 +229,10 @@ export function sanearTentativa(t, info = null) {
     const fx = t.itensFixos.filter((s) => typeof s === 'string' && /:[0-9]$/.test(s) && questoes.includes(s.slice(0, -2)));
     if (fx.length) limpa.itensFixos = [...new Set(fx)].slice(0, 1000);
   }
-  if (t.papel) limpa.papel = true; // resolvida no papel, respostas lançadas depois no cartão
-  if (typeof t.desafio === 'string' && RE_DESAFIO.test(t.desafio)) limpa.desafio = t.desafio; // desafio entre amigos (desafio.js)
-  if (limpa.desafio && typeof t.dpid === 'string' && /^[a-z0-9]{6}$/.test(t.dpid)) limpa.dpid = t.dpid; // código no placar
-  if (limpa.desafio && typeof t.dnome === 'string' && t.dnome.length <= 24) limpa.dnome = t.dnome; // nome no placar
+  if (t.papel) limpa.papel = true;
+  if (typeof t.desafio === 'string' && RE_DESAFIO.test(t.desafio)) limpa.desafio = t.desafio;
+  if (limpa.desafio && typeof t.dpid === 'string' && /^[a-z0-9]{6}$/.test(t.dpid)) limpa.dpid = t.dpid;
+  if (limpa.desafio && typeof t.dnome === 'string' && t.dnome.length <= 24) limpa.dnome = t.dnome;
   if (t.tempos && typeof t.tempos === 'object') {
     const tp = {};
     for (const id of questoes) {
@@ -294,7 +294,7 @@ export function corrigirProva(questoes, respostas, fixos = null) {
   return {
     n,
     rp,
-    rp10: n ? (rp * 10) / n : 0, // escala de uma prova ANPEC (10 questões)
+    rp10: n ? (rp * 10) / n : 0,
     itens: { c: sum(A, 'c'), e: sum(A, 'e'), b: sum(A, 'b'), ni: sum(A, 'ni') },
     numericas: { c: sum(B, 'c'), total: B.length },
     det,
@@ -312,7 +312,7 @@ export function tempoDecorrido(atual, agora = Date.now()) {
 }
 export function pausar(atual, agora = Date.now()) {
   if (!atual.pausadoEm) atual.pausadoEm = agora;
-  delete atual.vistoEm; // a marca de antes da pausa não pode virar saída depois dela
+  delete atual.vistoEm;
 }
 export function continuar(atual, agora = Date.now()) {
   if (!atual.pausadoEm) return;
@@ -385,7 +385,7 @@ export function phi(z) {
 export function estimarPosicao(rp10, ref, candidatos) {
   if (!ref || typeof ref.media !== 'number' || !(ref.dp > 0)) return null;
   const ep = (rp10 - ref.media) / ref.dp;
-  const pct = phi(ep); // fração estimada de candidatos com resultado menor
+  const pct = phi(ep);
   const pos = candidatos > 0 ? Math.min(candidatos, Math.max(1, Math.round((1 - pct) * candidatos) + 1)) : null;
   return { ep, pct, pos, candidatos: candidatos || null, media: ref.media, dp: ref.dp };
 }

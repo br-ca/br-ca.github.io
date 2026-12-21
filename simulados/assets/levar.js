@@ -1,4 +1,4 @@
-import { MATERIAS, RE_DESAFIO, BASE, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261221f';
+import { MATERIAS, RE_DESAFIO, BASE, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261221g';
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const ORIGENS = ['caderno', 'tema', 'oficial', 'desafio'];
 const RE_TEMA = /^[A-Za-z0-9]{1,12}$/;
@@ -84,8 +84,8 @@ export function decodificarLevar(texto) {
     questoes,
     respostas,
     duvidas: [...new Set(duvidas)],
-    resta, // segundos que faltam; null = sem cronômetro
-    decorrido: inteiro(p.e, 7 * 24 * 3600) || 0, // segundos de prova até aqui (sem as pausas)
+    resta,
+    decorrido: inteiro(p.e, 7 * 24 * 3600) || 0,
     focoI: inteiro(p.f, questoes.length - 1) || 0,
     impresso: p.pp === '1',
     desafio: RE_DESAFIO.test(p.dz || '') ? p.dz : null,
@@ -179,7 +179,7 @@ export async function viewLevar(ctx, texto) {
   } catch (e) {
     return falha('Não foi possível carregar as questões', N.esc(e.message));
   }
-  if (document.body.dataset.rota !== 'levar') return; // saiu da página enquanto carregava
+  if (document.body.dataset.rota !== 'levar') return;
   const questoes = d.questoes.filter((id) => E.porId[id]);
   if (!questoes.length) return falha('Link incompleto', `As questões deste link não estão no banco. ${refazer}`);
   const respostas = {};
@@ -225,4 +225,4 @@ export async function viewLevar(ctx, texto) {
     history.replaceState(null, '', BASE + location.search + '#/prova');
     ctx.rotear();
   });
-}
+}

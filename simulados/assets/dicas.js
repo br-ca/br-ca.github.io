@@ -1,7 +1,7 @@
-import { esc } from './nucleo.js?v=20261221f';
-const VERSAO = '20261221f';
-const CHAVE_VISTOS = 'anpec_sim_v1_dicas'; // { slug: versão vista }
-const CHAVE_MOVIMENTO = 'anpec_sim_v1_movimento'; // '0' = a pessoa desligou as animações
+import { esc } from './nucleo.js?v=20261221g';
+const VERSAO = '20261221g';
+const CHAVE_VISTOS = 'anpec_sim_v1_dicas';
+const CHAVE_MOVIMENTO = 'anpec_sim_v1_movimento';
 function lerMovimento() {
   try {
     return localStorage.getItem(CHAVE_MOVIMENTO) !== '0';
@@ -65,7 +65,7 @@ const fmt1 = (x) => Number(x).toLocaleString('pt-BR', { minimumFractionDigits: 1
 const fmtInt = (x) => Number(x).toLocaleString('pt-BR');
 const conta = (v, dec, atraso) =>
   `<b class="conta" data-v="${v}" data-dec="${dec}" data-atraso="${atraso}">${dec ? fmt1(v) : fmtInt(v)}</b>`;
-const an = (i) => `an" style="--i:${i}`; // class="... an" com o atraso da entrada em sequência
+const an = (i) => `an" style="--i:${i}`;
 const chip = (s) =>
   `<span class="rx-chip ${an(0)}"><span class="rx-chip-sig">${esc(s.sigla)}</span>${esc(s.nome)}</span>`;
 const dicaToque = (i) =>
@@ -250,7 +250,7 @@ function htmlTela(d, s) {
   if (s.tipo === 'livros') return telaLivros(d, s);
   if (s.tipo === 'lv-lista') return telaLvLista(s);
   if (s.tipo === 'lv-temas') return telaLvTemas(s);
-  return `<div class="st-c st-texto ${an(0)}">${s.html || ''}</div>`; // gerado pelo script, já escapado
+  return `<div class="st-c st-texto ${an(0)}">${s.html || ''}</div>`;
 }
 function duracao(s) {
   if (s.tipo === 'rx-fim') return 0;
@@ -265,7 +265,7 @@ function duracao(s) {
   return Math.min(16000, Math.max(6000, 3000 + palavras * 260));
 }
 function animarNumeros(raiz) {
-  if (!MOVIMENTO) return; // sem animações: os números já vêm escritos com o valor final
+  if (!MOVIMENTO) return;
   const sai = (t) => 1 - Math.pow(1 - t, 3);
   raiz.querySelectorAll('.conta').forEach((el) => {
     const v = Number(el.dataset.v);
@@ -306,7 +306,7 @@ export async function abrir(ctx, destaques, i, origem = document.activeElement) 
   const pedido = ++pedidos;
   fechar(false);
   await carregarCss();
-  if (pedido !== pedidos) return; // dois toques seguidos: só o último abre (senão sobrava um visualizador preso)
+  if (pedido !== pedidos) return;
   const raiz = document.createElement('div');
   raiz.className = MOVIMENTO ? 'st-raiz' : 'st-raiz reduz';
   raiz.innerHTML = `
@@ -375,7 +375,7 @@ function fotografar(a) {
   f.setAttribute('aria-hidden', 'true');
   f.inert = true;
   Object.assign(f.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, transform: '' });
-  f.querySelector('.st-tela').classList.remove('vivo'); // na cópia, nada entra de novo
+  f.querySelector('.st-tela').classList.remove('vivo');
   const barra = a.barras.querySelector('.atual i');
   const copia = f.querySelector('.st-barras .atual i');
   if (barra && copia) {
@@ -408,7 +408,7 @@ function girar(a, g, p1, ms, fim) {
       sp.remove();
       a.palco.style.transform = '';
       if (fim) fim();
-      void getComputedStyle(a.palco).transform; // aplica sem transição antes de devolver as transições
+      void getComputedStyle(a.palco).transform;
       a.raiz.classList.remove('girando');
     },
   };
@@ -470,10 +470,10 @@ function avancar(a) {
 function voltar(a) {
   if (a.j > 0) mostrarTela(a, a.j - 1);
   else if (a.i > 0) irDestaque(a, a.i - 1, a.destaques[a.i - 1].slides.length - 1);
-  else mostrarTela(a, 0); // primeira tela: recomeça
+  else mostrarTela(a, 0);
 }
 function comecarGiro(a, t, dx) {
-  const dir = dx < 0 ? 1 : -1; // para a esquerda: próximo destaque
+  const dir = dx < 0 ? 1 : -1;
   const alvo = a.i + dir;
   a.raiz.classList.add('girando');
   if (alvo < 0 || alvo >= a.destaques.length) return { dir, vazio: true };
@@ -510,7 +510,7 @@ function soltarGiro(a, g, vel, cancelado) {
     } else a.raiz.classList.remove('girando');
     return;
   }
-  const vs = -vel * g.dir; // px/ms no sentido do giro
+  const vs = -vel * g.dir;
   const fica = !cancelado && (g.p > 0.35 || (vs > 0.4 && g.p > 0.04));
   const falta = fica ? 1 - g.p : g.p;
   const ms = Math.max(140, Math.min(GIRO_MS, falta * GIRO_MS * 1.1));
@@ -719,4 +719,4 @@ export async function viewDicas(ctx, dados, abrirSlug) {
     const i = ds.findIndex((d) => d.slug === abrirSlug);
     if (i >= 0) abrir(ctx, ds, i, app.querySelector(`.dq[data-i="${i}"]`));
   }
-}
+}

@@ -1,4 +1,4 @@
-import { Planilha } from './planilha.js?v=20261221f';
+import { Planilha } from './planilha.js?v=20261221g';
 const MAX = 2000;
 const RE_EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,100}\.[a-z]{2,}$/i;
 const DICA = {
@@ -36,6 +36,7 @@ export function abrir(ctx) {
   const bEnviar = form.querySelector('[data-enviar]');
   msg.value = rascunho.mensagem;
   em.value = rascunho.email;
+  if (ctx.ligarTex) ctx.ligarTex(msg);
   msg.focus();
   const tipoAtual = () => form.querySelector('input[name="tipo"]:checked').value;
   form.addEventListener('input', () => {

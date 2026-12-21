@@ -1,7 +1,7 @@
-import { urlDaRota } from './nucleo.js?v=20261221f';
+import { urlDaRota } from './nucleo.js?v=20261221g';
 const POR_PAGINA = 30;
 const estado = { mat: '', tema: '', ineditas: false, n: 10, crono: false };
-const indice = new Map(); // id -> texto normalizado (enunciado + itens)
+const indice = new Map();
 const ENTIDADES = { lt: '<', gt: '>', amp: '&', nbsp: ' ', ensp: ' ', emsp: ' ', quot: '"' };
 const RE_TRACO = /[‐-―−\-_/]/;
 const decodificar = (s) => s.replace(/&(\w+);/g, (m, e) => (e in ENTIDADES ? ENTIDADES[e] : m));
@@ -109,7 +109,7 @@ function trecho(N, q, ts) {
   f = corta(fim);
   const temAchado = (g) => achados.length > 0 && achados[0][0] < g[1] && achados[0][1] > g[0];
   if (f) fim = f[1] - fim <= 80 || f[0] <= ini || temAchado(f) ? f[1] : f[0];
-  while (fim > ini && espaco(fim - 1)) fim--; // sem espaço antes das reticências
+  while (fim > ini && espaco(fim - 1)) fim--;
   const marcar = (a, b) => {
     let h = '';
     let pos = a;
@@ -183,7 +183,7 @@ export async function viewBusca(ctx, texto) {
   elIned.checked = estado.ineditas;
   let achadas = [];
   let mostradas = 0;
-  let vez = 0; // só a busca mais recente desenha
+  let vez = 0;
   const vistos = N.questoesVistas(N.lerHistorico());
   function desenharTemas() {
     const info = mats.find((m) => m.id === estado.mat);
@@ -236,7 +236,7 @@ export async function viewBusca(ctx, texto) {
       vigia.unobserve(v.target);
       if (v.target.scrollWidth > v.target.clientWidth + 1) largos.push(v.target);
     }
-    for (const p of largos) p.classList.add('br-larga'); // só depois de todas as medidas
+    for (const p of largos) p.classList.add('br-larga');
   }
   function vigiarLargos(ps) {
     if (!vigia) return;
@@ -251,7 +251,7 @@ export async function viewBusca(ctx, texto) {
     ctx.ligarBotoesCaderno(tmp.content);
     const trechos = [...tmp.content.querySelectorAll('.br-trecho')];
     elLista.append(tmp.content);
-    ctx.renderTex(elLista); // as fórmulas dos trechos (só as ainda não desenhadas)
+    ctx.renderTex(elLista);
     vigiarLargos(trechos);
     mostradas += novas.length;
     elMais.hidden = mostradas >= achadas.length;
@@ -297,10 +297,10 @@ export async function viewBusca(ctx, texto) {
   async function buscar() {
     const minha = ++vez;
     const txt = elQ.value.trim();
-    document.getElementById('b-exemplos').hidden = !!txt; // os exemplos só enquanto o campo está vazio
+    document.getElementById('b-exemplos').hidden = !!txt;
     history.replaceState(null, '', urlDaRota('busca' + (txt ? '/' + encodeURIComponent(txt) : '')));
     const ts = termos(txt).filter((t) => t.length >= 2);
-    if (vigia) vigia.disconnect(); // os trechos da busca anterior saem da página
+    if (vigia) vigia.disconnect();
     elLista.replaceChildren();
     elMais.hidden = true;
     achadas = [];
@@ -423,4 +423,4 @@ export async function viewBusca(ctx, texto) {
   desenharTemas();
   if (texto) buscar();
   else elQ.focus();
-}
+}

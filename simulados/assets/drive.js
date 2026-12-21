@@ -3,8 +3,8 @@ const ESCOPO = 'https://www.googleapis.com/auth/drive.appdata';
 const API = 'https://www.googleapis.com/drive/v3';
 const ENVIO = 'https://www.googleapis.com/upload/drive/v3';
 const ARQUIVO = 'simulados_anpec.json';
-const CHAVE = 'anpec_sim_v1_drive'; // { email, nome, arquivo } — quem entrou, sem o acesso
-const CHAVE_ACESSO = 'anpec_sim_v1_drive_acesso'; // { token, validade }
+const CHAVE = 'anpec_sim_v1_drive';
+const CHAVE_ACESSO = 'anpec_sim_v1_drive_acesso';
 const lerDe = (armazem, k) => {
   try {
     return JSON.parse(armazem.getItem(k)) || null;
@@ -15,7 +15,7 @@ const lerDe = (armazem, k) => {
 const ler = () => {
   const v = lerDe(localStorage, CHAVE);
   if (!v) return null;
-  if ('token' in v || 'validade' in v) gravar(v); // guardado por uma versão antiga: tira o acesso do navegador
+  if ('token' in v || 'validade' in v) gravar(v);
   const a = lerDe(sessionStorage, CHAVE_ACESSO) || {};
   return { ...v, token: a.token || null, validade: a.validade || 0 };
 };
@@ -144,7 +144,7 @@ export class ContaGoogle {
       return texto ? JSON.parse(texto) : null;
     } catch (e) {
       if (/404|not found/i.test(e.message)) {
-        this.lembrarArquivo(null); // apagado por fora: na próxima gravação, um novo
+        this.lembrarArquivo(null);
         return null;
       }
       throw e;
@@ -271,7 +271,7 @@ export async function janelaConta(c, ui) {
   bEntrar.textContent = 'Continuar com Google';
   bEntrar.focus();
   bEntrar.addEventListener('click', async () => {
-    const p = c.autorizar(); // no próprio clique: a janela do Google não é bloqueada
+    const p = c.autorizar();
     bEntrar.disabled = true;
     try {
       const u = await p;

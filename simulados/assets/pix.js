@@ -24,7 +24,7 @@ export function brCode({ chave, nome, cidade, descricao = '', valor = null, txid
   const k = String(chave || '').trim();
   if (!k) return '';
   let gui = campo('00', 'br.gov.bcb.pix') + campo('01', k);
-  const espaco = 99 - gui.length - 4; // o campo 26 tem no máximo 99 caracteres
+  const espaco = 99 - gui.length - 4;
   const desc = semAcento(descricao).slice(0, Math.max(0, espaco));
   if (desc) gui += campo('02', desc);
   let payload =

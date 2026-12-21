@@ -1,10 +1,10 @@
-import { rotaAtual, ir } from './nucleo.js?v=20261221f';
-const VERSAO = '20261221f';
+import { rotaAtual, ir } from './nucleo.js?v=20261221g';
+const VERSAO = '20261221g';
 const aqui = () => '#/' + rotaAtual();
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FOLGA = 6; // espaço entre o destaque e a borda do que ele destaca
-const RESPIRO = 28; // no computador: 12 px entre o balão e o alvo, 16 px até a borda da tela
-let estado = null; // tour aberto: { ctx, passos, i, el..., rota, ... }
+const FOLGA = 6;
+const RESPIRO = 28;
+let estado = null;
 export async function iniciar(ctx, parte = 'site') {
   encerrar();
   await carregarCss();
@@ -21,7 +21,7 @@ function carregarCss() {
     l.rel = 'stylesheet';
     l.href = new URL(`./tour.css?v=${VERSAO}`, import.meta.url).href;
     l.onload = ok;
-    l.onerror = ok; // sem o CSS o tour fica feio, mas não trava
+    l.onerror = ok;
     document.head.appendChild(l);
   });
 }
@@ -196,7 +196,7 @@ function passosProva(ctx, doTour) {
 }
 function montar() {
   const raiz = document.createElement('div');
-  raiz.className = 'tour rolando'; // o balão só aparece quando o primeiro passo estiver no lugar
+  raiz.className = 'tour rolando';
   raiz.innerHTML = `
     <div class="tour-bloco"></div><div class="tour-bloco"></div><div class="tour-bloco"></div><div class="tour-bloco"></div>
     <div class="tour-bloco tour-tampa"></div>
@@ -313,7 +313,7 @@ async function irPara(i, dir = 1) {
 }
 function esperarRolagem() {
   const s = estado;
-  if (s.pararEspera) s.pararEspera(); // uma rolagem nova substitui a anterior
+  if (s.pararEspera) s.pararEspera();
   s.raiz.classList.add('rolando');
   const fim = () => {
     parar();
@@ -326,14 +326,14 @@ function esperarRolagem() {
     clearTimeout(t);
     if (s.pararEspera === parar) s.pararEspera = null;
   };
-  const t = setTimeout(fim, 900); // navegadores sem o evento scrollend
+  const t = setTimeout(fim, 900);
   window.addEventListener('scrollend', fim);
   s.pararEspera = parar;
 }
 function mostrarBalao() {
   const s = estado;
   if (!s.raiz.classList.contains('rolando')) return;
-  void s.balao.offsetWidth; // o balão chega ao lugar sem deslizar; só o aparecer é animado
+  void s.balao.offsetWidth;
   s.raiz.classList.remove('rolando');
 }
 function mudouRota() {
@@ -432,17 +432,17 @@ function rolarAte(el) {
   const b = el.getBoundingClientRect();
   const topo = alturaFixaNoTopo(el);
   const H = window.innerHeight;
-  const t = b.top - FOLGA; // o alvo com a folga do destaque
+  const t = b.top - FOLGA;
   const f = b.bottom + FOLGA;
-  const bh = estado.balao.offsetHeight + (celular() ? 12 : RESPIRO); // o balão e o espaço em volta dele
+  const bh = estado.balao.offsetHeight + (celular() ? 12 : RESPIRO);
   const aVista = celular() ? t >= topo && f <= H - bh : (t >= topo && H - f >= bh) || (t - topo >= bh && f <= H);
   if (aVista) return false;
   const area = H - topo - bh;
   const y = f - t <= area ? t - topo - (area - (f - t)) / 2 : t - topo - 12;
   const destino = Math.max(0, Math.min(window.scrollY + y, document.documentElement.scrollHeight - H));
-  if (Math.abs(destino - window.scrollY) < 2) return false; // a página não rola mais que isso
+  if (Math.abs(destino - window.scrollY) < 2) return false;
   window.scrollTo({ top: destino, behavior: MOVIMENTO ? 'smooth' : 'instant' });
-  return MOVIMENTO; // rolagem instantânea: o posicionar logo depois já acerta
+  return MOVIMENTO;
 }
 function alturaFixaNoTopo(el) {
   let h = 0;
@@ -512,7 +512,7 @@ function posicionar(forcar = false) {
   } else {
     if (H - (r.y + r.h) >= bh + RESPIRO) y = r.y + r.h + 12;
     else if (r.y - alturaFixaNoTopo(s.el) >= bh + RESPIRO) y = r.y - bh - 12;
-    else y = H - bh - 16; // alvo grande: o balão fica no canto de baixo, por cima
+    else y = H - bh - 16;
     x = r.x + r.w / 2 - bw / 2;
   }
   x = Math.min(Math.max(16, x), W - bw - 16);
@@ -532,4 +532,4 @@ function prenderFoco(ev) {
     ev.preventDefault();
     focaveis[ev.shiftKey ? focaveis.length - 1 : 0].focus();
   }
-}
+}

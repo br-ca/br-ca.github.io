@@ -1,8 +1,8 @@
-import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261221f';
-const CHAVE = 'anpec_sim_v1_desafios'; // { eu: { pid, nome }, lista: { <código>: desafio } }
+import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261221g';
+const CHAVE = 'anpec_sim_v1_desafios';
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const RE_PID = /^[a-z0-9]{6}$/;
-const MAX_PESSOAS = 12; // no link: quem criou e as 11 mais recentes
+const MAX_PESSOAS = 12;
 const MAX_GUARDADOS = 40;
 const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
 function aleatorio(n) {
@@ -76,7 +76,7 @@ export function decodificarDesafio(texto) {
 function blocoDe(d, p) {
   return [p.pid, limparNome(p.nome) || 'Sem nome', Math.max(0, Math.round(p.dur || 0)), d.questoes.map((id) => respTexto((p.resp || {})[id])).join('.')].join('|');
 }
-const assinatura = (d, p) => blocoDe(d, p).split('|').slice(2).join('|'); // tempo e respostas, sem quem
+const assinatura = (d, p) => blocoDe(d, p).split('|').slice(2).join('|');
 const repetida = (d, p) => /[VF0-9]/.test(assinatura(d, p).split('|')[1] || '') && d.pessoas.some((x) => x.pid !== p.pid && assinatura(d, x) === assinatura(d, p));
 function juntarRepetidas(d, euPid) {
   const sem = (p) => assinatura(d, p);
@@ -85,7 +85,7 @@ function juntarRepetidas(d, euPid) {
   const ficam = new Set();
   for (const p of ordem) {
     const k = sem(p);
-    if (vistas.has(k) && /[VF0-9]/.test(k.split('|')[1] || '')) continue; // em branco não junta
+    if (vistas.has(k) && /[VF0-9]/.test(k.split('|')[1] || '')) continue;
     vistas.add(k);
     ficam.add(p);
   }
@@ -112,7 +112,7 @@ async function enviarOnline(ctx, id, pid) {
   const p = rec && rec.pessoas.find((x) => x.pid === pid);
   if (!p || p.nome === 'Sem nome') return;
   const bloco = blocoDe(rec, p);
-  if (rec.online === bloco) return; // já está lá assim
+  if (rec.online === bloco) return;
   try {
     await (await ctx.planilha()).enviarPlacar(id, bloco);
     const s2 = lerDesafios();
@@ -136,7 +136,7 @@ async function buscarOnline(ctx, id, euPid) {
     if (!p || p.pid === euPid || p.nome === 'Sem nome') continue;
     const i = rec.pessoas.findIndex((x) => x.pid === p.pid);
     if (i < 0) {
-      if (repetida(rec, p)) continue; // a mesma tentativa, mandada de outro aparelho da mesma pessoa
+      if (repetida(rec, p)) continue;
       rec.pessoas.push(p);
       novos.push(p.nome);
       mudou = true;
@@ -251,7 +251,7 @@ function marcarTentativa(tid, pid, nome) {
   if (!x || (x.dpid && x.dpid !== pid) || (!x.dpid && semNome) || (x.dpid === pid && (x.dnome === nome || semNome))) return;
   x.dpid = pid;
   if (nome && nome !== 'Sem nome') x.dnome = nome;
-  x.atualizada = Date.now(); // para esta versão prevalecer ao juntar com a cópia da conta
+  x.atualizada = Date.now();
   gravarHistorico(hist);
 }
 const lista = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`);
@@ -652,7 +652,7 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
   } catch (e) {
     return falha('Não foi possível carregar as questões', N.esc(e.message));
   }
-  if (document.body.dataset.rota !== 'desafio') return; // saiu da página enquanto carregava
+  if (document.body.dataset.rota !== 'desafio') return;
   const qs = rec.questoes.filter((id) => E.porId[id]);
   if (!qs.length) return falha('Link incompleto', 'As questões deste desafio não estão no banco.');
   const nomeMat = N.MATERIAS[rec.materia];
@@ -735,4 +735,4 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
     const cfg = { materia: rec.materia, origem: 'desafio', temas: [], tipos: 'AB', n, cronometro: !!rec.cronometro };
     ctx.comecarSimulado(cfg, qs.map((id) => E.porId[id]), { padrao: false, desafio: rec.id });
   });
-}
+}

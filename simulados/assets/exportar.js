@@ -170,10 +170,10 @@ export async function gerarImagemStories(d) {
   let y = yNum + Math.max(num.desce, 8) + 46;
   texto(ctx, 'Resultado da prova (soma dos RQ, na escala de 10 questões)', M, y, { fonte: `400 29px ${SANS}`, cor: COR.mudo });
   if (d.est) {
-    const topo = y + 92; // espaço para o rótulo "você"
+    const topo = y + 92;
     const alt = 176;
     desenharCurva(ctx, d.est, d.rp10, topo, alt);
-    y = topo + alt + 40 + 86; // rótulo "média" + respiro
+    y = topo + alt + 40 + 86;
     texto(ctx, d.pctTexto, M, y, { fonte: `700 58px ${SERIF}` });
     y += 54;
     texto(ctx, d.posTexto, M, y, { fonte: `400 33px ${SANS}`, cor: COR.tinta2 });

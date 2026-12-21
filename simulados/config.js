@@ -32,8 +32,8 @@ window.SIMULADOS_CONFIG = {
   questoesPadrao: 10,
   referencia: {
     edicao: 2027,
-    candidatos: null, // nº de candidatos nas provas objetivas; com um número aqui, aparece a posição (ex.: ~350ª de 2.900)
-    provisorio: false, // true = parâmetros de outra edição usados no lugar dos da edição de referência
+    candidatos: null,
+    provisorio: false,
     fonte: 'Exame ANPEC 2027, médias e desvios-padrão divulgados pelo @anpecsimples (não oficiais).',
     provas: {
       MICRO: { media: 1.35, dp: 1.39 },

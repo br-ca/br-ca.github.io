@@ -1,5 +1,5 @@
-import * as N from './nucleo.js?v=20261221f';
-export const CHAVE = 'anpec_sim_v1_caderno'; // { versao: 1, itens: { [questaoId]: Anotacao } }
+import * as N from './nucleo.js?v=20261221g';
+export const CHAVE = 'anpec_sim_v1_caderno';
 export const INTERVALOS = [1, 3, 7, 14, 30];
 export const ACERTOS_PARA_DOMINAR = 3;
 export const DIAS_PARA_DOMINAR = 10;
@@ -62,7 +62,7 @@ export function mesclarCadernos(a, b) {
 }
 function resultadoDe(marcas) {
   const m = String(marcas || '').replace(/A/g, '');
-  if (!m) return null; // anulada: não conta
+  if (!m) return null;
   if (m.includes('E')) return 'E';
   return /^C+$/.test(m) ? 'C' : 'P';
 }
@@ -100,12 +100,12 @@ export function situacaoItens(tentativas) {
         primeiro = null;
         continue;
       }
-      if (ultFalha === null) continue; // antes do primeiro erro, o item não está na revisão
+      if (ultFalha === null) continue;
       if (c === 'C') {
         acertos++;
         if (acertos === 1) primeiro = x.em;
       } else {
-        acertos = 0; // em branco: ainda não lembrou
+        acertos = 0;
         primeiro = null;
       }
       ultima = x.em;
@@ -149,7 +149,7 @@ export function situacao(id, tentativas, anotacao, agora = Date.now()) {
         acertos++;
         if (acertos === 1) primeiroAcerto = x.em;
       } else {
-        acertos = 0; // em branco ou em parte: ainda não lembrou
+        acertos = 0;
         primeiroAcerto = null;
       }
       ultima = x.em;
@@ -204,4 +204,4 @@ export const SELECOES = [
   ['ativas', 'Todas ainda não dominadas', (s) => s.estado === 'revisar' || s.estado === 'aguardando'],
   ['repetidos', 'Erradas mais de uma vez', (s) => s.erros >= 2 && s.estado !== 'arquivada'],
   ['favoritas', 'Favoritas', (s) => s.fav],
-];
+];

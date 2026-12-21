@@ -1,8 +1,8 @@
-import * as N from './nucleo.js?v=20261221f';
-import { Nuvem } from './nuvem.js?v=20261221f';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221f';
-import { brCode, qrSvg } from './pix.js?v=20261221f';
-import * as C from './caderno.js?v=20261221f';
+import * as N from './nucleo.js?v=20261221g';
+import { Nuvem } from './nuvem.js?v=20261221g';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221g';
+import { brCode, qrSvg } from './pix.js?v=20261221g';
+import * as C from './caderno.js?v=20261221g';
 let emOutroSite = false;
 try {
   emOutroSite = window.top !== window.self && window.top.location.origin !== location.origin;
@@ -22,7 +22,7 @@ if (emOutroSite) {
 const CFG = window.SIMULADOS_CONFIG || {};
 const VERSAO_NUM = '2.4';
 const VERSAO_SITE = new URL(import.meta.url).searchParams.get('v') || '';
-const CHAVE_NOVIDADES = 'anpec_sim_v1_novidades'; // a última versão cujas novidades a pessoa viu
+const CHAVE_NOVIDADES = 'anpec_sim_v1_novidades';
 const REF = CFG.referencia || {};
 const MIN_POR_Q = CFG.minutosPorQuestao || 9;
 const N_PADRAO = CFG.questoesPadrao || 10;
@@ -33,18 +33,18 @@ const E = {
   manifest: null,
   bancos: {},
   porId: {},
-  temas: {}, // materia -> {codigo: nome}
+  temas: {},
   nuvem: new Nuvem(null),
   usuario: null,
-  conta: null, // quem sincroniza: ContaGoogle (drive.js) ou o próprio Supabase (login por e-mail)
-  sync: null, // ok | sincronizando | clique | erro
+  conta: null,
+  sync: null,
   ultimaSync: 0,
   prefs: N.lerPrefs(),
   timer: null,
-  vigia: null, // ouvinte de 'storage' da prova aberta
-  teclas: null, // atalhos de teclado da prova
-  saida: null, // ouvinte da página fora de vista (pausa automática)
-  provaId: null, // simulado aberto na tela agora
+  vigia: null,
+  teclas: null,
+  saida: null,
+  provaId: null,
 };
 const KATEX_MACROS = {
   '\\sen': '\\operatorname{sen}',
@@ -218,7 +218,7 @@ function rotear() {
   }
   const canon = N.urlDaRota(h);
   const [canonCaminho, canonHash = ''] = canon.split('#');
-  const busca = canonCaminho.includes('?') ? '' : location.search; // mantém ?code= do login
+  const busca = canonCaminho.includes('?') ? '' : location.search;
   const alvo = canonCaminho + busca + (canonHash ? '#' + canonHash : '');
   if (alvo !== location.pathname + location.search + location.hash) history.replaceState(null, '', alvo);
   const [rota, arg] = h.split('/');
@@ -250,7 +250,7 @@ function montarRota(rota, arg) {
     case 'caderno':
       return viewCaderno();
     case 'desempenho':
-    case 'historico': // endereço antigo
+    case 'historico':
       return viewDesempenho();
     case 'apoiar':
       return viewApoiar();
@@ -286,11 +286,11 @@ function ligarLinksInternos() {
     if (url.origin !== location.origin || !url.pathname.startsWith(N.BASE)) return;
     const resto = url.pathname.slice(N.BASE.length);
     const pag = resto.split('/')[0];
-    if (resto && !(N.PAGINAS.includes(pag) && resto === pag + '/')) return; // outro arquivo (assets, data...)
-    if (url.hash && !url.hash.startsWith('#/')) return; // âncora na própria página
+    if (resto && !(N.PAGINAS.includes(pag) && resto === pag + '/')) return;
+    if (url.hash && !url.hash.startsWith('#/')) return;
     ev.preventDefault();
     const rota = rotaDoUrl(url);
-    if (N.urlDaRota(rota) !== N.urlDaRota(N.rotaAtual())) N.ir(rota); // a página atual: nada muda (como o # fazia)
+    if (N.urlDaRota(rota) !== N.urlDaRota(N.rotaAtual())) N.ir(rota);
   });
 }
 function rotaDoUrl(url) {
@@ -365,12 +365,12 @@ function sincronizarTemas(raiz) {
 function configInicial() {
   const u = E.prefs.ultimaConfig;
   if (u && E.manifest.materias.some((m) => m.id === u.materia)) {
-    const { origem, ...base } = u; // um simulado especial (caderno, tema, prova completa) não vira o padrão
+    const { origem, ...base } = u;
     const c = { ...configPadrao(u.materia), ...base };
-    if (c.soIneditas === undefined) c.soIneditas = true; // sem escolha anterior: só inéditas (quem desmarcou fica como estava)
+    if (c.soIneditas === undefined) c.soIneditas = true;
     return c;
   }
-  return { ...configPadrao(), soIneditas: true }; // padrão: só questões inéditas para a pessoa
+  return { ...configPadrao(), soIneditas: true };
 }
 function progressoDe(m, vistos) {
   const feitas = Object.keys(vistos).filter((id) => id.startsWith(m.id + '_')).length;
@@ -407,7 +407,7 @@ function carregarDicas() {
 }
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261221f').catch((e) => {
+    modDicas = import('./dicas.js?v=20261221g').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -454,7 +454,7 @@ async function viewDicasRota(slug) {
   app.innerHTML = '<p class="mudo carregando">Carregando as dicas…</p>';
   try {
     const [dados, M] = await Promise.all([carregarDicas(), carregarModDicas()]);
-    if (N.rotaAtual().split('/')[0] !== 'dicas') return; // saiu durante o carregamento
+    if (N.rotaAtual().split('/')[0] !== 'dicas') return;
     await M.viewDicas(ctxDicas(), dados, slug);
   } catch (e) {
     app.innerHTML = `<div class="aviso aviso-erro"><strong>Não foi possível carregar as dicas.</strong> <p>${N.esc(e.message)}</p></div>`;
@@ -462,7 +462,7 @@ async function viewDicasRota(slug) {
 }
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261221f');
+    const L = await import('./legal.js?v=20261221g');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -711,7 +711,7 @@ function viewInicio() {
     elN.value = String(cfg.n);
     document.querySelectorAll('input[name="crono"]').forEach((r) => (r.checked = r.value === (cfg.cronometro ? '1' : '0')));
     document.getElementById('cfg-tempo').textContent = `(${N.fmtDuracao(cfg.n * MIN_POR_Q * 60)} para ${cfg.n} questões)`;
-    pool = []; // até as questões serem filtradas de novo, o resumo usa o número pedido
+    pool = [];
     const nTemas = lerTemas();
     atualizarEscolhas(nTemas);
     btn.disabled = true;
@@ -732,10 +732,10 @@ function viewInicio() {
       elResumo.querySelector('#cfg-tentar').addEventListener('click', atualizarResumo);
       return;
     }
-    if (mat !== cfg.materia) return; // trocou de matéria durante o carregamento
+    if (mat !== cfg.materia) return;
     const vistosAgora = N.questoesVistas(N.lerHistorico());
     pool = N.filtrarBanco(banco, cfg, vistosAgora);
-    atualizarEscolhas(nTemas); // com menos questões que o pedido, o rodapé mostra o número e o tempo reais
+    atualizarEscolhas(nTemas);
     const ineditas = pool.filter((q) => !vistosAgora[q.id]).length;
     if (!pool.length) {
       elResumo.innerHTML = cfg.soIneditas
@@ -958,7 +958,7 @@ function ligarEmAndamento() {
   });
 }
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const MAX_HORAS_SIMULADO = 4; // um simulado esquecido aberto não infla as horas de estudo
+const MAX_HORAS_SIMULADO = 4;
 function horasDe(t) {
   return Math.min(Math.max(t.duracao_s || 0, 0), MAX_HORAS_SIMULADO * 3600) / 3600;
 }
@@ -967,7 +967,7 @@ function acertosDe(t) {
   return { c: (r.itens.c || 0) + (r.numericas.c || 0), total: (r.itens.ni || 0) + (r.numericas.total || 0) };
 }
 const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const MAX_SEMANAS = 52; // o gráfico semanal mostra no máximo o último ano
+const MAX_SEMANAS = 52;
 function diaMes(d) {
   return `${d.getDate()}/${d.getMonth() + 1}`;
 }
@@ -1170,14 +1170,14 @@ async function testarCincoQuestoes(mat) {
   const m = E.manifest.materias.some((x) => x.id === mat) ? mat : escolhida ? escolhida.dataset.mat : configInicial().materia;
   const base = { ...configPadrao(m), n: 5 };
   const banco = await bancoOuNada(base.materia);
-  if (!banco) return false; // o tour avisa que não deu para começar
+  if (!banco) return false;
   return comecarSimulado(base, N.filtrarBanco(banco, base), { padrao: false });
 }
 let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261221f').catch((e) => {
+      modTour = import('./tour.js?v=20261221g').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1201,7 +1201,7 @@ async function viewProva() {
   if (tinhaSaida) N.gravarJSON(N.CHAVES.atual, atual);
   const resta0 = N.tempoRestante(atual);
   if (resta0 !== null && resta0 <= 0 && !atual.impresso) {
-    return entregar(true, atual.id); // o tempo acabou com a página fechada
+    return entregar(true, atual.id);
   }
   const qs = atual.questoes.map((id) => E.porId[id]).filter(Boolean);
   const n = qs.length;
@@ -1209,7 +1209,7 @@ async function viewProva() {
   let modoFoco = (E.prefs.modoProva || (window.matchMedia('(max-width: 700px)').matches ? 'foco' : 'lista')) === 'foco';
   let modoCartao = !!atual.impresso && atual.modo === 'cartao';
   if (!Array.isArray(atual.duvidas)) atual.duvidas = [];
-  if (!Array.isArray(atual.duvItens)) atual.duvItens = []; // itens V/F em dúvida ("id:item")
+  if (!Array.isArray(atual.duvItens)) atual.duvItens = [];
   fixosProva = new Set(Array.isArray(atual.itensFixos) ? atual.itensFixos : []);
   if (!atual.tempos || typeof atual.tempos !== 'object') atual.tempos = {};
   const dica = !E.prefs.dicaProva && !N.lerHistorico().tentativas.length
@@ -1290,7 +1290,7 @@ async function viewProva() {
     return { lista: parciais, rot: parciais.length === 1 ? 'incompleta' : 'incompletas' };
   };
   const topoFixo = () => {
-    if (window.matchMedia(PAISAGEM_BAIXA).matches) return 12; // celular deitado: a barra fica numa coluna ao lado, nada preso no alto
+    if (window.matchMedia(PAISAGEM_BAIXA).matches) return 12;
     const barra = document.getElementById('barra');
     return (parseFloat(getComputedStyle(barra).top) || 0) + barra.offsetHeight + 8;
   };
@@ -1332,7 +1332,7 @@ async function viewProva() {
     return k < 0 ? iFoco : k;
   };
   const salvar = () => {
-    if (!conteudo.isConnected) return; // a prova já saiu da tela (entregue ou outra página)
+    if (!conteudo.isConnected) return;
     atualizarContagem(atual, qs);
     if (modoFoco) atualizarFocoNav();
     const guardado = N.lerJSON(N.CHAVES.atual, null);
@@ -1385,7 +1385,7 @@ async function viewProva() {
   let semGravar = 0;
   E.tempoQ = setInterval(() => {
     const agora = Date.now();
-    const dt = Math.min(agora - ultTick, 2000); // o computador dormiu: no máximo 2 s por volta
+    const dt = Math.min(agora - ultTick, 2000);
     ultTick = agora;
     if (!conteudo.isConnected) return pararMarca();
     if (!modoFoco || modoCartao || atual.pausadoEm || atual.foraEm || document.visibilityState !== 'visible') return;
@@ -1693,8 +1693,8 @@ async function viewProva() {
     const pend = pendentes().lista.filter((k) => k !== iFoco);
     if (pend.length) irQuestao(pend.find((k) => k > iFoco) ?? pend[0]);
   });
-  let cursor = null; // { i: questão, k: item }
-  let ultimoVF = null; // item que a última tecla V ou F marcou: D logo depois põe esse item em dúvida
+  let cursor = null;
+  let ultimoVF = null;
   const desenharCursor = () => {
     lista.querySelectorAll('.item.cursor').forEach((x) => x.classList.remove('cursor'));
     const it = cursor && lis[cursor.i].querySelector(`.item[data-k="${cursor.k}"]`);
@@ -1886,7 +1886,7 @@ function htmlQuestaoProva(q, i, resp, duvida = false, duvItens = []) {
     corpo += `<ol class="itens">${q.i
       .map((it, k) => {
         if (itemFixo(q, k)) {
-          // revisão só dos itens pendentes: este você já acertou e fica só como contexto
+
           return `<li class="item fixo" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
             <div class="vf-fixo"><span class="vf-fixo-txt">você já acertou</span><b title="Gabarito">${q.g[k]}</b></div></li>`;
         }
@@ -2030,7 +2030,7 @@ function vigiarOutrasAbas(atual, qs) {
       atual.impresso = !!novo.impresso;
       atual.levadoEm = novo.levadoEm;
       atual.chegouEm = novo.chegouEm;
-      atual.vistoEm = novo.vistoEm; // a marca da aba em uso (uma marca velha daqui não pode voltar ao disco)
+      atual.vistoEm = novo.vistoEm;
       atual.modo = novo.modo;
       const tp = novo.tempos && typeof novo.tempos === 'object' ? novo.tempos : {};
       atual.tempos = atual.tempos || {};
@@ -2167,7 +2167,7 @@ async function entregar(porTempo, idEsperado) {
     respostas: atual.respostas,
     inicio: atual.inicio,
     fim,
-    duracao_s: N.tempoDecorrido(atual, fim), // sem as pausas
+    duracao_s: N.tempoDecorrido(atual, fim),
     pausas_s: pausas / 1000,
     limite_s: atual.prazo ? (atual.prazo - atual.inicio - (atual.pausaTotal || 0)) / 1000 : null,
     impresso: !!atual.impresso,
@@ -2208,7 +2208,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261221f').catch((e) => {
+    modLevar = import('./levar.js?v=20261221g').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2230,7 +2230,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261221f').catch((e) => {
+      modBusca = import('./busca.js?v=20261221g').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2250,7 +2250,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261221f').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261221g').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2424,7 +2424,7 @@ async function viewResultado(id) {
     baixarHistorico([t], `simulado-anpec-${t.materia.toLowerCase()}-${dataArquivo(t.fim)}-${horaArquivo(t.fim)}.json`);
     toast('Arquivo salvo. Para recuperar, use Desempenho → Importar arquivos.');
   });
-  ligarBotoesCaderno(app); // também liga os botões "Reportar erro"
+  ligarBotoesCaderno(app);
   ligarFiltroCorrecao(t);
   const bErros = document.getElementById('btn-erros');
   if (bErros) bErros.addEventListener('click', () => comecarDoCaderno(t.materia, erradas, false));
@@ -2510,7 +2510,7 @@ function htmlComparacao(t) {
     ${ultimos.length > 1 ? caixaGrafico(svgLinha(
       ultimos.map((x) => {
         const d = new Date(x.fim);
-        // o simulado aberto fica sempre num ponto só; os anteriores do mesmo dia dividem a faixa e o rótulo
+
         return { v: x.resultado.rp10, dia: x.id === t.id ? 'este' : codDia(d), rotulo: x.id === t.id ? 'este' : diaMes(d), dica: [`${N.MATERIAS[x.materia]} · nota ${N.fmtNum(x.resultado.rp10)}`, N.fmtData(x.fim)] };
       }),
       { min: Math.floor(Math.min(0, ...notas)), max: Math.ceil(Math.max(...notas, Math.floor(Math.min(0, ...notas)) + 2)), fmtEixo: (v) => N.fmtNum(v, 0), titulo: 'Nota dos últimos simulados desta prova' }
@@ -2840,6 +2840,7 @@ function abrirReporte(q, botao) {
       },
     ],
   });
+  ligarTex(m.el.querySelector('#rep-msg'));
 }
 function htmlAvisoRecorrecao(t) {
   const rc = t.recorrigida;
@@ -2911,7 +2912,7 @@ function htmlQuestaoCorrecao(q, i, t) {
       .map((it, k) => {
         const g = q.g[k];
         if (fx.has(k) && g !== 'A') {
-          // revisão só dos itens pendentes: este não foi perguntado
+
           return `<li class="item corr-fixo" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
             <div class="corr-box"><span class="corr-txt">já tinha acertado · gabarito: <b>${g}</b></span></div></li>`;
         }
@@ -2986,7 +2987,7 @@ async function carregarComunidade(t, qs) {
     } else {
       html += '<div class="comp-grade">';
       if (cobertas) {
-        const esperado = (somaMedia / cobertas) * 10; // média por questão na escala de 10
+        const esperado = (somaMedia / cobertas) * 10;
         const dif = r.rp10 - esperado;
         html += `<div class="comp"><span class="comp-num">${N.fmtNum(esperado)}</span>
           <span class="comp-leg">média dos estudantes nestas mesmas questões (escala de 10; ${cobertas} de ${r.n} questões com dados, ${N.fmtInt(Math.round(nTotal / cobertas))} respostas por questão em média)</span>
@@ -3202,6 +3203,43 @@ function abrirAnotacao(id, aoMudar) {
       <label class="opcao"><input type="checkbox" id="cad-fav" ${a && a.fav ? 'checked' : ''}> Favorita, para consultar depois</label>`,
     acoes,
   });
+  ligarTex(m.el.querySelector('#cad-nota'));
+}
+function ligarTex(campo) {
+  if (!campo) return;
+  const dica = document.createElement('p');
+  dica.className = 'nota-anos';
+  dica.id = `${campo.id || 'campo'}-dica`;
+  dica.textContent = 'Fórmulas em LaTeX: escreva entre $ $, como $x^2$, ou entre $$ $$ para destacar. Elas aparecem logo abaixo enquanto você digita.';
+  const previa = document.createElement('div');
+  previa.className = 'tex-previa';
+  previa.hidden = true;
+  previa.setAttribute('aria-live', 'polite');
+  campo.after(dica, previa);
+  campo.setAttribute('aria-describedby', [campo.getAttribute('aria-describedby'), dica.id].filter(Boolean).join(' '));
+  const mostrar = () => {
+    const tem = campo.value.includes('$');
+    previa.hidden = !tem;
+    if (!tem) return;
+    previa.innerHTML = htmlNota(campo.value);
+    renderTex(previa);
+  };
+  let espera = 0;
+  campo.addEventListener('input', () => {
+    clearTimeout(espera);
+    espera = setTimeout(mostrar, 180);
+  });
+  mostrar();
+}
+function htmlNota(texto) {
+  return String(texto || '')
+    .split(/(\$\$[\s\S]+?\$\$|\$(?=\S)[^$\n]*?\S\$(?!\d))/)
+    .map((p, i) => {
+      if (i % 2 === 0) return N.esc(p).replace(/\n/g, '<br>');
+      const destaque = p.startsWith('$$');
+      return `<span class="tex${destaque ? ' tex-d' : ''}">${N.esc(destaque ? p.slice(2, -2) : p.slice(1, -1))}</span>`;
+    })
+    .join('');
 }
 async function comecarDoCaderno(mat, ids, cronometro = false) {
   if (!(await bancoOuNada(mat))) return;
@@ -3234,7 +3272,7 @@ function htmlItemCaderno(s) {
       <span class="cad-estado">${textoEstado(s)}</span></div>
     <p class="cad-meta">${N.esc(N.MATERIAS[s.materia] || s.materia)}${tema ? ' · ' + N.esc(tema) : ''}${pend ? ` · <span class="cad-pend">${pend}</span>` : ''}</p>
     <p class="cad-hist">${s.tentativas} tentativa${s.tentativas === 1 ? '' : 's'} · ${s.erros} erro${s.erros === 1 ? '' : 's'}${s.emDuvida ? ` · ${s.emDuvida} ${s.emDuvida === 1 ? 'item acertado' : 'itens acertados'} em dúvida` : ''}${ult ? ' · ' + ult : ''}${s.fav ? ' · <span class="cad-fav">★ favorita</span>' : ''}</p>
-    ${a && (a.motivo || a.nota) ? `<p class="cad-nota">${a.motivo ? `<strong>${N.esc(nomeMotivo(a.motivo))}.</strong> ` : ''}${N.esc(a.nota || '')}</p>` : ''}
+    ${a && (a.motivo || a.nota) ? `<p class="cad-nota">${a.motivo ? `<strong>${N.esc(nomeMotivo(a.motivo))}.</strong> ` : ''}${htmlNota(a.nota)}</p>` : ''}
     <div class="cad-acoes">
       ${q ? `<button type="button" class="btn btn-sec btn-peq" data-refazer="${sid}">Refazer</button>` : ''}
       ${q && s.ultima ? `<button type="button" class="link-btn" data-ver="${sid}" aria-expanded="false">Ver a última correção</button>` : ''}
@@ -3258,7 +3296,7 @@ async function viewCaderno() {
   const mats0 = [...new Set(C.montarCaderno(N.lerHistorico()).map((s) => s.materia))].filter((m) => N.MATERIAS[m]);
   const todos = Promise.allSettled(mats0.map(carregarBanco));
   const r = await comPrazo(todos, 15000);
-  if (N.rotaAtual().split('/')[0] !== 'caderno') return; // saiu durante o carregamento
+  if (N.rotaAtual().split('/')[0] !== 'caderno') return;
   if (r === 'prazo') {
     todos.then(() => {
       if (N.rotaAtual().split('/')[0] === 'caderno' && !document.querySelector('#app .cad-questao:not([hidden])')) viewCaderno().catch((e) => falhaDaPagina(e, 'caderno'));
@@ -3400,6 +3438,7 @@ async function viewCaderno() {
       ? vis.map(htmlItemCaderno).join('')
       : `<li class="cad-vazio">${termos.length ? 'Nenhuma questão com essa busca.' : 'Nenhuma questão com esse filtro.'}</li>`;
     document.getElementById('cad-conta').textContent = `${vis.length} de ${lista.length}`;
+    renderTex(elLista);
   };
   desenharTemas();
   let esperaBusca = null;
@@ -4109,7 +4148,7 @@ function ligarSeusDados() {
     if (!arquivos.length) return;
     const existentes = new Map(N.lerHistorico().tentativas.map((t) => [t.id, t.atualizada || t.fim || 0]));
     const antes = new Set(existentes.keys());
-    const info = {}; // info.ajustadas: simulados do arquivo cuja nota não batia com as marcas
+    const info = {};
     const lidas = [];
     const ruins = [];
     let cadNovas = 0;
@@ -4241,7 +4280,7 @@ function montarFaixaApoio() {
   faixa.querySelector('.faixa-recolher').addEventListener('click', () => {
     const recolher = !faixa.classList.contains('recolhida');
     recolherFaixa(recolher);
-    faixaFixa = !recolher; // aberta à mão: não se recolhe sozinha nesta visita
+    faixaFixa = !recolher;
     gravarChave(localStorage, recolher ? 'recolhida' : 'aberta');
     gravarChave(sessionStorage, null);
     if (!recolher) qrApoioPronto();
@@ -4268,7 +4307,7 @@ function gravarChave(armazem, valor) {
   try {
     if (valor) armazem.setItem(FAIXA_CHAVE, valor);
     else armazem.removeItem(FAIXA_CHAVE);
-  } catch { /* armazenamento indisponível: vale só nesta página */ }
+  } catch {  }
 }
 function recolherFaixa(sim) {
   const faixa = document.getElementById('faixa-apoio');
@@ -4323,7 +4362,7 @@ function mostrarFaixaApoio(visivel) {
   if (!faixa) return;
   faixa.hidden = !visivel || !pixConfigurado();
   const pagina = N.rotaAtual();
-  if (faixa.hidden || pagina === faixaUltima) return; // a mesma página redesenhada não conta
+  if (faixa.hidden || pagina === faixaUltima) return;
   faixaUltima = pagina;
   faixaPaginas += 1;
   if (faixaPaginas > 1 && !faixaFixa && !faixa.classList.contains('recolhida')) {
@@ -4379,7 +4418,7 @@ async function viewApoiar() {
     const ok = await copiarTexto(codigo);
     toast(ok ? 'Código Pix copiado.' : 'Não foi possível copiar: selecione o código e copie.');
     if (!ok) {
-      det.open = true; // o código à vista, para copiar à mão
+      det.open = true;
       return;
     }
     bCopiar.textContent = 'Código copiado ✓';
@@ -4406,8 +4445,8 @@ async function viewApoiar() {
     document.getElementById('pix-qr').innerHTML = `<span class="mudo">QR Code indisponível (${N.esc(e.message)}). Use o código abaixo.</span>`;
   }
 }
-const CHAVE_DRIVE = 'anpec_sim_v1_drive'; // a mesma de drive.js: alguém já entrou com Google aqui
-const CHAVE_ZERADO = 'anpec_sim_v1_zerado'; // quando o histórico foi apagado (vale para todos os aparelhos)
+const CHAVE_DRIVE = 'anpec_sim_v1_drive';
+const CHAVE_ZERADO = 'anpec_sim_v1_zerado';
 function googleAtivo() {
   return !!(CFG.google && typeof CFG.google.clientId === 'string' && CFG.google.clientId.trim());
 }
@@ -4417,7 +4456,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261221f');
+  if (!modDrive) modDrive = import('./drive.js?v=20261221g');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4448,7 +4487,7 @@ function aoMudarUsuario(u, sincronizarJa = true) {
   const b = document.getElementById('btn-conta');
   b.classList.toggle('logado', !!u);
   marcarSync(u ? E.sync || 'ok' : null);
-  if (u) document.getElementById('alerta-backup')?.remove(); // com conta, o aviso de backup não vale
+  if (u) document.getElementById('alerta-backup')?.remove();
   if (u && mudou && sincronizarJa) sincronizar().then(redesenharSeDados);
 }
 function redesenharSeDados() {
@@ -4550,7 +4589,7 @@ async function sincronizar(avisar = false) {
 async function reconectarGoogle() {
   const c = E.conta;
   try {
-    const p = c.autorizar(); // primeiro, ainda no clique
+    const p = c.autorizar();
     marcarSync('sincronizando');
     await p;
     await sincronizar(true);
@@ -4584,7 +4623,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261221f')
+    modPlanilha = import('./planilha.js?v=20261221g')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
@@ -4710,7 +4749,7 @@ function guiaVisto(pagina) {
   return !!((p.guias && p.guias[pagina]) || (pagina === 'inicio' && p.tutorialVisto));
 }
 function marcarGuiaVisto(pagina) {
-  const p = N.lerPrefs(); // relê: outra aba pode ter mudado as preferências
+  const p = N.lerPrefs();
   p.guias = { ...(p.guias || {}), [pagina]: true };
   E.prefs.guias = p.guias;
   N.gravarPrefs(p);
@@ -4749,7 +4788,7 @@ function htmlGuiaInicio() {
   </section>`;
 }
 function ctxSobre() {
-  return { N, CFG, abrirModal, toast, versao: VERSAO_NUM, build: VERSAO_SITE, sugerir: abrirSugestao };
+  return { N, CFG, abrirModal, toast, versao: VERSAO_NUM, build: VERSAO_SITE, sugerir: abrirSugestao, ligarTex };
 }
 function dataDaVersao(v) {
   const m = /^(\d{4})(\d{2})(\d{2})/.exec(v || '');
@@ -4763,7 +4802,7 @@ function carregarCssSobre() {
     l.rel = 'stylesheet';
     l.href = new URL(`./sobre.css?v=${VERSAO_SITE}`, import.meta.url).href;
     l.onload = ok;
-    l.onerror = ok; // sem o CSS a janela fica simples, mas funciona
+    l.onerror = ok;
     document.head.appendChild(l);
   });
 }
@@ -4899,4 +4938,4 @@ function toast(msg, tipo = '') {
   box.appendChild(t);
   setTimeout(() => t.classList.add('sai'), 4200);
   setTimeout(() => t.remove(), 4400);
-}
+}
