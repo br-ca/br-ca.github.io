@@ -20,6 +20,9 @@ export const NOVIDADES = [
       'Modais migrados para <dialog> nativo, menu de exportação em popover ancorado, abertura da prova garantida no topo, barra inferior mobile com 48 px e botão Próximo do tour corrigido.',
       'Ajustes: o gráfico de nota mostra todos os simulados e rola para ver os antigos, sem encolher. O texto "Padrão ANPEC" saiu da escolha da prova. Quem está com a conta Google não vê mais o aviso de backup na página inicial.',
       'Revisão geral: a questão 12 de Microeconomia (2003) mostra o símbolo do jogo no lugar de um código em vermelho, e no celular o logo, o rodapé e as abas do gráfico ficaram mais fáceis de tocar. O menu de exportar ganhou foco visível no teclado.',
+      'Em Desempenho, os gráficos de acerto, questões e horas agora são por semana (de segunda a domingo): "sem 1", "sem 2"… com o mês marcado onde ele começa. A nota continua por simulado.',
+      'Toque (ou passe o mouse) num ponto ou numa barra do gráfico para ver o detalhe: a prova, a nota, as questões e as horas. No eixo, cada dia aparece uma vez só, e uma faixa cinza junta os simulados do mesmo dia.',
+      'Celular deitado: as abas passam para a lateral direita, ao alcance do polegar. A tela inicial ganha um painel com o Começar já ao lado, e na prova o relógio, o Entregar e as questões ficam numa coluna ao lado do texto, sem tomar a altura da tela.',
     ],
   },
   {

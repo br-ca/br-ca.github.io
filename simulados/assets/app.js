@@ -1,9 +1,9 @@
 // Simulados ANPEC — interface (rotas por hash, configuração, prova, correção, histórico).
-import * as N from './nucleo.js?v=20261221d';
-import { Nuvem } from './nuvem.js?v=20261221d';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221d';
-import { brCode, qrSvg } from './pix.js?v=20261221d';
-import * as C from './caderno.js?v=20261221d';
+import * as N from './nucleo.js?v=20261221e';
+import { Nuvem } from './nuvem.js?v=20261221e';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221e';
+import { brCode, qrSvg } from './pix.js?v=20261221e';
+import * as C from './caderno.js?v=20261221e';
 
 // Dentro de um <iframe> de outro site (o GitHub Pages não deixa mandar o cabeçalho frame-ancestors), o
 // site não aparece: só um link para abri-lo direto, contra clique enganado por cima da página.
@@ -36,6 +36,8 @@ const MIN_POR_Q = CFG.minutosPorQuestao || 9;
 const N_PADRAO = CFG.questoesPadrao || 10;
 const URL_APP = (CFG.appUrl || location.origin + N.BASE).replace(/^https?:\/\//, '').replace(/\/$/, '');
 const app = document.getElementById('app');
+// celular deitado (tela baixa): o CSS põe as abas e a barra da prova nas laterais; igual ao @media "celular deitado" do simulados.css
+const PAISAGEM_BAIXA = '(orientation: landscape) and (min-width: 601px) and (max-width: 960px) and (max-height: 499px)';
 
 const E = {
   manifest: null,
@@ -87,6 +89,7 @@ async function iniciar() {
   tratarErroDeLogin();
   window.addEventListener('popstate', rotear);
   ligarLinksInternos();
+  iniciarGraficos();
   montarFaixaApoio();
   rotear();
   if (googleAtivo()) iniciarContaGoogle().catch((e) => console.warn('Login com Google indisponível:', e));
@@ -498,7 +501,7 @@ function carregarDicas() {
 
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261221d').catch((e) => {
+    modDicas = import('./dicas.js?v=20261221e').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -561,7 +564,7 @@ async function viewDicasRota(slug) {
 
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261221d');
+    const L = await import('./legal.js?v=20261221e');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -1105,27 +1108,61 @@ function acertosDe(t) {
   return { c: (r.itens.c || 0) + (r.numericas.c || 0), total: (r.itens.ni || 0) + (r.numericas.total || 0) };
 }
 
-/** Meses de calendário do primeiro simulado até hoje (no máximo os últimos 12). */
-function mesesDoHistorico(ts) {
-  const primeiro = new Date(Math.min(...ts.map((t) => t.fim)));
-  const hoje = new Date();
-  const lista = [];
-  for (let d = new Date(hoje.getFullYear(), hoje.getMonth(), 1); lista.length < 12; d.setMonth(d.getMonth() - 1)) {
-    lista.unshift({ ano: d.getFullYear(), mes: d.getMonth() });
-    if (d.getFullYear() === primeiro.getFullYear() && d.getMonth() === primeiro.getMonth()) break;
+const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MAX_SEMANAS = 52; // o gráfico semanal mostra no máximo o último ano
+
+/** Dia e mês curtos ("15/12"). */
+function diaMes(d) {
+  return `${d.getDate()}/${d.getMonth() + 1}`;
+}
+
+/** Número que identifica um dia do calendário (serve de chave e para comparar dias). */
+function codDia(d) {
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+/**
+ * A semana (de segunda a domingo) de um instante. Ela pertence ao mês da sua quinta-feira, e a
+ * semana 1 do mês é a que tem a primeira quinta: assim cada semana tem 7 dias e cai num mês só.
+ */
+function semanaDe(ms) {
+  const d = new Date(ms);
+  const seg = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  const qui = new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() + 3);
+  const primeiraQui = 1 + ((4 - new Date(qui.getFullYear(), qui.getMonth(), 1).getDay() + 7) % 7);
+  return { seg, ano: qui.getFullYear(), mes: qui.getMonth(), n: (qui.getDate() - primeiraQui) / 7 + 1 };
+}
+
+/** Semanas de calendário do primeiro simulado até a semana de hoje (no máximo as últimas 52), com os totais de cada uma. */
+function semanasDoHistorico(ts) {
+  const porSemana = new Map();
+  for (const t of ts) {
+    const k = codDia(semanaDe(t.fim).seg);
+    if (!porSemana.has(k)) porSemana.set(k, []);
+    porSemana.get(k).push(t);
   }
-  return lista.map((m) => {
-    const doMes = ts.filter((t) => {
-      const d = new Date(t.fim);
-      return d.getFullYear() === m.ano && d.getMonth() === m.mes;
-    });
-    const ac = doMes.reduce((s, t) => { const a = acertosDe(t); return { c: s.c + a.c, total: s.total + a.total }; }, { c: 0, total: 0 });
+  const primeira = codDia(semanaDe(Math.min(...ts.map((t) => t.fim))).seg);
+  const lista = [];
+  for (let seg = semanaDe(Math.max(Date.now(), ...ts.map((t) => t.fim))).seg; lista.length < MAX_SEMANAS; seg = new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() - 7)) {
+    lista.unshift(seg);
+    if (codDia(seg) <= primeira) break;
+  }
+  let antes = null;
+  return lista.map((seg, i) => {
+    const s = semanaDe(seg.getTime());
+    const doGrupo = porSemana.get(codDia(seg)) || [];
+    const ac = doGrupo.reduce((x, t) => { const a = acertosDe(t); return { c: x.c + a.c, total: x.total + a.total }; }, { c: 0, total: 0 });
+    // o mês (e o ano, se mudou) aparece embaixo da primeira semana de cada mês
+    const mudou = !antes || antes.mes !== s.mes || antes.ano !== s.ano;
+    antes = s;
     return {
-      rotulo: MESES[m.mes] + (m.mes === 0 || lista.length <= 1 ? ` ${String(m.ano).slice(2)}` : ''),
-      nome: `${MESES[m.mes]}/${m.ano}`,
-      simulados: doMes.length,
-      questoes: doMes.reduce((s, t) => s + t.resultado.n, 0),
-      horas: doMes.reduce((s, t) => s + horasDe(t), 0),
+      rotulo: `sem ${s.n}`,
+      rotulo2: mudou ? MESES[s.mes] + (i === 0 || s.mes === 0 ? ` ${String(s.ano).slice(2)}` : '') : '',
+      nome: `Semana ${s.n} de ${MESES_LONGOS[s.mes]}`,
+      periodo: `${diaMes(seg)} a ${diaMes(new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() + 6))}`,
+      simulados: doGrupo.length,
+      questoes: doGrupo.reduce((x, t) => x + t.resultado.n, 0),
+      horas: doGrupo.reduce((x, t) => x + horasDe(t), 0),
       acerto: ac.total ? ac.c / ac.total : null,
     };
   });
@@ -1137,35 +1174,65 @@ function fmtHoras(h) {
   return `${N.fmtNum(h, h < 10 ? 1 : 0)} h`;
 }
 
-/** Barras verticais simples (uma série): questões ou horas por mês. */
-function svgBarrasMes(meses, chave, fmt, titulo) {
-  const W = 560, H = 220, topo = 28, base = 186, esq = 16, dir = 16;
-  const max = Math.max(...meses.map((m) => m[chave]), 0) || 1;
-  const larg = (W - esq - dir) / meses.length;
+/** Os dois rótulos (em duas linhas) de um ponto do eixo horizontal; o de baixo é opcional. */
+function rotulosEixoX(x, base, rotulo, rotulo2) {
+  return `<text class="evo-rot" x="${x.toFixed(1)}" y="${base + 18}" text-anchor="middle">${N.esc(rotulo)}</text>${
+    rotulo2 ? `<text class="evo-rot evo-rot2" x="${x.toFixed(1)}" y="${base + 32}" text-anchor="middle">${N.esc(rotulo2)}</text>` : ''}`;
+}
+
+/**
+ * Uma marca do gráfico (ponto ou barra) que se alcança por toque, clique ou teclado. `dica` são as linhas
+ * do detalhe (a primeira em destaque). Só a última marca entra na ordem do Tab; as setas passeiam pelas outras.
+ */
+function marcaGrafico(dica, ultima, miolo) {
+  const linhas = (Array.isArray(dica) ? dica : String(dica || '').split('\n')).filter(Boolean);
+  return `<g class="evo-mark" role="button" tabindex="${ultima ? 0 : -1}" aria-label="${N.esc(linhas.join(', '))}" data-dica="${N.esc(linhas.join('\n'))}">${miolo}</g>`;
+}
+
+/** O gráfico dentro da caixa que rola para o lado e que guarda o detalhe (ligarGraficos cuida do toque). */
+function caixaGrafico(svg, id = '') {
+  return `<div class="evo-caixa"><div class="evo-rola"${id ? ` id="${id}"` : ''}>${svg}</div><div class="evo-tip" hidden aria-hidden="true"></div></div>`;
+}
+
+const fmtQuestoes = (v) => `${N.fmtInt(v)} ${v === 1 ? 'questão' : 'questões'}`;
+
+/** Barras verticais (uma série): questões ou horas por semana. Com muitas semanas o gráfico alarga e rola. */
+function svgBarras(semanas, chave, fmt, fmtDet, titulo) {
+  // topo alto: sobra espaço acima da barra mais alta para o detalhe (2 linhas) abrir em cima dela
+  const H = 226, topo = 78, base = 186, esq = 16, dir = 16, passoMin = 44;
+  const largo = esq + dir + semanas.length * passoMin > 560;
+  const W = largo ? esq + dir + semanas.length * passoMin : 560;
+  const max = Math.max(...semanas.map((m) => m[chave]), 0) || 1;
+  const larg = (W - esq - dir) / semanas.length;
   const grade = [0.5, 1]
     .map((f) => `<line class="evo-grade" x1="${esq}" y1="${(base - (base - topo) * f).toFixed(1)}" x2="${W - dir}" y2="${(base - (base - topo) * f).toFixed(1)}"/>`)
     .join('');
-  const barras = meses
+  const barras = semanas
     .map((m, i) => {
       const v = m[chave];
       const h = v > 0 ? Math.max(((base - topo) * v) / max, 3) : 0;
       const x = esq + i * larg;
       const bw = Math.min(larg * 0.6, 40);
       const bx = x + (larg - bw) / 2;
-      const dica = `${m.nome}: ${fmt(v)}${chave !== 'simulados' ? ` em ${m.simulados} simulado${m.simulados === 1 ? '' : 's'}` : ''}`;
-      return `<g class="evo-mark"><rect class="evo-alvo" x="${x.toFixed(1)}" y="${topo}" width="${larg.toFixed(1)}" height="${base - topo + 28}"><title>${dica}</title></rect>
+      const quando = `${m.nome} · ${m.periodo}`;
+      const dica = m.simulados ? [`${fmtDet(v)} em ${m.simulados} simulado${m.simulados === 1 ? '' : 's'}`, quando] : ['Sem simulados', quando];
+      return marcaGrafico(dica, i === semanas.length - 1,
+        `<rect class="evo-alvo" x="${x.toFixed(1)}" y="${topo}" width="${larg.toFixed(1)}" height="${base - topo + 34}"/>
         ${h ? `<path class="evo-barra" d="M${bx.toFixed(1)},${base} v${-(Math.max(h - 3, 0)).toFixed(1)} q0,-3 3,-3 h${(bw - 6).toFixed(1)} q3,0 3,3 v${(Math.max(h - 3, 0)).toFixed(1)} z"/>` : ''}
-        ${v > 0 && (v === max || i === meses.length - 1) ? `<text class="evo-val" x="${(x + larg / 2).toFixed(1)}" y="${(base - h - 7).toFixed(1)}" text-anchor="middle">${fmt(v)}</text>` : ''}
-        <text class="evo-rot" x="${(x + larg / 2).toFixed(1)}" y="${base + 20}" text-anchor="middle">${m.rotulo}</text></g>`;
+        ${v > 0 && (v === max || i === semanas.length - 1) ? `<text class="evo-val" x="${(x + larg / 2).toFixed(1)}" y="${(base - h - 7).toFixed(1)}" text-anchor="middle">${fmt(v)}</text>` : ''}
+        ${rotulosEixoX(x + larg / 2, base, m.rotulo, m.rotulo2)}`);
     })
     .join('');
-  return `<svg class="evo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${N.esc(titulo)}">
-    ${grade}<line class="evo-eixo" x1="${esq}" y1="${base}" x2="${W - dir}" y2="${base}"/>${barras}</svg>`;
+  return `<svg class="evo-svg${largo ? ' evo-largo' : ''}" viewBox="0 0 ${W} ${H}"${largo ? ` style="width:${W}px;height:${H}px"` : ''} role="group" aria-label="${N.esc(titulo)}">
+    <g aria-hidden="true">${grade}<line class="evo-eixo" x1="${esq}" y1="${base}" x2="${W - dir}" y2="${base}"/></g>${barras}</svg>`;
 }
 
-/** Linha com pontos (uma série); valores null ficam de fora. */
+/**
+ * Linha com pontos (uma série); valores null ficam de fora. Pontos seguidos com o mesmo `dia` ficam numa
+ * faixa cinza e dividem um só rótulo no eixo (o do primeiro deles).
+ */
 function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo, passoMin = 0 }) {
-  const H = 220, topo = 24, base = 186, esq = 44, ini = 26;
+  const H = 226, topo = 24, base = 186, esq = 44, ini = 26;
   // passoMin: com muitos pontos o gráfico não encolhe, alarga e rola (largura em px, 1:1); a escala
   // vertical fica num svg à parte, fixo à esquerda (ini = folga para o 1º ponto não ficar sob ela)
   const largo = esq + ini + 20 + (pontos.length - 1) * passoMin > 560;
@@ -1196,8 +1263,20 @@ function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo, passoMin = 0 }
     ? `${caminho} L${px(validos[validos.length - 1].i).toFixed(1)},${base} L${px(validos[0].i).toFixed(1)},${base} Z`
     : '';
   const marcas = validos
-    .map((p) => `<g class="evo-mark"><circle class="evo-alvo" cx="${px(p.i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="14"><title>${N.esc(p.dica)}</title></circle>
-      <circle class="evo-ponto" cx="${px(p.i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="4.5"/></g>`)
+    .map((p, k) => marcaGrafico(p.dica, k === validos.length - 1,
+      `<circle class="evo-alvo" cx="${px(p.i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="14"/>
+      <circle class="evo-ponto" cx="${px(p.i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="4.5"/>`))
+    .join('');
+  // pontos seguidos do mesmo dia: uma faixa cinza atrás deles e um só rótulo embaixo
+  const grupos = [];
+  pontos.forEach((p, i) => {
+    const g = grupos[grupos.length - 1];
+    if (g && p.dia !== undefined && g.dia === p.dia) g.fim = i;
+    else grupos.push({ dia: p.dia, ini: i, fim: i, p });
+  });
+  const faixas = grupos
+    .filter((g) => g.fim > g.ini)
+    .map((g) => `<rect class="evo-dia" x="${(px(g.ini) - 18).toFixed(1)}" y="${topo - 10}" width="${(px(g.fim) - px(g.ini) + 36).toFixed(1)}" height="${base - topo + 20}" rx="9"/>`)
     .join('');
   let rotUltimo = '';
   if (validos.length) {
@@ -1208,12 +1287,16 @@ function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo, passoMin = 0 }
     const anchor = validos.length === 1 ? 'middle' : ux > W - dir - 36 ? 'end' : 'middle';
     rotUltimo = `<text class="evo-val" x="${ux.toFixed(1)}" y="${(uy + dy).toFixed(1)}" text-anchor="${anchor}">${N.esc(valTxt)}</text>`;
   }
-  const rotX = pontos
-    .map((p, i) => (p.rotulo && (pontos.length <= 12 || largo || i === 0 || i === pontos.length - 1)
-      ? `<text class="evo-rot" x="${px(i).toFixed(1)}" y="${base + 20}" text-anchor="middle">${N.esc(p.rotulo)}</text>` : ''))
+  const rotX = grupos
+    .map((g, k) => {
+      if (!g.p.rotulo || !(grupos.length <= 12 || largo || k === 0 || k === grupos.length - 1)) return '';
+      // embaixo da data: o ano, se mudou, ou quantos simulados a faixa junta
+      const l2 = g.p.rotulo2 || (g.fim > g.ini ? `${g.fim - g.ini + 1} simulados` : '');
+      return rotulosEixoX((px(g.ini) + px(g.fim)) / 2, base, g.p.rotulo, l2);
+    })
     .join('');
-  const svg = `<svg class="evo-svg${largo ? ' evo-largo' : ''}" viewBox="0 0 ${W} ${H}"${largo ? ` style="width:${W}px;height:${H}px"` : ''} role="img" aria-label="${N.esc(titulo)}">
-    ${grade}${linhasRef}${area ? `<path class="evo-area" d="${area}"/>` : ''}${validos.length > 1 ? `<path class="evo-linha" d="${caminho}"/>` : ''}${marcas}${rotUltimo}${rotX}</svg>`;
+  const svg = `<svg class="evo-svg${largo ? ' evo-largo' : ''}" viewBox="0 0 ${W} ${H}"${largo ? ` style="width:${W}px;height:${H}px"` : ''} role="group" aria-label="${N.esc(titulo)}">
+    <g aria-hidden="true">${faixas}${grade}${linhasRef}${area ? `<path class="evo-area" d="${area}"/>` : ''}${validos.length > 1 ? `<path class="evo-linha" d="${caminho}"/>` : ''}</g>${marcas}<g aria-hidden="true">${rotUltimo}${rotX}</g></svg>`;
   return largo
     ? `<div class="evo-trilho" style="width:${W}px"><svg class="evo-eixo-y" width="${esq}" height="${H}" viewBox="0 0 ${esq} ${H}" style="margin-bottom:-${H}px" aria-hidden="true" focusable="false">${eixoY}</svg>${svg}</div>`
     : svg;
@@ -1281,7 +1364,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261221d').catch((e) => {
+      modTour = import('./tour.js?v=20261221e').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1408,6 +1491,7 @@ async function viewProva() {
   };
   // altura do que fica preso no alto da tela (cabeçalho e barra da prova)
   const topoFixo = () => {
+    if (window.matchMedia(PAISAGEM_BAIXA).matches) return 12; // celular deitado: a barra fica numa coluna ao lado, nada preso no alto
     const barra = document.getElementById('barra');
     return (parseFloat(getComputedStyle(barra).top) || 0) + barra.offsetHeight + 8;
   };
@@ -2414,7 +2498,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261221d').catch((e) => {
+    modLevar = import('./levar.js?v=20261221e').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2441,7 +2525,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261221d').catch((e) => {
+      modBusca = import('./busca.js?v=20261221e').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2464,7 +2548,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261221d').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261221e').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2703,10 +2787,14 @@ function htmlComparacao(t) {
       <p><span>Contra o anterior</span>${dif(nota - prev[prev.length - 1].resultado.rp10)}<small>tinha ${N.fmtNum(prev[prev.length - 1].resultado.rp10)} em ${dataSim(prev[prev.length - 1].fim)}</small></p>
       ${prev.length > 1 ? `<p><span>Contra a sua média</span>${dif(nota - media)}<small>média de ${N.fmtNum(media)} em ${prev.length} simulados</small></p>` : ''}
     </div>
-    ${ultimos.length > 1 ? svgLinha(
-      ultimos.map((x) => ({ v: x.resultado.rp10, rotulo: x.id === t.id ? 'este' : `${new Date(x.fim).getDate()}/${new Date(x.fim).getMonth() + 1}`, dica: `${N.fmtData(x.fim, false)}: ${N.fmtNum(x.resultado.rp10)}` })),
+    ${ultimos.length > 1 ? caixaGrafico(svgLinha(
+      ultimos.map((x) => {
+        const d = new Date(x.fim);
+        // o simulado aberto fica sempre num ponto só; os anteriores do mesmo dia dividem a faixa e o rótulo
+        return { v: x.resultado.rp10, dia: x.id === t.id ? 'este' : codDia(d), rotulo: x.id === t.id ? 'este' : diaMes(d), dica: [`${N.MATERIAS[x.materia]} · nota ${N.fmtNum(x.resultado.rp10)}`, N.fmtData(x.fim)] };
+      }),
       { min: Math.floor(Math.min(0, ...notas)), max: Math.ceil(Math.max(...notas, Math.floor(Math.min(0, ...notas)) + 2)), fmtEixo: (v) => N.fmtNum(v, 0), titulo: 'Nota dos últimos simulados desta prova' }
-    ) : ''}
+    )) : ''}
     <a class="link-btn" href="#/desempenho">Ver o desempenho</a>`;
 }
 
@@ -3798,11 +3886,12 @@ async function viewCaderno() {
 // filtro, gráfico e lista escolhidos, mantidos enquanto a página fica aberta
 const estadoDesemp = { mat: '', metrica: 'nota', todos: false };
 
+// [chave, nome da aba, legenda sob o gráfico, unidade mostrada no título do card]
 const METRICAS = [
-  ['nota', 'Nota', 'Nota de cada simulado, na escala de 10.'],
-  ['acerto', 'Acerto', 'Porcentagem dos itens certos em cada mês.'],
-  ['questoes', 'Questões', 'Questões feitas em cada mês.'],
-  ['horas', 'Horas', `Horas com o simulado aberto em cada mês, sem as pausas (até ${MAX_HORAS_SIMULADO} h por simulado).`],
+  ['nota', 'Nota', 'Nota de cada simulado, na escala de 10. A faixa cinza junta os simulados do mesmo dia.', 'por simulado'],
+  ['acerto', 'Acerto', 'Porcentagem dos itens certos em cada semana (de segunda a domingo).', 'por semana'],
+  ['questoes', 'Questões', 'Questões feitas em cada semana (de segunda a domingo).', 'por semana'],
+  ['horas', 'Horas', `Horas com o simulado aberto em cada semana, sem as pausas (até ${MAX_HORAS_SIMULADO} h por simulado).`, 'por semana'],
 ];
 
 /** Simulados de prova (sem os do caderno), do mais antigo ao mais recente. */
@@ -3874,18 +3963,22 @@ function svgEvolucao(ts, materia, metrica) {
     const ref = materia && REF.provas && REF.provas[materia];
     const lo = Math.floor(Math.min(0, ...notas, ref ? ref.media : 0));
     const hi = Math.ceil(Math.max(...notas, ref ? ref.media : 0, lo + 2));
-    const diaTotal = {};
-    const dias = ultimos.map((t) => `${new Date(t.fim).getDate()}/${new Date(t.fim).getMonth() + 1}`);
-    dias.forEach((d) => { diaTotal[d] = (diaTotal[d] || 0) + 1; });
-    const diaIdx = {};
     return svgLinha(
       ultimos.map((t, i) => {
-        const d = dias[i];
-        diaIdx[d] = (diaIdx[d] || 0) + 1;
+        const d = new Date(t.fim);
+        const ac = acertosDe(t);
+        const ano = d.getFullYear();
+        const anoAntes = i ? new Date(ultimos[i - 1].fim).getFullYear() : new Date().getFullYear();
         return {
           v: t.resultado.rp10,
-          rotulo: diaTotal[d] > 1 ? `${d} #${diaIdx[d]}` : d,
-          dica: `${N.fmtData(t.fim, false)} · ${N.MATERIAS[t.materia]}: ${N.fmtNum(t.resultado.rp10)}`,
+          dia: codDia(d),
+          rotulo: diaMes(d),
+          rotulo2: ano !== anoAntes ? String(ano) : '',
+          dica: [
+            `${N.MATERIAS[t.materia]} · nota ${N.fmtNum(t.resultado.rp10)}`,
+            N.fmtData(t.fim),
+            [fmtQuestoes(t.resultado.n), ac.total ? `${N.fmtPct(ac.c / ac.total)} dos itens certos` : '', t.duracao_s ? fmtHoras(horasDe(t)) : ''].filter(Boolean).join(' · '),
+          ],
         };
       }),
       {
@@ -3894,19 +3987,21 @@ function svgEvolucao(ts, materia, metrica) {
       }
     );
   }
-  const meses = mesesDoHistorico(ts);
+  const semanas = semanasDoHistorico(ts);
+  const quando = (s) => `${s.nome} · ${s.periodo}`;
   if (metrica === 'acerto') {
     return svgLinha(
-      meses.map((m) => ({
-        v: m.acerto === null ? null : m.acerto * 100,
-        rotulo: m.rotulo,
-        dica: m.acerto === null ? '' : `${m.nome}: ${N.fmtPct(m.acerto)} dos itens certos`,
+      semanas.map((s) => ({
+        v: s.acerto === null ? null : s.acerto * 100,
+        rotulo: s.rotulo,
+        rotulo2: s.rotulo2,
+        dica: s.acerto === null ? [] : [`${N.fmtPct(s.acerto)} dos itens certos em ${s.simulados} simulado${s.simulados === 1 ? '' : 's'}`, quando(s)],
       })),
-      { min: 0, max: 100, fmtEixo: (v) => `${Math.round(v)}%`, titulo: 'Porcentagem de itens certos por mês' }
+      { min: 0, max: 100, fmtEixo: (v) => `${Math.round(v)}%`, titulo: 'Porcentagem de itens certos por semana', passoMin: 48 }
     );
   }
-  if (metrica === 'questoes') return svgBarrasMes(meses, 'questoes', (v) => N.fmtInt(v), 'Questões feitas por mês');
-  return svgBarrasMes(meses, 'horas', fmtHoras, 'Horas de simulado por mês');
+  if (metrica === 'questoes') return svgBarras(semanas, 'questoes', (v) => N.fmtInt(v), fmtQuestoes, 'Questões feitas por semana');
+  return svgBarras(semanas, 'horas', fmtHoras, fmtHoras, 'Horas de simulado por semana');
 }
 
 /** O gráfico largo abre nos simulados mais recentes (fim); rolar para a esquerda mostra os antigos. */
@@ -3914,30 +4009,147 @@ function rolarGrafAoFim() {
   const g = document.getElementById('des-graf');
   if (!g) return;
   const rola = g.scrollWidth > g.clientWidth + 1;
-  // área rolável alcançável pelo teclado, e a dica sob o gráfico só aparece quando há o que rolar
+  // a área que rola é alcançada pelo teclado através das marcas (setas); a dica sob o gráfico só aparece quando há o que rolar
   if (rola) {
-    g.tabIndex = 0;
     g.setAttribute('role', 'region');
-    g.setAttribute('aria-label', 'Gráfico de evolução: role para o lado para ver os simulados anteriores');
+    g.setAttribute('aria-label', 'Gráfico de evolução: role para o lado para ver o que veio antes');
   } else {
-    g.removeAttribute('tabindex');
     g.removeAttribute('role');
     g.removeAttribute('aria-label');
   }
   const dica = document.getElementById('des-graf-dica');
   if (dica) dica.hidden = !rola;
   g.scrollLeft = g.scrollWidth;
+  bordasGrafico(g);
+}
+
+/** Com o gráfico rolado, a borda esquerda esmaece (depois da escala fixa, se houver): avisa que tem mais para lá. */
+function bordasGrafico(rola) {
+  rola.style.setProperty('--eixo', rola.querySelector('.evo-eixo-y') ? '44px' : '0px');
+  rola.classList.toggle('mais-esq', rola.scrollLeft > 4);
+}
+
+// ---------------------------------------------------------------------------
+// Detalhe de um ponto ou de uma barra do gráfico: aparece ao passar o mouse, ao tocar/clicar
+// (fica até tocar de novo ou fora) e ao chegar nele com o teclado (setas, Enter, Esc).
+// Um só conjunto de ouvintes no #app serve para todos os gráficos de qualquer página.
+// ---------------------------------------------------------------------------
+const grafico = { marca: null, fixo: false };
+
+function esconderGrafico() {
+  if (grafico.marca) grafico.marca.classList.remove('sel');
+  grafico.marca = null;
+  grafico.fixo = false;
+  document.querySelectorAll('.evo-tip:not([hidden])').forEach((t) => { t.hidden = true; });
+}
+
+/** Põe o detalhe acima da marca (abaixo, se não couber), sem passar das bordas da caixa do gráfico. */
+function posicionarGrafico(marca) {
+  const caixa = marca.closest('.evo-caixa');
+  const tip = caixa && caixa.querySelector('.evo-tip');
+  if (!tip || tip.hidden) return;
+  const c = caixa.getBoundingClientRect();
+  const r = (marca.querySelector('.evo-ponto, .evo-barra') || marca.querySelector('.evo-alvo')).getBoundingClientRect();
+  const v = caixa.querySelector('.evo-rola').getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  // a marca rolou para fora da parte visível do gráfico: o detalhe some até ela voltar
+  tip.style.visibility = cx < v.left || cx > v.right ? 'hidden' : '';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(Math.max(cx - c.left - w / 2, 4), Math.max(c.width - w - 4, 4));
+  const acima = r.top - c.top - h - 9 >= 0;
+  tip.style.left = `${x.toFixed(1)}px`;
+  tip.style.top = `${(acima ? r.top - c.top - h - 9 : r.bottom - c.top + 9).toFixed(1)}px`;
+  tip.style.setProperty('--seta', `${Math.min(Math.max(cx - c.left - x, 14), Math.max(w - 14, 14)).toFixed(1)}px`);
+  tip.classList.toggle('abaixo', !acima);
+}
+
+function mostrarGrafico(marca, fixar = false) {
+  const tip = marca.closest('.evo-caixa') && marca.closest('.evo-caixa').querySelector('.evo-tip');
+  if (!tip) return;
+  if (grafico.marca && grafico.marca !== marca) grafico.marca.classList.remove('sel');
+  grafico.marca = marca;
+  if (fixar) grafico.fixo = true;
+  marca.classList.add('sel');
+  const [forte, ...resto] = (marca.dataset.dica || '').split('\n');
+  tip.innerHTML = `<strong>${N.esc(forte)}</strong>${resto.map((l) => `<span>${N.esc(l)}</span>`).join('')}`;
+  tip.hidden = false;
+  posicionarGrafico(marca);
+}
+
+function iniciarGraficos() {
+  const marcaDe = (el) => (el && el.closest ? el.closest('.evo-mark') : null);
+  app.addEventListener('pointerover', (ev) => {
+    const m = ev.pointerType === 'mouse' ? marcaDe(ev.target) : null;
+    if (m && m !== grafico.marca) mostrarGrafico(m);
+  });
+  app.addEventListener('pointerout', (ev) => {
+    // com o mouse: o detalhe acompanha a marca sob o ponteiro, a não ser que tenha sido fixado por um clique
+    if (ev.pointerType === 'mouse' && grafico.marca && !grafico.fixo && !marcaDe(ev.relatedTarget)) esconderGrafico();
+  });
+  app.addEventListener('click', (ev) => {
+    const m = marcaDe(ev.target);
+    if (!m) {
+      if (grafico.marca && ev.target.closest('.evo-caixa')) esconderGrafico();
+      return;
+    }
+    if (grafico.marca === m && grafico.fixo) esconderGrafico();
+    else mostrarGrafico(m, true);
+  });
+  app.addEventListener('focusin', (ev) => {
+    const m = marcaDe(ev.target);
+    if (m && m !== grafico.marca) mostrarGrafico(m);
+  });
+  app.addEventListener('focusout', (ev) => {
+    if (marcaDe(ev.target) && !grafico.fixo && !marcaDe(ev.relatedTarget)) esconderGrafico();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && grafico.marca) esconderGrafico();
+  });
+  app.addEventListener('keydown', (ev) => {
+    const m = marcaDe(ev.target);
+    if (!m) return;
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      if (grafico.marca === m && grafico.fixo) esconderGrafico();
+      else mostrarGrafico(m, true);
+      return;
+    }
+    const lista = [...m.closest('.evo-caixa').querySelectorAll('.evo-mark')];
+    const i = lista.indexOf(m);
+    const alvo = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: lista.length - 1 }[ev.key];
+    if (alvo === undefined) return;
+    ev.preventDefault();
+    const j = Math.min(Math.max(alvo, 0), lista.length - 1);
+    m.tabIndex = -1;
+    lista[j].tabIndex = 0;
+    lista[j].focus();
+  });
+  // rolar o gráfico leva a marca junto; o detalhe acompanha (ou some, se a marca sair da vista)
+  app.addEventListener('scroll', (ev) => {
+    if (ev.target.classList && ev.target.classList.contains('evo-rola')) bordasGrafico(ev.target);
+    if (grafico.marca && grafico.marca.isConnected) posicionarGrafico(grafico.marca);
+  }, true);
+  document.addEventListener('pointerdown', (ev) => {
+    if (grafico.marca && !(ev.target.closest && ev.target.closest('.evo-caixa'))) esconderGrafico();
+  });
+  // girar o aparelho muda a largura e as posições: o detalhe fecha (a barra de endereço que encolhe ao rolar não conta)
+  let largura = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === largura) return;
+    largura = window.innerWidth;
+    esconderGrafico();
+  });
 }
 
 function htmlEvolucaoCard(ts, materia) {
   const met = METRICAS.find((m) => m[0] === estadoDesemp.metrica) || METRICAS[0];
   return `<section class="card des-evo">
-    <div class="card-cab"><h2 class="card-title">Evolução</h2>
+    <div class="card-cab"><h2 class="card-title">Evolução <span class="card-tit-sub" id="des-graf-un">${met[3]}</span></h2>
       <div class="seg seg-peq" role="group" aria-label="O que mostrar no gráfico">${METRICAS.map(
         ([v, r]) => `<button type="button" data-metrica="${v}" aria-pressed="${v === met[0]}">${r}</button>`
       ).join('')}</div></div>
-    <div id="des-graf">${svgEvolucao(ts, materia, met[0])}</div>
-    <p class="nota" id="des-graf-leg"><span id="des-graf-leg-t">${met[2]} Toque nos pontos e barras para ver os valores.</span><span id="des-graf-dica" hidden> Role para o lado para ver os anteriores.</span></p>
+    ${caixaGrafico(svgEvolucao(ts, materia, met[0]), 'des-graf')}
+    <p class="nota" id="des-graf-leg"><span id="des-graf-leg-t">${met[2]} Toque ou clique num ponto ou barra para ver o detalhe.</span><span id="des-graf-dica" hidden> Role para o lado para ver o que veio antes.</span></p>
   </section>`;
 }
 
@@ -4247,9 +4459,11 @@ async function viewDesempenho() {
       estadoDesemp.metrica = b.dataset.metrica;
       const met = METRICAS.find((m) => m[0] === b.dataset.metrica);
       app.querySelectorAll('[data-metrica]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      esconderGrafico();
       document.getElementById('des-graf').innerHTML = svgEvolucao(simuladosDeProva(N.lerHistorico(), mat), mat, met[0]);
       rolarGrafAoFim();
-      document.getElementById('des-graf-leg-t').textContent = `${met[2]} Toque nos pontos e barras para ver os valores.`;
+      document.getElementById('des-graf-un').textContent = met[3];
+      document.getElementById('des-graf-leg-t').textContent = `${met[2]} Toque ou clique num ponto ou barra para ver o detalhe.`;
     })
   );
   // um só ouvinte para a página (redesenhar a página não acumula ouvintes)
@@ -4649,7 +4863,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261221d');
+  if (!modDrive) modDrive = import('./drive.js?v=20261221e');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4845,7 +5059,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261221d')
+    modPlanilha = import('./planilha.js?v=20261221e')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
