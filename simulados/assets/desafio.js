@@ -1,4 +1,4 @@
-import { MATERIAS, RE_DESAFIO, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261221g';
+import { MATERIAS, RE_DESAFIO, RE_CHAVE, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261222e';
 const CHAVE = 'anpec_sim_v1_desafios';
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const RE_PID = /^[a-z0-9]{6}$/;
@@ -6,13 +6,17 @@ const MAX_PESSOAS = 12;
 const MAX_GUARDADOS = 40;
 const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
 function aleatorio(n) {
-  const a = new Uint8Array(n);
-  crypto.getRandomValues(a);
-  return [...a].map((b) => (b % 36).toString(36)).join('');
+  let s = '';
+  while (s.length < n) {
+    for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 252 && s.length < n) s += (b % 36).toString(36);
+  }
+  return s;
 }
+const INVISIVEIS = /[\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
 export function limparNome(s) {
   return String(s ?? '')
     .replace(/[\u0000-\u001f\u007f|~<>]/g, '')
+    .replace(INVISIVEIS, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 24);
@@ -114,7 +118,7 @@ async function enviarOnline(ctx, id, pid) {
   const bloco = blocoDe(rec, p);
   if (rec.online === bloco) return;
   try {
-    await (await ctx.planilha()).enviarPlacar(id, bloco);
+    await (await ctx.planilha()).enviarPlacar(id, bloco, p.k);
     const s2 = lerDesafios();
     if (s2.lista[id]) {
       s2.lista[id].online = bloco;
@@ -190,6 +194,10 @@ export function lerDesafios() {
     gravarDesafios(s);
   }
   s.eu.nome = limparNome(s.eu.nome);
+  if (!RE_CHAVE.test(s.eu.chave || '')) {
+    s.eu.chave = aleatorio(32);
+    gravarDesafios(s);
+  }
   let juntou = false;
   for (const d of Object.values(s.lista)) if (d && Array.isArray(d.pessoas) && Array.isArray(d.questoes) && juntarRepetidas(d, s.eu.pid)) juntou = true;
   if (juntou) gravarDesafios(s);
@@ -234,22 +242,25 @@ function registrarTentativa(s, t) {
     pessoas: [],
   };
   const nome = s.eu.nome || (nomeAntes !== 'Sem nome' && nomeAntes) || limparNome(t.dnome) || 'Sem nome';
-  const eu = { pid: s.eu.pid, nome, dur: Math.round(t.duracao_s || 0), resp: { ...(t.respostas || {}) }, tid: t.id };
+  const eu = { pid: s.eu.pid, nome, dur: Math.round(t.duracao_s || 0), resp: { ...(t.respostas || {}) }, tid: t.id, k: RE_CHAVE.test(t.dk || '') ? t.dk : s.eu.chave };
   const i = rec.pessoas.findIndex((p) => p.pid === s.eu.pid);
   if (i >= 0) rec.pessoas[i] = eu;
   else rec.pessoas.push(eu);
   rec.visto = Date.now();
   s.lista[rec.id] = rec;
   gravarDesafios(s);
-  marcarTentativa(t.id, s.eu.pid, nome);
+  marcarTentativa(t.id, s.eu.pid, nome, eu.k);
   return rec;
 }
-function marcarTentativa(tid, pid, nome) {
+function marcarTentativa(tid, pid, nome, chave) {
   const hist = lerHistorico();
   const x = hist.tentativas.find((y) => y.id === tid);
   const semNome = !nome || nome === 'Sem nome';
-  if (!x || (x.dpid && x.dpid !== pid) || (!x.dpid && semNome) || (x.dpid === pid && (x.dnome === nome || semNome))) return;
+  if (!x || (x.dpid && x.dpid !== pid) || (!x.dpid && semNome)) return;
+  const faltaChave = !x.dk && RE_CHAVE.test(chave || '');
+  if (x.dpid === pid && !faltaChave && (x.dnome === nome || semNome)) return;
   x.dpid = pid;
+  if (faltaChave) x.dk = chave;
   if (nome && nome !== 'Sem nome') x.dnome = nome;
   x.atualizada = Date.now();
   gravarHistorico(hist);
@@ -430,7 +441,7 @@ function abrirCompartilhar(ctx, rec, { novo, aoConfirmar, aoEnviar }) {
     const meu = r.pessoas.find((p) => p.pid === s.eu.pid);
     if (meu && meu.nome !== nome) {
       meu.nome = nome;
-      if (meu.tid) marcarTentativa(meu.tid, meu.pid, nome);
+      if (meu.tid) marcarTentativa(meu.tid, meu.pid, nome, meu.k);
       const s2 = lerDesafios();
       s2.lista[r.id] = r;
       gravarDesafios(s2);

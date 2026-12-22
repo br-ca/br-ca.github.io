@@ -1,4 +1,4 @@
-import { respostaCompacta, BASE } from './nucleo.js?v=20261221g';
+import { respostaCompacta, BASE } from './nucleo.js?v=20261222e';
 const SUPABASE_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 export class Nuvem {
   constructor(sb) {

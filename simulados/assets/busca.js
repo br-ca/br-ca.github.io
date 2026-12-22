@@ -1,4 +1,4 @@
-import { urlDaRota } from './nucleo.js?v=20261221g';
+import { urlDaRota } from './nucleo.js?v=20261222e';
 const POR_PAGINA = 30;
 const estado = { mat: '', tema: '', ineditas: false, n: 10, crono: false };
 const indice = new Map();
@@ -219,7 +219,7 @@ export async function viewBusca(ctx, texto) {
     const v = vistos[q.id];
     const id = N.esc(q.id);
     return `<li class="br-item" data-id="${id}">
-      <div class="br-cab"><span class="br-tit">${N.esc(info ? info.nome : q.m)} · ANPEC ${q.a} · questão ${q.n}</span>
+      <div class="br-cab"><h2 class="br-tit">${N.esc(info ? info.nome : q.m)} · ANPEC ${q.a} · questão ${q.n}</h2>
         <span class="br-tag${v ? '' : ' br-inedita'}">${v ? `feita ${v.n}×` : 'inédita'}</span></div>
       <p class="br-meta">${tema ? N.esc(tema) + ' · ' : ''}${q.t === 'A' ? 'V/F' : 'numérica'}</p>
       <p class="br-trecho">${trecho(N, q, ts)}</p>

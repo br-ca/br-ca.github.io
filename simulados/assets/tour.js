@@ -1,5 +1,5 @@
-import { rotaAtual, ir } from './nucleo.js?v=20261221g';
-const VERSAO = '20261221g';
+import { rotaAtual, ir } from './nucleo.js?v=20261222e';
+const VERSAO = '20261222e';
 const aqui = () => '#/' + rotaAtual();
 const MOVIMENTO = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOLGA = 6;

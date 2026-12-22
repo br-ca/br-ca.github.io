@@ -106,6 +106,7 @@ export function mesclarHistoricos(a, b) {
 const RE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const RE_COD = /^[A-Za-z0-9._-]{1,24}$/;
 export const RE_DESAFIO = /^[a-z0-9]{8}$/;
+export const RE_CHAVE = /^[a-z0-9]{32}$/;
 const temChave = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
 const numero = (v, padrao = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : padrao);
 const numeroOuNulo = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -233,6 +234,7 @@ export function sanearTentativa(t, info = null) {
   if (typeof t.desafio === 'string' && RE_DESAFIO.test(t.desafio)) limpa.desafio = t.desafio;
   if (limpa.desafio && typeof t.dpid === 'string' && /^[a-z0-9]{6}$/.test(t.dpid)) limpa.dpid = t.dpid;
   if (limpa.desafio && typeof t.dnome === 'string' && t.dnome.length <= 24) limpa.dnome = t.dnome;
+  if (limpa.desafio && typeof t.dk === 'string' && RE_CHAVE.test(t.dk)) limpa.dk = t.dk;
   if (t.tempos && typeof t.tempos === 'object') {
     const tp = {};
     for (const id of questoes) {

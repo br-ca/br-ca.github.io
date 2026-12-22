@@ -1,11 +1,11 @@
 {
  "gerado_em": "2026-12-16T13:59:21",
- "versao": "25d48e2cc3",
+ "versao": "faa0f2b8ab",
  "materias": [
   {
    "id": "MICRO",
    "nome": "Microeconomia",
-   "arquivo": "questoes_MICRO.json?v=ad25f3e1d1",
+   "arquivo": "questoes_MICRO.json?v=5a66464457",
    "total": 502,
    "tipoA": 422,
    "tipoB": 80,
@@ -1011,7 +1011,7 @@
   {
    "id": "EST",
    "nome": "Estatística",
-   "arquivo": "questoes_EST.json?v=4a1939f57a",
+   "arquivo": "questoes_EST.json?v=ae5bd68811",
    "total": 494,
    "tipoA": 389,
    "tipoB": 105,

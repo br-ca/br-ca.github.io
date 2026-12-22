@@ -1,4 +1,4 @@
-import { Planilha } from './planilha.js?v=20261221g';
+import { Planilha } from './planilha.js?v=20261222e';
 const MAX = 2000;
 const RE_EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,100}\.[a-z]{2,}$/i;
 const DICA = {

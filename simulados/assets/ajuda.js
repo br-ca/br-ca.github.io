@@ -23,6 +23,8 @@ export function abrir(ctx) {
           <div><dt><kbd>0</kbd>–<kbd>4</kbd></dt><dd>escolhem o item</dd></div>
           <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>trocam de questão</dd></div>
         </dl>
+        <label class="opcao"><input type="checkbox" id="ajuda-usar-atalhos" ${ctx.atalhos.ligados ? 'checked' : ''}> Usar estes atalhos</label>
+        <p class="nota">Desligue se eles atrapalharem o seu comando de voz ou leitor de tela.</p>
       </div>`],
     ['caderno', 'Revisão automática', `<p>Todo item que você erra (ou acerta em dúvida) entra na <strong>Revisão</strong> e volta
       ${C.INTERVALOS.slice(0, -1).join(', ')} e ${fim} dias depois. Você refaz só esses itens; os outros aparecem já respondidos.
@@ -36,6 +38,11 @@ export function abrir(ctx) {
     ['desafio', 'Desafio entre amigos', `<p>Na correção, <strong>Desafiar amigos</strong> manda as mesmas questões, na mesma ordem e
       com o mesmo tempo, por link ou QR Code. As notas aparecem no placar sozinhas, assim que cada pessoa termina, com o que
       cada um marcou em cada item.</p>`],
+    ['acessibilidade', 'Acessibilidade', `<p>O site foi feito para funcionar com <strong>teclado</strong> e <strong>leitor de tela</strong>: cada
+      questão é um título, as fórmulas são lidas como matemática e as figuras têm descrição. O texto cresce com o zoom do
+      navegador, e o tema escuro fica no alto da página.</p>
+      <p>Precisa de mais tempo? Ao montar, escolha <strong>Sem limite (modo estudo)</strong>, ou pause quando quiser.
+      Se algo dificultar o seu uso, conte para a gente logo abaixo.</p>`],
   ];
   const m = abrirModal({
     titulo: 'Como funciona',
@@ -52,6 +59,7 @@ export function abrir(ctx) {
   });
   m.el.querySelector('.modal').classList.add('modal-ajuda');
   ctx.ligarSobreSite(m.el);
+  m.el.querySelector('#ajuda-usar-atalhos').addEventListener('change', (ev) => ctx.atalhos.mudar(ev.target.checked));
   const alvo = m.el.querySelector('.ajuda-bloco.aqui');
   if (alvo && alvo.previousElementSibling) alvo.scrollIntoView({ block: 'nearest' });
 }

@@ -1,4 +1,4 @@
-const ATUALIZADO = '17 de dezembro de 2026';
+const ATUALIZADO = '22 de dezembro de 2026';
 function contato(cfg) {
   const f = cfg.contato && cfg.contato.formulario;
   return f
@@ -96,7 +96,8 @@ export function htmlPrivacidade(cfg) {
     ${planilha
       ? `<h3>Placar online dos desafios entre amigos</h3>
     <p>Para o placar de um desafio se atualizar sozinho, quem termina o desafio envia o nome que escolheu para o placar
-    (pode ser um apelido), o tempo de prova, o que marcou em cada questão e um código aleatório. Isso fica numa planilha
+    (pode ser um apelido), o tempo de prova, o que marcou em cada questão e dois códigos aleatórios: um identifica a sua linha no placar e o outro, secreto,
+    impede que outra pessoa mude o seu resultado (dele, só guardamos uma versão embaralhada). Isso fica numa planilha
     do Google do responsável, ligado ao código do desafio, e aparece para quem tem o link dele. Não vão e-mail nem
     outros dados.</p>
     <ul>

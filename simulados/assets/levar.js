@@ -1,4 +1,4 @@
-import { MATERIAS, RE_DESAFIO, BASE, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261221g';
+import { MATERIAS, RE_DESAFIO, BASE, idValido, tempoRestante, tempoDecorrido } from './nucleo.js?v=20261222e';
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const ORIGENS = ['caderno', 'tema', 'oficial', 'desafio'];
 const RE_TEMA = /^[A-Za-z0-9]{1,12}$/;

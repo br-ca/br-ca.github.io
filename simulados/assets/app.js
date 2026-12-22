@@ -1,8 +1,8 @@
-import * as N from './nucleo.js?v=20261221g';
-import { Nuvem } from './nuvem.js?v=20261221g';
-import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261221g';
-import { brCode, qrSvg } from './pix.js?v=20261221g';
-import * as C from './caderno.js?v=20261221g';
+import * as N from './nucleo.js?v=20261222e';
+import { Nuvem } from './nuvem.js?v=20261222e';
+import { gerarImagemStories, baixarBlob, compartilharBlob, imprimirComoPdf } from './exportar.js?v=20261222e';
+import { brCode, qrSvg } from './pix.js?v=20261222e';
+import * as C from './caderno.js?v=20261222e';
 let emOutroSite = false;
 try {
   emOutroSite = window.top !== window.self && window.top.location.origin !== location.origin;
@@ -20,7 +20,7 @@ if (emOutroSite) {
   throw new Error('Simulados ANPEC: aberto dentro de outro site');
 }
 const CFG = window.SIMULADOS_CONFIG || {};
-const VERSAO_NUM = '2.4';
+const VERSAO_NUM = '2.5';
 const VERSAO_SITE = new URL(import.meta.url).searchParams.get('v') || '';
 const CHAVE_NOVIDADES = 'anpec_sim_v1_novidades';
 const REF = CFG.referencia || {};
@@ -57,7 +57,21 @@ const KATEX_MACROS = {
   '\\leo': '\\text{\u264C\uFE0E}',
 };
 iniciar();
+function anunciar(texto) {
+  let el = document.getElementById('leitor');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'leitor';
+    el.className = 'sr-only';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.textContent = '';
+  if (texto) setTimeout(() => { el.textContent = texto; }, 60);
+}
 async function iniciar() {
+  anunciar('');
+  caixaToasts();
   ligarCabecalho();
   try {
     E.manifest = await buscarJSON('data/manifest.json', true);
@@ -167,11 +181,15 @@ function corDaBarra(escuro) {
 }
 function ligarCabecalho() {
   const tema = document.getElementById('theme-toggle');
+  const dizerTema = () => tema.setAttribute('aria-pressed', String(document.body.classList.contains('dark')));
+  tema.setAttribute('aria-label', 'Tema escuro');
+  dizerTema();
   tema.addEventListener('click', () => {
     const raiz = document.documentElement;
     raiz.classList.add('sem-transicao');
     const escuro = document.body.classList.toggle('dark');
     corDaBarra(escuro);
+    dizerTema();
     void raiz.offsetWidth;
     requestAnimationFrame(() => raiz.classList.remove('sem-transicao'));
     localStorage.setItem('site_theme', escuro ? 'dark' : 'light');
@@ -205,6 +223,8 @@ function decodificar(s) {
     return '';
   }
 }
+const NOMES_ROTA = { prova: 'Prova', resultado: 'Resultado', levar: 'Continuar o simulado', desafio: 'Desafio entre amigos' };
+let rotaAnterior = null;
 function rotear() {
   deixarProva();
   pararTimer();
@@ -222,7 +242,7 @@ function rotear() {
   const alvo = canonCaminho + busca + (canonHash ? '#' + canonHash : '');
   if (alvo !== location.pathname + location.search + location.hash) history.replaceState(null, '', alvo);
   const [rota, arg] = h.split('/');
-  const nomePag = N.TITULOS[rota === 'historico' ? 'desempenho' : rota];
+  const nomePag = N.TITULOS[rota === 'historico' ? 'desempenho' : rota] || NOMES_ROTA[rota];
   document.title = nomePag ? `${nomePag} · ${N.TITULO_SITE}` : N.TITULO_SITE;
   marcarNav(['prova', 'resultado', 'levar', 'busca', 'desafio'].includes(rota) ? 'inicio' : rota === 'historico' ? 'desempenho' : rota || 'inicio');
   app.dataset.rota = rota || 'inicio';
@@ -230,6 +250,13 @@ function rotear() {
   mostrarFaixaApoio(!['apoiar', 'privacidade', 'termos'].includes(rota));
   window.scrollTo(0, 0);
   animarEntrada();
+  const chave = rota === 'busca' ? rota : `${rota || ''}/${arg || ''}`;
+  const trocou = rotaAnterior !== null && rotaAnterior !== chave;
+  rotaAnterior = chave;
+  if (trocou) {
+    app.focus({ preventScroll: true });
+    anunciar(nomePag || 'Página inicial');
+  }
   const p = montarRota(rota, arg);
   if (p && typeof p.catch === 'function') p.catch((e) => falhaDaPagina(e, rota || ''));
 }
@@ -312,7 +339,9 @@ function renderTex(raiz) {
         throwOnError: false,
         strict: 'ignore',
         trust: false,
-        macros: KATEX_MACROS,
+        maxSize: 20,
+        maxExpand: 500,
+        macros: { ...KATEX_MACROS },
       });
     } catch (e) {
       el.classList.add('tex-erro');
@@ -407,7 +436,7 @@ function carregarDicas() {
 }
 function carregarModDicas() {
   if (!modDicas) {
-    modDicas = import('./dicas.js?v=20261221g').catch((e) => {
+    modDicas = import('./dicas.js?v=20261222e').catch((e) => {
       modDicas = null;
       throw e;
     });
@@ -462,7 +491,7 @@ async function viewDicasRota(slug) {
 }
 async function viewLegal(qual) {
   try {
-    const L = await import('./legal.js?v=20261221g');
+    const L = await import('./legal.js?v=20261222e');
     if (N.rotaAtual().split('/')[0] !== qual) return;
     app.innerHTML = qual === 'privacidade' ? L.htmlPrivacidade(CFG) : L.htmlTermos(CFG);
   } catch (e) {
@@ -636,6 +665,7 @@ function viewInicio() {
       const on = b.dataset.mat === cfg.materia;
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
     });
     const info = infoMat();
     elTemas.innerHTML = info.temas.map((t) => htmlTemaEscolha(cfg, t)).join('');
@@ -770,6 +800,16 @@ function viewInicio() {
       desenharMateria();
       atualizarResumo();
     }
+  });
+  elMat.addEventListener('keydown', (ev) => {
+    const cartoes = [...elMat.querySelectorAll('.mat-card')];
+    const i = cartoes.indexOf(ev.target.closest('.mat-card'));
+    const passos = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: cartoes.length - 1 };
+    if (i < 0 || !(ev.key in passos)) return;
+    ev.preventDefault();
+    const alvo = cartoes[(passos[ev.key] + cartoes.length) % cartoes.length];
+    alvo.click();
+    alvo.focus();
   });
   elPassos.addEventListener('click', (ev) => {
     const b = ev.target.closest('.passo-btn');
@@ -967,7 +1007,8 @@ function acertosDe(t) {
   return { c: (r.itens.c || 0) + (r.numericas.c || 0), total: (r.itens.ni || 0) + (r.numericas.total || 0) };
 }
 const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const MAX_SEMANAS = 52;
+const MAX_SEMANAS = 156;
+const PASSO_GRAFICO = 60;
 function diaMes(d) {
   return `${d.getDate()}/${d.getMonth() + 1}`;
 }
@@ -1026,15 +1067,32 @@ function marcaGrafico(dica, ultima, miolo) {
   const linhas = (Array.isArray(dica) ? dica : String(dica || '').split('\n')).filter(Boolean);
   return `<g class="evo-mark" role="button" tabindex="${ultima ? 0 : -1}" aria-label="${N.esc(linhas.join(', '))}" data-dica="${N.esc(linhas.join('\n'))}">${miolo}</g>`;
 }
-function caixaGrafico(svg, id = '') {
-  return `<div class="evo-caixa"><div class="evo-rola"${id ? ` id="${id}"` : ''}>${svg}</div><div class="evo-tip" hidden aria-hidden="true"></div></div>`;
+const LARGURA_GRAFICO = 560;
+const desenhosGrafico = {};
+function caixaGrafico(desenhar, id = 'grafico') {
+  desenhosGrafico[id] = desenhar;
+  return `<div class="evo-caixa"><div class="evo-rola" id="${id}">${desenhar(LARGURA_GRAFICO)}</div><div class="evo-tip" hidden aria-hidden="true"></div></div>`;
 }
+function ajustarGraficos() {
+  app.querySelectorAll('.evo-rola[id]').forEach((g) => {
+    const w = Math.round(Math.min(LARGURA_GRAFICO, g.clientWidth));
+    if (!desenhosGrafico[g.id] || w < 200 || g.dataset.largura === String(w)) return;
+    g.dataset.largura = String(w);
+    g.innerHTML = desenhosGrafico[g.id](w);
+  });
+}
+function trilhoGrafico(svg, eixoY, W, H, esq) {
+  return `<div class="evo-trilho" style="width:${W}px"><svg class="evo-eixo-y" width="${esq}" height="${H}" viewBox="0 0 ${esq} ${H}" style="margin-bottom:-${H}px" aria-hidden="true" focusable="false">${eixoY}</svg>${svg}</div>`;
+}
+const fmtNotaEixo = (v) => N.fmtNum(v, Number.isInteger(v) ? 0 : 1);
 const fmtQuestoes = (v) => `${N.fmtInt(v)} ${v === 1 ? 'questão' : 'questões'}`;
-function svgBarras(semanas, chave, fmt, fmtDet, titulo) {
-  const H = 226, topo = 78, base = 186, esq = 16, dir = 16, passoMin = 44;
-  const largo = esq + dir + semanas.length * passoMin > 560;
-  const W = largo ? esq + dir + semanas.length * passoMin : 560;
+function svgBarras(semanas, chave, fmt, fmtDet, titulo, largura = LARGURA_GRAFICO) {
+  const H = 226, topo = 78, base = 186, dir = 16;
+  const largo = 16 + dir + semanas.length * PASSO_GRAFICO > LARGURA_GRAFICO;
+  const esq = largo ? 52 : 16;
+  const W = largo ? esq + dir + semanas.length * PASSO_GRAFICO : largura;
   const max = Math.max(...semanas.map((m) => m[chave]), 0) || 1;
+  const teto = largo && chave === 'questoes' ? Math.ceil(max / 2) * 2 : max;
   const larg = (W - esq - dir) / semanas.length;
   const grade = [0.5, 1]
     .map((f) => `<line class="evo-grade" x1="${esq}" y1="${(base - (base - topo) * f).toFixed(1)}" x2="${W - dir}" y2="${(base - (base - topo) * f).toFixed(1)}"/>`)
@@ -1042,7 +1100,7 @@ function svgBarras(semanas, chave, fmt, fmtDet, titulo) {
   const barras = semanas
     .map((m, i) => {
       const v = m[chave];
-      const h = v > 0 ? Math.max(((base - topo) * v) / max, 3) : 0;
+      const h = v > 0 ? Math.max(((base - topo) * v) / teto, 3) : 0;
       const x = esq + i * larg;
       const bw = Math.min(larg * 0.6, 40);
       const bx = x + (larg - bw) / 2;
@@ -1055,14 +1113,19 @@ function svgBarras(semanas, chave, fmt, fmtDet, titulo) {
         ${rotulosEixoX(x + larg / 2, base, m.rotulo, m.rotulo2)}`);
     })
     .join('');
-  return `<svg class="evo-svg${largo ? ' evo-largo' : ''}" viewBox="0 0 ${W} ${H}"${largo ? ` style="width:${W}px;height:${H}px"` : ''} role="group" aria-label="${N.esc(titulo)}">
+  const svg = `<svg class="evo-svg${largo ? ' evo-largo' : ''}" viewBox="0 0 ${W} ${H}"${largo ? ` style="width:${W}px;height:${H}px"` : ''} role="group" aria-label="${N.esc(titulo)}">
     <g aria-hidden="true">${grade}<line class="evo-eixo" x1="${esq}" y1="${base}" x2="${W - dir}" y2="${base}"/></g>${barras}</svg>`;
+  if (!largo) return svg;
+  const eixoY = [0, 0.5, 1]
+    .map((f) => `<text class="evo-rot" x="${esq - 8}" y="${(base - (base - topo) * f + 4).toFixed(1)}" text-anchor="end">${f ? fmt(teto * f) : '0'}</text>`)
+    .join('');
+  return trilhoGrafico(svg, eixoY, W, H, esq);
 }
-function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo, passoMin = 0 }) {
+function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo, passoMin = 0, largura = LARGURA_GRAFICO }) {
   const H = 226, topo = 24, base = 186, esq = 44, ini = 26;
-  const largo = esq + ini + 20 + (pontos.length - 1) * passoMin > 560;
+  const largo = esq + ini + 20 + (pontos.length - 1) * passoMin > LARGURA_GRAFICO;
   const dir = largo ? 30 : 20;
-  const W = largo ? esq + ini + dir + (pontos.length - 1) * passoMin : 560;
+  const W = largo ? esq + ini + dir + (pontos.length - 1) * passoMin : largura;
   const py = (v) => base - ((v - min) / (max - min || 1)) * (base - topo);
   const passo = (W - esq - dir - (largo ? ini : 0)) / Math.max(pontos.length - 1, 1);
   const px = (i) => (pontos.length === 1 ? (esq + W - dir) / 2 : esq + (largo ? ini : 0) + i * passo);
@@ -1120,9 +1183,7 @@ function svgLinha(pontos, { min, max, fmtEixo, refs = [], titulo, passoMin = 0 }
     .join('');
   const svg = `<svg class="evo-svg${largo ? ' evo-largo' : ''}" viewBox="0 0 ${W} ${H}"${largo ? ` style="width:${W}px;height:${H}px"` : ''} role="group" aria-label="${N.esc(titulo)}">
     <g aria-hidden="true">${faixas}${grade}${linhasRef}${area ? `<path class="evo-area" d="${area}"/>` : ''}${validos.length > 1 ? `<path class="evo-linha" d="${caminho}"/>` : ''}</g>${marcas}<g aria-hidden="true">${rotUltimo}${rotX}</g></svg>`;
-  return largo
-    ? `<div class="evo-trilho" style="width:${W}px"><svg class="evo-eixo-y" width="${esq}" height="${H}" viewBox="0 0 ${esq} ${H}" style="margin-bottom:-${H}px" aria-hidden="true" focusable="false">${eixoY}</svg>${svg}</div>`
-    : svg;
+  return largo ? trilhoGrafico(svg, eixoY, W, H, esq) : svg;
 }
 function ligarBotoesEntrar() {
   document.querySelectorAll('[data-entrar]').forEach((b) => b.addEventListener('click', abrirConta));
@@ -1177,7 +1238,7 @@ let modTour = null;
 async function iniciarTour(parte) {
   try {
     if (!modTour) {
-      modTour = import('./tour.js?v=20261221g').catch((e) => {
+      modTour = import('./tour.js?v=20261222e').catch((e) => {
         modTour = null;
         throw e;
       });
@@ -1230,7 +1291,7 @@ async function viewProva() {
               id="relogio-txt">--:--</span><svg class="rel-olho" viewBox="0 0 20 20" aria-hidden="true"><path
               d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.3"/><path
               d="M3.5 16.5 16.5 3.5"/></svg><span class="sr-only rel-acao"></span></button>
-            <button type="button" class="btn btn-sec btn-peq pb-pausa" id="btn-pausa" aria-pressed="false" aria-label="Pausar o simulado" title="Pausar o simulado">
+            <button type="button" class="btn btn-sec btn-peq pb-pausa" id="btn-pausa" aria-label="Pausar o simulado" title="Pausar o simulado">
               <svg class="ico-pausa" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
               <svg class="ico-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg>
               <span class="pb-rot">Pausar</span></button>
@@ -1325,6 +1386,7 @@ async function viewProva() {
     marcarAtual();
     salvar();
     rolarPara(lis[iFoco]);
+    lis[iFoco].querySelector('.q-num').focus({ preventScroll: true });
   }
   const questaoVisivel = () => {
     const lim = topoFixo();
@@ -1426,6 +1488,7 @@ async function viewProva() {
     retomar();
     salvar();
     aplicarPausa(atual);
+    document.getElementById('btn-pausa').focus({ preventScroll: true });
   });
   app.querySelectorAll('[data-levar]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -1578,8 +1641,13 @@ async function viewProva() {
     desenharCursorCartao();
     const linha = linhasCartao[cur.i];
     if (rolar) rolarPara(linha, false, true);
+    const ativo = document.activeElement;
     if (qs[cur.i].t === 'B') linha.querySelector('.cl-inp').focus({ preventScroll: true });
-    else if (document.activeElement && document.activeElement.classList.contains('cl-inp')) document.activeElement.blur();
+    else if (ativo && ativo.matches('.cl-inp, .cl-btn')) {
+      const b = linha.querySelector(`.cl-item[data-k="${cur.k}"] .cl-btn[data-v="${ativo.dataset.v || 'V'}"]`);
+      if (b) b.focus({ preventScroll: true });
+      else ativo.blur();
+    }
   }
   function avancarCartao() {
     const q = qs[cur.i];
@@ -1642,8 +1710,9 @@ async function viewProva() {
   });
   cartao.addEventListener('focusin', (ev) => {
     const linha = ev.target.closest('.cl');
-    if (linha && ev.target.classList.contains('cl-inp')) {
-      cur = { i: Number(linha.dataset.i), k: 0 };
+    if (linha && ev.target.matches('.cl-inp, .cl-btn')) {
+      const it = ev.target.closest('.cl-item');
+      cur = { i: Number(linha.dataset.i), k: it ? Number(it.dataset.k) : 0 };
       desenharCursorCartao();
     }
   });
@@ -1710,7 +1779,7 @@ async function viewProva() {
     return r.bottom > topoFixo() && r.top < window.innerHeight;
   };
   E.teclas = (ev) => {
-    if (modalAtual || conteudo.hidden || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (E.prefs.semAtalhos || modalAtual || conteudo.hidden || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     if (ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable]')) return;
     if (modoCartao) {
       if (ev.key === ' ' && ev.target.closest && ev.target.closest('button, a') && !ev.target.closest('#cartao')) return;
@@ -1854,7 +1923,7 @@ function aplicarPausa(atual) {
   const nome = pausado ? 'Continuar o simulado' : 'Pausar o simulado';
   b.setAttribute('aria-label', nome);
   b.title = nome;
-  b.setAttribute('aria-pressed', String(pausado));
+  b.classList.toggle('em-pausa', pausado);
   document.getElementById('relogio').classList.toggle('pausado', pausado);
   if (pausado) document.getElementById('btn-continuar').focus();
 }
@@ -1877,7 +1946,7 @@ function htmlFolhaRespostas(qs) {
 const ICO_DUVIDA = `<svg class="ico-duvida" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 14.5V2.5"/><path
   class="ico-duvida-pano" d="M3.5 2.8h8.7l-2 3.2 2 3.2H3.5z"/></svg>`;
 function htmlQuestaoProva(q, i, resp, duvida = false, duvItens = []) {
-  const cab = `<div class="q-cab"><span class="q-num">Questão ${i + 1}</span>
+  const cab = `<div class="q-cab"><h2 class="q-num" tabindex="-1">Questão ${i + 1}</h2>
     <span class="q-fonte">ANPEC ${q.a} · questão ${q.n} · ${q.t === 'A' ? 'tipo A (V/F)' : 'tipo B (numérica)'}</span>
     <button type="button" class="q-duvida nao-imprimir${duvida ? ' on' : ''}" aria-pressed="${duvida}"
       title="Marque para lembrar de voltar a ela antes de entregar">${ICO_DUVIDA}Questão em dúvida</button></div>`;
@@ -1893,8 +1962,8 @@ function htmlQuestaoProva(q, i, resp, duvida = false, duvItens = []) {
         const r = resp ? resp[k] : '';
         const dk = duvItens.includes(`${q.id}:${k}`);
         return `<li class="item${dk ? ' duvida' : ''}" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
-          <div class="vf" role="group" aria-label="Item ${k}">${['V', 'F']
-            .map((v) => `<button type="button" class="vf-btn${r === v ? ' on' : ''}" data-v="${v}" aria-pressed="${r === v}" title="${v === 'V' ? 'Verdadeiro' : 'Falso'} (tecla ${v})">${v}</button>`)
+          <div class="vf" role="group" aria-label="Questão ${i + 1}, item ${k}">${['V', 'F']
+            .map((v) => `<button type="button" class="vf-btn${r === v ? ' on' : ''}" data-v="${v}" aria-pressed="${r === v}" aria-label="${v}, ${v === 'V' ? 'verdadeiro' : 'falso'}" title="${v === 'V' ? 'Verdadeiro' : 'Falso'} (tecla ${v})">${v}</button>`)
             .join('')}<button type="button" class="vf-duv nao-imprimir${dk ? ' on' : ''}" aria-pressed="${dk}" aria-label="Item ${k} em dúvida"
               title="Item em dúvida (tecla D logo depois do V ou F)">${ICO_DUVIDA}</button></div></li>`;
       })
@@ -1944,7 +2013,7 @@ function atualizarContagem(atual, qs) {
       chip.classList.toggle('parcial', st === 'parcial');
       chip.classList.toggle('completa', st === 'completa');
       chip.classList.toggle('duvida', dv);
-      chip.setAttribute('aria-label', `Questão ${i + 1}${dv ? ', em dúvida' : ''}`);
+      chip.setAttribute('aria-label', `Questão ${i + 1}, ${{ vazia: 'sem resposta', parcial: 'respondida em parte', completa: 'respondida' }[st]}${dv ? ', em dúvida' : ''}`);
     }
   });
   const el = document.getElementById('pb-resp');
@@ -1979,10 +2048,14 @@ function iniciarTimer(atual) {
   const txt = document.getElementById('relogio-txt') || el;
   const arco = el.querySelector('.rel-arco');
   const total = () => Math.max(1, (atual.prazo - atual.inicio - (atual.pausaTotal || 0)) / 1000);
+  let antes = null;
   const tick = () => {
     aplicarRelogioOculto(atual);
     if (atual.prazo) {
       const resta = N.tempoRestante(atual);
+      const marca = antes === null ? 0 : [60, 300, 600].find((m) => antes > m && resta <= m && resta > 0);
+      if (marca) anunciar(`${marca === 60 ? 'Falta 1 minuto' : `Faltam ${marca / 60} minutos`} para o fim do tempo.`);
+      antes = resta;
       txt.textContent = N.fmtRelogio(Math.max(0, resta));
       if (arco) for (const [k, v] of Object.entries(atribAnel(resta / total()))) arco.setAttribute(k, v);
       el.classList.toggle('alerta', resta <= 600);
@@ -2110,7 +2183,7 @@ function htmlCartao(qs, atual) {
               ? `<div class="cl-item fixo" data-k="${k}" title="Item ${k}: você já acertou (${q.g[k]})"><span class="cl-k" aria-hidden="true">${k}</span><span class="cl-fixo">${q.g[k]}</span></div>`
               : `<div class="cl-item${r[k] === 'V' || r[k] === 'F' ? ' feito' : ''}" data-k="${k}"><span class="cl-k" aria-hidden="true">${k}</span>${['V', 'F']
               .map((v) => `<button type="button" class="cl-btn${r[k] === v ? ' on' : ''}" data-v="${v}" aria-pressed="${r[k] === v}"
-                aria-label="Questão ${i + 1}, item ${k}: ${v === 'V' ? 'verdadeiro' : 'falso'}" tabindex="-1">${v}</button>`)
+                aria-label="Questão ${i + 1}, item ${k}: ${v}, ${v === 'V' ? 'verdadeiro' : 'falso'}">${v}</button>`)
               .join('')}</div>`)
             .join('')
           : `<label class="cl-num"><span class="sr-only">Questão ${i + 1}, resposta numérica (00 a 99)</span><input class="cl-inp"
@@ -2208,7 +2281,7 @@ function quandoFoi(ts) {
 let modLevar = null;
 function carregarLevar() {
   if (!modLevar) {
-    modLevar = import('./levar.js?v=20261221g').catch((e) => {
+    modLevar = import('./levar.js?v=20261222e').catch((e) => {
       modLevar = null;
       throw e;
     });
@@ -2230,7 +2303,7 @@ async function viewBusca(texto) {
   app.innerHTML = '<p class="carregando">Carregando a busca…</p>';
   try {
     if (!modBusca) {
-      modBusca = import('./busca.js?v=20261221g').catch((e) => {
+      modBusca = import('./busca.js?v=20261222e').catch((e) => {
         modBusca = null;
         throw e;
       });
@@ -2250,7 +2323,7 @@ const DESAFIO_MAX_Q = 40;
 let modDesafio = null;
 function carregarDesafio() {
   if (!modDesafio) {
-    modDesafio = import('./desafio.js?v=20261221g').catch((e) => {
+    modDesafio = import('./desafio.js?v=20261222e').catch((e) => {
       modDesafio = null;
       throw e;
     });
@@ -2398,6 +2471,7 @@ async function viewResultado(id) {
     ${htmlApoioCartao()}
   `;
   renderTex(app);
+  ajustarGraficos();
   ligarApoioCartao();
   ligarAlertaBackup();
   ligarIndiceResultado();
@@ -2507,13 +2581,13 @@ function htmlComparacao(t) {
       <p><span>Contra o anterior</span>${dif(nota - prev[prev.length - 1].resultado.rp10)}<small>tinha ${N.fmtNum(prev[prev.length - 1].resultado.rp10)} em ${dataSim(prev[prev.length - 1].fim)}</small></p>
       ${prev.length > 1 ? `<p><span>Contra a sua média</span>${dif(nota - media)}<small>média de ${N.fmtNum(media)} em ${prev.length} simulados</small></p>` : ''}
     </div>
-    ${ultimos.length > 1 ? caixaGrafico(svgLinha(
+    ${ultimos.length > 1 ? caixaGrafico((largura) => svgLinha(
       ultimos.map((x) => {
         const d = new Date(x.fim);
 
         return { v: x.resultado.rp10, dia: x.id === t.id ? 'este' : codDia(d), rotulo: x.id === t.id ? 'este' : diaMes(d), dica: [`${N.MATERIAS[x.materia]} · nota ${N.fmtNum(x.resultado.rp10)}`, N.fmtData(x.fim)] };
       }),
-      { min: Math.floor(Math.min(0, ...notas)), max: Math.ceil(Math.max(...notas, Math.floor(Math.min(0, ...notas)) + 2)), fmtEixo: (v) => N.fmtNum(v, 0), titulo: 'Nota dos últimos simulados desta prova' }
+      { min: Math.floor(Math.min(0, ...notas)), max: Math.ceil(Math.max(...notas, Math.floor(Math.min(0, ...notas)) + 2)), fmtEixo: fmtNotaEixo, titulo: 'Nota dos últimos simulados desta prova', largura }
     )) : ''}
     <a class="link-btn" href="#/desempenho">Ver o desempenho</a>`;
 }
@@ -2628,7 +2702,7 @@ function svgBarrasRQ(det) {
         <text class="barra-num" x="${(x + larg / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle">${i + 1}</text>`;
     })
     .join('');
-  return `<svg class="barras-rq" viewBox="0 0 ${W} ${H}" role="img" aria-label="Resultado de cada questão, de −1 a +1">
+  return `<svg class="barras-rq" viewBox="0 0 ${W} ${H}" role="img" aria-label="Resultado de cada questão, de −1 a +1. ${det.map((d, i) => `Questão ${i + 1}: ${N.fmtSinal(d.rq)}`).join('; ')}">
     ${grade}${barras}</svg>`;
 }
 function htmlDuvidasItens(t) {
@@ -2696,7 +2770,7 @@ function htmlTempoQuestoes(t) {
     .join('');
   const yRef = py(ref).toFixed(1);
   const svg = `<svg class="barras-rq barras-tempo" viewBox="0 0 ${W} ${H}" role="img"
-      aria-label="Minutos em cada questão, com a cor do resultado; a linha tracejada marca ${MIN_POR_Q} minutos">
+      aria-label="Minutos em cada questão, com a cor do resultado; a linha tracejada marca ${MIN_POR_Q} minutos. ${com.map((d) => `Questão ${d.i + 1}: ${N.fmtDuracao(d.s)}`).join('; ')}">
     <line x1="0" y1="${yRef}" x2="${W}" y2="${yRef}" class="tq-ref"/>
     <text x="${W}" y="${(Number(yRef) - 4).toFixed(1)}" text-anchor="end" class="tq-ref-txt">${MIN_POR_Q} min por questão</text>
     <line x1="0" y1="${base}" x2="${W}" y2="${base}" class="barra-eixo"/>${barras}</svg>`;
@@ -2901,7 +2975,7 @@ function htmlQuestaoCorrecao(q, i, t) {
   const tema = nomeTema(q);
   const duvida = (t.duvidas || []).includes(q.id);
   const seg = t.tempos && t.tempos[q.id];
-  const cab = `<div class="q-cab"><span class="q-num">Questão ${i + 1}</span>
+  const cab = `<div class="q-cab"><h3 class="q-num">Questão ${i + 1}</h3>
     <span class="q-fonte">ANPEC ${q.a} · questão ${q.n}${tema ? ' · ' + N.esc(tema) : ''}${seg ? ` · <span class="q-tempo">${N.fmtDuracao(seg)} nela</span>` : ''}</span>${duvida ? `<span class="tag-duvida">${ICO_DUVIDA}em dúvida</span>` : ''}${fmtRQ(d.rq)}
     <span class="q-acoes nao-imprimir">${htmlBotaoCaderno(q.id)}
     <button type="button" class="link-btn q-reportar" data-reportar="${q.id}">Reportar erro</button></span></div>`;
@@ -2921,7 +2995,7 @@ function htmlQuestaoCorrecao(q, i, t) {
         const icone = { C: '✓', E: '✗', B: '–', A: 'A' }[m];
         const dk = (t.duvItens || []).includes(`${q.id}:${k}`);
         return `<li class="item corr-${m}" data-k="${k}">${rotuloItem(k)}<div class="item-txt">${it}</div>
-          <div class="corr-box">${dk ? `<span class="tag-duvida">${ICO_DUVIDA}em dúvida</span>` : ''}<span class="m m-${m}" aria-label="${{ C: 'certo', E: 'errado', B: 'em branco', A: 'anulado' }[m]}">${icone}</span>
+          <div class="corr-box">${dk ? `<span class="tag-duvida">${ICO_DUVIDA}em dúvida</span>` : ''}<span class="m m-${m}" role="img" aria-label="${{ C: 'certo', E: 'errado', B: 'em branco', A: 'anulado' }[m]}">${icone}</span>
           <span class="corr-txt">você: <b>${sua}</b> · gabarito: <b>${rot[g]}</b></span>
           <span class="corr-pct" data-q="${q.id}" data-k="${k}"></span></div></li>`;
       })
@@ -2929,7 +3003,7 @@ function htmlQuestaoCorrecao(q, i, t) {
   } else {
     const m = d.marcas;
     const sua = N.normalizarNumerica(resp) || '–';
-    corpo += `<div class="corr-b corr-${m}"><span class="m m-${m}">${{ C: '✓', E: '✗', B: '–' }[m]}</span>
+    corpo += `<div class="corr-b corr-${m}"><span class="m m-${m}" role="img" aria-label="${{ C: 'certo', E: 'errado', B: 'em branco' }[m]}">${{ C: '✓', E: '✗', B: '–' }[m]}</span>
       <span>Sua resposta: <b>${sua}</b> · gabarito: <b>${q.g}</b></span>
       <span class="corr-pct" data-q="${q.id}" data-k="0"></span></div>`;
   }
@@ -3268,7 +3342,7 @@ function htmlItemCaderno(s) {
   const sid = N.esc(s.id);
   const pend = textoPendentes(s, q);
   return `<li class="cad-item est-${s.estado}" data-id="${sid}">
-    <div class="cad-cab"><span class="cad-tit">${q ? `ANPEC ${q.a} · questão ${q.n}` : N.esc(s.id)}</span>
+    <div class="cad-cab"><h3 class="cad-tit">${q ? `ANPEC ${q.a} · questão ${q.n}` : N.esc(s.id)}</h3>
       <span class="cad-estado">${textoEstado(s)}</span></div>
     <p class="cad-meta">${N.esc(N.MATERIAS[s.materia] || s.materia)}${tema ? ' · ' + N.esc(tema) : ''}${pend ? ` · <span class="cad-pend">${pend}</span>` : ''}</p>
     <p class="cad-hist">${s.tentativas} tentativa${s.tentativas === 1 ? '' : 's'} · ${s.erros} erro${s.erros === 1 ? '' : 's'}${s.emDuvida ? ` · ${s.emDuvida} ${s.emDuvida === 1 ? 'item acertado' : 'itens acertados'} em dúvida` : ''}${ult ? ' · ' + ult : ''}${s.fav ? ' · <span class="cad-fav">★ favorita</span>' : ''}</p>
@@ -3608,7 +3682,7 @@ function htmlKpis(ts) {
       dif === null ? '' : ` <em class="${dif >= 0 ? 'pos' : 'neg'}" title="em relação ${anteriores.length === 1 ? 'ao anterior' : `aos ${anteriores.length} anteriores`}">${N.fmtSinal(dif)}</em>`}</span></div>
   </div>`;
 }
-function svgEvolucao(ts, materia, metrica) {
+function svgEvolucao(ts, materia, metrica, largura) {
   if (metrica === 'nota') {
     const ultimos = ts.slice(-120);
     const notas = ultimos.map((t) => t.resultado.rp10);
@@ -3634,7 +3708,7 @@ function svgEvolucao(ts, materia, metrica) {
         };
       }),
       {
-        min: lo, max: hi, fmtEixo: (v) => N.fmtNum(v, 0), titulo: 'Nota de cada simulado', passoMin: 60,
+        min: lo, max: hi, fmtEixo: fmtNotaEixo, titulo: 'Nota de cada simulado', passoMin: PASSO_GRAFICO, largura,
         refs: ref ? [{ v: ref.media, rotulo: `média ANPEC ${REF.edicao || ''}`.trim() }] : [],
       }
     );
@@ -3649,13 +3723,14 @@ function svgEvolucao(ts, materia, metrica) {
         rotulo2: s.rotulo2,
         dica: s.acerto === null ? [] : [`${N.fmtPct(s.acerto)} dos itens certos`, s.simulados === 1 ? '1 simulado na semana' : `média de ${s.simulados} simulados`, quando(s)],
       })),
-      { min: 0, max: 100, fmtEixo: (v) => `${Math.round(v)}%`, titulo: 'Porcentagem de itens certos por semana', passoMin: 48 }
+      { min: 0, max: 100, fmtEixo: (v) => `${Math.round(v)}%`, titulo: 'Porcentagem de itens certos por semana', passoMin: PASSO_GRAFICO, largura }
     );
   }
-  if (metrica === 'questoes') return svgBarras(semanas, 'questoes', (v) => N.fmtInt(v), fmtQuestoes, 'Questões feitas por semana');
-  return svgBarras(semanas, 'horas', fmtHoras, fmtHoras, 'Horas de simulado por semana');
+  if (metrica === 'questoes') return svgBarras(semanas, 'questoes', (v) => N.fmtInt(v), fmtQuestoes, 'Questões feitas por semana', largura);
+  return svgBarras(semanas, 'horas', fmtHoras, fmtHoras, 'Horas de simulado por semana', largura);
 }
 function rolarGrafAoFim() {
+  ajustarGraficos();
   const g = document.getElementById('des-graf');
   if (!g) return;
   const rola = g.scrollWidth > g.clientWidth + 1;
@@ -3672,7 +3747,8 @@ function rolarGrafAoFim() {
   bordasGrafico(g);
 }
 function bordasGrafico(rola) {
-  rola.style.setProperty('--eixo', rola.querySelector('.evo-eixo-y') ? '44px' : '0px');
+  const eixo = rola.querySelector('.evo-eixo-y');
+  rola.style.setProperty('--eixo', eixo ? `${eixo.getAttribute('width')}px` : '0px');
   rola.classList.toggle('mais-esq', rola.scrollLeft > 4);
 }
 const grafico = { marca: null, fixo: false };
@@ -3770,6 +3846,8 @@ function iniciarGraficos() {
     if (window.innerWidth === largura) return;
     largura = window.innerWidth;
     esconderGrafico();
+    if (document.getElementById('des-graf')) rolarGrafAoFim();
+    else ajustarGraficos();
   });
 }
 function htmlEvolucaoCard(ts, materia) {
@@ -3779,7 +3857,7 @@ function htmlEvolucaoCard(ts, materia) {
       <div class="seg seg-peq" role="group" aria-label="O que mostrar no gráfico">${METRICAS.map(
         ([v, r]) => `<button type="button" data-metrica="${v}" aria-pressed="${v === met[0]}">${r}</button>`
       ).join('')}</div></div>
-    ${caixaGrafico(svgEvolucao(ts, materia, met[0]), 'des-graf')}
+    ${caixaGrafico((largura) => svgEvolucao(ts, materia, met[0], largura), 'des-graf')}
     <p class="nota" id="des-graf-leg"><span id="des-graf-leg-t">${met[2]} Toque ou clique num ponto ou barra para ver o detalhe.</span><span id="des-graf-dica" hidden> Role para o lado para ver o que veio antes.</span></p>
   </section>`;
 }
@@ -4066,7 +4144,9 @@ async function viewDesempenho() {
       const met = METRICAS.find((m) => m[0] === b.dataset.metrica);
       app.querySelectorAll('[data-metrica]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       esconderGrafico();
-      document.getElementById('des-graf').innerHTML = svgEvolucao(simuladosDeProva(N.lerHistorico(), mat), mat, met[0]);
+      const dados = simuladosDeProva(N.lerHistorico(), mat);
+      desenhosGrafico['des-graf'] = (largura) => svgEvolucao(dados, mat, met[0], largura);
+      delete document.getElementById('des-graf').dataset.largura;
       rolarGrafAoFim();
       document.getElementById('des-graf-un').textContent = met[3];
       document.getElementById('des-graf-leg-t').textContent = `${met[2]} Toque ou clique num ponto ou barra para ver o detalhe.`;
@@ -4456,7 +4536,7 @@ function contaDisponivel() {
 let modDrive = null;
 async function contaGoogle() {
   if (E.conta && E.conta.tipo === 'google') return E.conta;
-  if (!modDrive) modDrive = import('./drive.js?v=20261221g');
+  if (!modDrive) modDrive = import('./drive.js?v=20261222e');
   const { ContaGoogle } = await modDrive;
   if (!E.conta) E.conta = new ContaGoogle(CFG.google.clientId.trim());
   return E.conta;
@@ -4606,12 +4686,12 @@ function limparCodigoDaUrl() {
   }
 }
 function tratarErroDeLogin() {
+  if (!(CFG.supabase && CFG.supabase.login === true) || googleAtivo()) return;
   const h = location.hash.replace(/^#/, '');
   const q = new URLSearchParams(h.includes('error=') ? h : location.search);
-  if (q.get('error')) {
-    const desc = q.get('error_description') || q.get('error');
-    setTimeout(() => toast('Login: ' + desc.replace(/\+/g, ' '), 'erro'), 300);
-  }
+  if (!q.get('error')) return;
+  const expirou = q.get('error_code') === 'otp_expired';
+  setTimeout(() => toast(expirou ? 'O link de acesso expirou ou já foi usado. Peça outro.' : 'Não foi possível entrar. Tente de novo.', 'erro'), 300);
 }
 function doCaderno(t) {
   return !!(t && t.config && t.config.origem === 'caderno');
@@ -4623,7 +4703,7 @@ let modPlanilha = null;
 function planilha() {
   if (!planilhaAtiva()) return Promise.resolve(null);
   if (!modPlanilha) {
-    modPlanilha = import('./planilha.js?v=20261221g')
+    modPlanilha = import('./planilha.js?v=20261222e')
       .then((m) => new m.Planilha(CFG.planilha.url.trim()))
       .catch((e) => {
         modPlanilha = null;
@@ -4850,7 +4930,15 @@ function ligarSobreSite(raiz = document) {
 async function abrirAjuda() {
   try {
     const mod = await import(`./ajuda.js?v=${VERSAO_SITE}`);
-    mod.abrir({ N, C, N_PADRAO, MIN_POR_Q, google: googleAtivo(), versao: VERSAO_NUM, abrirModal, iniciarTour, ligarSobreSite });
+    mod.abrir({ N, C, N_PADRAO, MIN_POR_Q, google: googleAtivo(), versao: VERSAO_NUM, abrirModal, iniciarTour, ligarSobreSite,
+      atalhos: {
+        ligados: !E.prefs.semAtalhos,
+        mudar: (on) => {
+          E.prefs.semAtalhos = !on;
+          N.gravarPrefs(E.prefs);
+        },
+      },
+    });
   } catch {
     toast('Não foi possível abrir a ajuda agora. Tente de novo.', 'erro');
   }
@@ -4879,7 +4967,7 @@ function abrirModal({ titulo, corpo, acoes = [], aoFechar }) {
   };
   const fechar = () => {
     if (fundo.open) fundo.close();
-    else limpar();
+    limpar();
   };
   fundo.addEventListener('close', limpar);
   if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -4922,7 +5010,7 @@ function confirmar({ titulo, texto, sim = 'Confirmar', nao = 'Cancelar', perigo 
     });
   });
 }
-function toast(msg, tipo = '') {
+function caixaToasts() {
   let box = document.getElementById('toasts');
   if (!box) {
     box = document.createElement('div');
@@ -4932,10 +5020,15 @@ function toast(msg, tipo = '') {
     box.setAttribute('aria-live', 'polite');
     document.body.appendChild(box);
   }
+  return box;
+}
+function toast(msg, tipo = '') {
+  const box = caixaToasts();
   const t = document.createElement('div');
   t.className = 'toast ' + (tipo === 'erro' ? 'toast-erro' : '');
   t.textContent = msg;
   box.appendChild(t);
-  setTimeout(() => t.classList.add('sai'), 4200);
-  setTimeout(() => t.remove(), 4400);
+  const fica = Math.min(12000, Math.max(4200, String(msg).length * 75));
+  setTimeout(() => t.classList.add('sai'), fica);
+  setTimeout(() => t.remove(), fica + 200);
 }

@@ -1,5 +1,18 @@
 export const NOVIDADES = [
   {
+    versao: '2.5',
+    data: '2026-12-22',
+    titulo: 'Acessibilidade, segurança e gráficos que rolam',
+    itens: [
+      'Melhor com teclado e leitor de tela: questões viram títulos, as respostas são anunciadas e as 29 figuras têm descrição.',
+      'Números maiores nos gráficos do celular e atalhos de teclado que dá para desligar em Ajuda.',
+      'Desempenho: com muitas semanas, acerto, questões e horas rolam para o lado, como a nota, e vão até 3 anos atrás.',
+      'Placar dos desafios: ninguém mais consegue mudar o resultado de outra pessoa.',
+      'Fórmulas: biblioteca atualizada e limites para textos importados.',
+      'Avisos com texto vindo de links não aparecem mais no site.',
+    ],
+  },
+  {
     versao: '2.4',
     data: '2026-12-21',
     titulo: 'Gráficos por semana, celular deitado e telas mais limpas',

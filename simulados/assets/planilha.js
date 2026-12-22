@@ -1,4 +1,4 @@
-import { respostaCompacta } from './nucleo.js?v=20261221g';
+import { respostaCompacta } from './nucleo.js?v=20261222e';
 export class Planilha {
   constructor(url) {
     this.url = url;
@@ -47,7 +47,7 @@ export class Planilha {
   async placar(d) {
     return (await this.ler({ acao: 'placar', d })).pessoas || [];
   }
-  async enviarPlacar(d, bloco) {
-    await this.enviar({ acao: 'placar', d, b: bloco });
+  async enviarPlacar(d, bloco, chave) {
+    await this.enviar({ acao: 'placar', d, b: bloco, k: chave || '' });
   }
 }
