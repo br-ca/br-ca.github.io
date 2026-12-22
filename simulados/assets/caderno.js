@@ -1,4 +1,4 @@
-import * as N from './nucleo.js?v=20261222e';
+import * as N from './nucleo.js?v=20261222f';
 export const CHAVE = 'anpec_sim_v1_caderno';
 export const INTERVALOS = [1, 3, 7, 14, 30];
 export const ACERTOS_PARA_DOMINAR = 3;

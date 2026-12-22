@@ -1,4 +1,4 @@
-import { respostaCompacta } from './nucleo.js?v=20261222e';
+import { respostaCompacta } from './nucleo.js?v=20261222f';
 export class Planilha {
   constructor(url) {
     this.url = url;

@@ -4,6 +4,7 @@ export const NOVIDADES = [
     data: '2026-12-22',
     titulo: 'Acessibilidade, segurança e gráficos que rolam',
     itens: [
+      'Desafio: o placar mostra a hora da última busca, tem "Atualizar agora" e não mistura mais duas pessoas na mesma conta Google.',
       'Melhor com teclado e leitor de tela: questões viram títulos, as respostas são anunciadas e as 29 figuras têm descrição.',
       'Números maiores nos gráficos do celular e atalhos de teclado que dá para desligar em Ajuda.',
       'Desempenho: com muitas semanas, acerto, questões e horas rolam para o lado, como a nota, e vão até 3 anos atrás.',

@@ -1,4 +1,4 @@
-import { urlDaRota } from './nucleo.js?v=20261222e';
+import { urlDaRota } from './nucleo.js?v=20261222f';
 const POR_PAGINA = 30;
 const estado = { mat: '', tema: '', ineditas: false, n: 10, crono: false };
 const indice = new Map();

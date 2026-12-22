@@ -1,5 +1,5 @@
-import { esc } from './nucleo.js?v=20261222e';
-const VERSAO = '20261222e';
+import { esc } from './nucleo.js?v=20261222f';
+const VERSAO = '20261222f';
 const CHAVE_VISTOS = 'anpec_sim_v1_dicas';
 const CHAVE_MOVIMENTO = 'anpec_sim_v1_movimento';
 function lerMovimento() {

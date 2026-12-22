@@ -1,4 +1,4 @@
-import { MATERIAS, RE_DESAFIO, RE_CHAVE, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261222e';
+import { MATERIAS, RE_DESAFIO, RE_CHAVE, BASE, ir, lerHistorico, gravarHistorico } from './nucleo.js?v=20261222f';
 const CHAVE = 'anpec_sim_v1_desafios';
 const RE_QID = /^([A-Z]+)_(\d{4})_Q(\d{2})$/;
 const RE_PID = /^[a-z0-9]{6}$/;
@@ -108,7 +108,9 @@ function lerBloco(bloco, questoes) {
   return { pid, nome: limparNome(nome) || 'Sem nome', dur: /^\d{1,7}$/.test(dur || '') ? Number(dur) : 0, resp };
 }
 const A_CADA = 30000;
-const RODAPE_ONLINE = 'O placar se atualiza sozinho: a nota de quem terminar o desafio aparece aqui em até meio minuto.';
+const estadoOnline = {};
+const htmlRodapeOnline = (id) => `<p class="nota dp-rodape">O placar se atualiza sozinho: a nota de quem terminar o desafio aparece aqui em até meio minuto.
+  <span data-dp-estado>${estadoOnline[id] || ''}</span> <button type="button" class="link-btn" data-dp-atualizar>Atualizar agora</button></p>`;
 async function enviarOnline(ctx, id, pid) {
   if (!ctx.online) return;
   const s = lerDesafios();
@@ -160,19 +162,30 @@ function vigiarOnline(ctx, box, id, euPid, aoMudar) {
     clearInterval(timer);
     document.removeEventListener('visibilitychange', aoVoltar);
   };
+  const dizer = (texto) => {
+    estadoOnline[id] = texto;
+    document.querySelectorAll('[data-dp-estado]').forEach((el) => { el.textContent = texto; });
+  };
   const rodar = async () => {
     if (!box.isConnected) return parar();
     if (document.hidden || ocupado) return;
     ocupado = true;
     try {
       const r = await buscarOnline(ctx, id, euPid);
+      dizer(`Última busca às ${new Date().toLocaleTimeString('pt-BR')}.`);
       if (r && box.isConnected) aoMudar(r);
     } catch (e) {
       console.warn('Placar online indisponível agora.', e);
+      dizer('Não foi possível buscar o placar agora. Confira a conexão; o site tenta de novo em meio minuto.');
     } finally {
       ocupado = false;
     }
   };
+  box.addEventListener('click', (ev) => {
+    if (!ev.target.closest('[data-dp-atualizar]') || ocupado) return;
+    dizer('Buscando…');
+    rodar();
+  });
   const aoVoltar = () => {
     if (!document.hidden) rodar();
   };
@@ -233,7 +246,9 @@ function registrarTentativa(s, t) {
       if (!s.eu.nome && t.dnome) s.eu.nome = limparNome(t.dnome);
     }
   }
-  const nomeAntes = s.lista[t.desafio] && (s.lista[t.desafio].pessoas.find((p) => p.pid === s.eu.pid) || {}).nome;
+  const deOutro = RE_PID.test(t.dpid || '') && t.dpid !== s.eu.pid;
+  const pid = deOutro ? t.dpid : s.eu.pid;
+  const nomeAntes = s.lista[t.desafio] && (s.lista[t.desafio].pessoas.find((p) => p.pid === pid) || {}).nome;
   const rec = s.lista[t.desafio] || {
     id: t.desafio,
     materia: t.materia,
@@ -241,15 +256,15 @@ function registrarTentativa(s, t) {
     cronometro: !!(t.config && t.config.cronometro),
     pessoas: [],
   };
-  const nome = s.eu.nome || (nomeAntes !== 'Sem nome' && nomeAntes) || limparNome(t.dnome) || 'Sem nome';
-  const eu = { pid: s.eu.pid, nome, dur: Math.round(t.duracao_s || 0), resp: { ...(t.respostas || {}) }, tid: t.id, k: RE_CHAVE.test(t.dk || '') ? t.dk : s.eu.chave };
-  const i = rec.pessoas.findIndex((p) => p.pid === s.eu.pid);
+  const nome = (!deOutro && s.eu.nome) || (nomeAntes !== 'Sem nome' && nomeAntes) || limparNome(t.dnome) || 'Sem nome';
+  const eu = { pid, nome, dur: Math.round(t.duracao_s || 0), resp: { ...(t.respostas || {}) }, tid: t.id, k: RE_CHAVE.test(t.dk || '') ? t.dk : deOutro ? '' : s.eu.chave };
+  const i = rec.pessoas.findIndex((p) => p.pid === pid);
   if (i >= 0) rec.pessoas[i] = eu;
   else rec.pessoas.push(eu);
   rec.visto = Date.now();
   s.lista[rec.id] = rec;
   gravarDesafios(s);
-  marcarTentativa(t.id, s.eu.pid, nome, eu.k);
+  marcarTentativa(t.id, pid, nome, eu.k);
   return rec;
 }
 function marcarTentativa(tid, pid, nome, chave) {
@@ -607,7 +622,7 @@ export function montarCard(ctx, t, box) {
       que fez o desafio te manda o placar e você abre o link. Atualizar a página não traz resultados novos.</p>`;
   }
   const rodape = ctx.online
-    ? outros.length ? `<p class="nota dp-rodape">${RODAPE_ONLINE}</p>` : ''
+    ? htmlRodapeOnline(rec.id)
     : outros.length
       ? `<p class="nota dp-rodape">${rec.enviadoEm && !criei ? `Você mandou o placar ${quando(rec.enviadoEm)}; se mais alguém fizer o desafio depois, mande de novo. ` : ''}O placar
         não se atualiza sozinho: notas novas só chegam quando alguém te manda o link do placar.</p>`
@@ -668,7 +683,8 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
   if (!qs.length) return falha('Link incompleto', 'As questões deste desafio não estão no banco.');
   const nomeMat = N.MATERIAS[rec.materia];
   const n = qs.length;
-  const minha = N.lerHistorico().tentativas.find((t) => t.desafio === rec.id);
+  const feitas = N.lerHistorico().tentativas.filter((t) => t.desafio === rec.id);
+  const minha = feitas.find((t) => t.dpid === s.eu.pid) || feitas[0];
   if (minha) registrarTentativa(s, minha);
   const fiz = !!minha || rec.pessoas.some((p) => p.pid === s.eu.pid);
   if (ctx.online) {
@@ -692,7 +708,7 @@ export async function viewDesafio(ctx, texto, chegaram = []) {
       ${novos.length ? `<p class="aviso dp-novos">${novos.length === 1 ? 'Entrou no placar' : 'Entraram no placar'}: ${N.esc(lista(novos))}.</p>` : ''}
       ${htmlPlacar(ctx, rec, s.eu.pid)}
       ${ctx.online
-        ? `<p class="nota dp-rodape">${RODAPE_ONLINE}</p>`
+        ? htmlRodapeOnline(rec.id)
         : k > 1 ? '<p class="nota dp-rodape">O placar não se atualiza sozinho: notas novas só chegam quando alguém te manda o link do placar.</p>' : ''}
       <div class="levar-acoes">
         <button type="button" class="btn" id="dp-enviar">${ctx.online ? 'Chamar mais gente' : 'Compartilhar o placar'}</button>
